@@ -1,0 +1,5 @@
+.gradle
+.idea
+build
+sync-core/build
+sync-adapter-strava/build
