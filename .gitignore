@@ -1,5 +1,10 @@
+**/target/**
+*.class
+*.jar
+*.db
+
 .gradle
 .idea
-build
-sync-core/build
-sync-adapter-strava/build
+/build/
+/sync-core/build/
+/sync-adapter-strava/build/
