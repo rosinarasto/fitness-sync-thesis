@@ -3,8 +3,9 @@
 *.jar
 *.db
 
-.gradle
-.idea
+.idea/
+.gradle/
 /build/
-/sync-core/build/
-/sync-adapter-strava/build/
+/sync-core/build
+/strava-sync-adapter/build
+/gradle/wrapper/gradle-wrapper.jar
