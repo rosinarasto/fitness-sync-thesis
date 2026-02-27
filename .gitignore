@@ -6,6 +6,6 @@
 .idea/
 .gradle/
 /build/
-/sync-core/build
-/strava-sync-adapter/build
+/sync-core/build/
+/sync-adapter-strava/build/
 /gradle/wrapper/gradle-wrapper.jar
