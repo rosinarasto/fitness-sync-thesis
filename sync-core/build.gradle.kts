@@ -26,7 +26,11 @@ tasks.test {
 }
 
 dependencies {
-    // Keep sync-core “portable”: depend on Spring APIs but not on Boot plugin.
+    // Spring Boot autoconfiguration support (for @AutoConfiguration)
+    compileOnly("org.springframework.boot:spring-boot-autoconfigure:3.2.5")
+    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor:3.2.5")
+
+    // Core Spring / JPA APIs
     api("org.springframework:spring-context:6.0.6")
     api("org.springframework:spring-tx:6.0.6")
     api("org.springframework.data:spring-data-jpa:3.0.4")
@@ -34,6 +38,7 @@ dependencies {
     api("jakarta.persistence:jakarta.persistence-api:3.1.0")
     api("jakarta.validation:jakarta.validation-api:3.0.2")
 
+    // Tests
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testImplementation("org.mockito:mockito-core:5.11.0")
     testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")

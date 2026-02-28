@@ -30,6 +30,10 @@ tasks.test {
 dependencies {
     implementation(project(":sync-core"))
 
+    // Spring Boot autoconfiguration support (for @AutoConfiguration)
+    compileOnly("org.springframework.boot:spring-boot-autoconfigure:3.2.5")
+    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor:3.2.5")
+
     // Keep strava-sync-adapter “portable”: depend on Spring APIs but not on Boot plugin.
     api("org.springframework:spring-context:6.0.6")
     api("org.springframework:spring-tx:6.0.6")

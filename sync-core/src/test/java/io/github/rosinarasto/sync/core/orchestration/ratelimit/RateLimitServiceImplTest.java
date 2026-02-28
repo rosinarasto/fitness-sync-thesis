@@ -1,6 +1,6 @@
 package io.github.rosinarasto.sync.core.orchestration.ratelimit;
 
-import io.github.rosinarasto.sync.core.config.RateLimitSettings;
+import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
 import io.github.rosinarasto.sync.core.model.RateLimitWindow;
 import org.junit.jupiter.api.Test;

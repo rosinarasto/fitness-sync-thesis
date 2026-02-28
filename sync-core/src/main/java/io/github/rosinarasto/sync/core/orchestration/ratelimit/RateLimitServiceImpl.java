@@ -1,7 +1,7 @@
 package io.github.rosinarasto.sync.core.orchestration.ratelimit;
 
 import io.github.rosinarasto.sync.core.api.RateLimitService;
-import io.github.rosinarasto.sync.core.config.RateLimitSettings;
+import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
 import org.springframework.stereotype.Component;
 

@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.core.config;
+package io.github.rosinarasto.sync.core.config.settings;
 
 /**
  * Tuning knobs for {@code SyncScoringService}.

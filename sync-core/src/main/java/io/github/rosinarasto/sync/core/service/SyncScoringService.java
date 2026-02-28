@@ -1,6 +1,6 @@
 package io.github.rosinarasto.sync.core.service;
 
-import io.github.rosinarasto.sync.core.config.SyncScoringSettings;
+import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
 import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
 import io.github.rosinarasto.sync.core.orchestration.taskcomplexity.TaskComplexityCalculator;
 import org.springframework.stereotype.Service;
