@@ -4,8 +4,8 @@ import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncConfigReposi
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 
 /**
  * Class ActivitiesTaskComplexity.
@@ -13,11 +13,27 @@ import java.time.Instant;
 @Component
 public class ActivitiesTaskComplexity implements TaskComplexity {
 
+    private static final int HIGH_LOOKBACK_DAYS_THRESHOLD = 60;
+    private static final int MEDIUM_LOOKBACK_DAYS_THRESHOLD = 30;
+
+    private static final int HIGH_LOOKBACK_COST = 8;
+    private static final int MEDIUM_LOOKBACK_COST = 6;
+    private static final int LOW_LOOKBACK_COST = 4;
+
+    private static final int UPDATE_MODE_COST = 2;
+
+    private static final int STALE_FETCH_HOURS_THRESHOLD = 24;
+    private static final int STALE_FETCH_COST = 1;
+
+    private final Clock clock;
+
     private final ActivitiesSyncConfigRepository activitiesSyncConfigRepository;
 
     public ActivitiesTaskComplexity(
+            Clock clock,
             ActivitiesSyncConfigRepository activitiesSyncConfigRepository
     ) {
+        this.clock = clock;
         this.activitiesSyncConfigRepository = activitiesSyncConfigRepository;
     }
 
@@ -40,22 +56,22 @@ public class ActivitiesTaskComplexity implements TaskComplexity {
 
         int cost = 0;
 
-        if (params.getDays() > 60) {
-            cost += 8;
-        } else if (params.getDays() > 30) {
-            cost += 6;
+        if (params.getDays() > HIGH_LOOKBACK_DAYS_THRESHOLD) {
+            cost += HIGH_LOOKBACK_COST;
+        } else if (params.getDays() > MEDIUM_LOOKBACK_DAYS_THRESHOLD) {
+            cost += MEDIUM_LOOKBACK_COST;
         } else {
-            cost += 4;
+            cost += LOW_LOOKBACK_COST;
         }
 
         if (params.isUpdate()) {
-            cost += 2;
+            cost += UPDATE_MODE_COST;
         }
 
         if (params.getFetchedUntil() != null) {
-            long hoursSinceLastFetch = Duration.between(params.getFetchedUntil(), Instant.now()).toHours();
-            if (hoursSinceLastFetch > 24) {
-                cost += 1;
+            long hoursSinceLastFetch = Duration.between(params.getFetchedUntil(), clock.instant()).toHours();
+            if (hoursSinceLastFetch > STALE_FETCH_HOURS_THRESHOLD) {
+                cost += STALE_FETCH_COST;
             }
         }
 
