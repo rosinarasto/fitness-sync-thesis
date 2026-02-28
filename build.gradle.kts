@@ -27,6 +27,13 @@ subprojects {
         useJUnitPlatform()
     }
 
+    dependencies {
+        // Gradle 9+ requires the JUnit Platform Launcher to be present on the *test runtime* classpath
+        // when using `useJUnitPlatform()`.
+        // Version is aligned transitively via the `org.junit:junit-bom` brought by junit-jupiter.
+        testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    }
+
     publishing {
         publications {
             create<MavenPublication>("mavenJava") {
