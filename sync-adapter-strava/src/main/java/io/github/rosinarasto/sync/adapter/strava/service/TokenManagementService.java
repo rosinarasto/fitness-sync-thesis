@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.Instant;
 
 /**
@@ -20,12 +21,16 @@ public class TokenManagementService {
 
     private final StravaGateway stravaGateway;
 
+    private final Clock clock;
+
     public TokenManagementService(
             StravaTokenRepository stravaTokenRepository,
-            StravaGateway stravaGateway
+            StravaGateway stravaGateway,
+            Clock clock
     ) {
         this.stravaTokenRepository = stravaTokenRepository;
         this.stravaGateway = stravaGateway;
+        this.clock = clock;
     }
 
     /**
@@ -36,7 +41,7 @@ public class TokenManagementService {
      * @param stravaToken token entity loaded from the database
      */
     public void ensureValidToken(StravaTokenEntity stravaToken) {
-        if (stravaToken.getAccessExpiration() != null && stravaToken.getAccessExpiration().isAfter(Instant.now())) {
+        if (stravaToken.getAccessExpiration() != null && stravaToken.getAccessExpiration().isAfter(clock.instant())) {
             return;
         }
 

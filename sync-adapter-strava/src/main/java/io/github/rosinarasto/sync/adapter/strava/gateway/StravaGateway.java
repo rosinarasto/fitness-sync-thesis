@@ -6,13 +6,14 @@ import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.model.ActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.model.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.StravaAthleteWeightDto;
+import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaActivityMapper;
+import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaWeightMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -30,12 +31,24 @@ public class StravaGateway {
     private final StravaApiClient stravaApiClient;
     private final StravaAuthClient stravaAuthClient;
 
+    private final StravaWeightMapper weightMapper;
+
+    private final Clock clock;
+
+    private final StravaActivityMapper activityMapper;
+
     public StravaGateway(
             StravaApiClient stravaApiClient,
-            StravaAuthClient stravaAuthClient
+            StravaAuthClient stravaAuthClient,
+            StravaActivityMapper activityMapper,
+            StravaWeightMapper weightMapper,
+            Clock clock
     ) {
         this.stravaApiClient = stravaApiClient;
         this.stravaAuthClient = stravaAuthClient;
+        this.weightMapper = weightMapper;
+        this.clock = clock;
+        this.activityMapper = activityMapper;
     }
 
     /**
@@ -62,7 +75,7 @@ public class StravaGateway {
     public StravaAthleteWeightDto fetchAthleteWeight(StravaTokenEntity stravaToken) {
         var stravaAthleteResponse = stravaApiClient.fetchAthleteWeight(stravaToken.getAccessToken());
 
-        return new StravaAthleteWeightDto(stravaToken.getAthleteId(), stravaAthleteResponse.weight(), LocalDate.now());
+        return weightMapper.toDto(stravaToken.getAthleteId(), stravaAthleteResponse, clock);
     }
 
 
@@ -107,31 +120,8 @@ public class StravaGateway {
                 .map((stravaActivityId) -> {
                     var activityResponse = stravaApiClient.fetchActivity(stravaToken.getAccessToken(), stravaActivityId);
 
-                    return new ActivityDto(
-                            activityResponse.id(),
-                            parseStartDate(activityResponse.startDate()),
-                            activityResponse.calories() == null ? 0.0 : activityResponse.calories(),
-                            activityResponse.distance(),
-                            activityResponse.totalElevationGain(),
-                            activityResponse.maxSpeed(),
-                            activityResponse.averageSpeed(),
-                            activityResponse.elapsedTime(),
-                            activityResponse.sportType()
-                    );
+                    return activityMapper.toDto(activityResponse);
                 })
                 .toList();
-    }
-
-    private Instant parseStartDate(String startDate) {
-        if (startDate == null || startDate.isBlank()) {
-            return null;
-        }
-
-        try {
-            return Instant.parse(startDate);
-        } catch (DateTimeParseException e) {
-            logger.warn("Cannot parse Strava activity start_date='{}'", startDate, e);
-            return null;
-        }
     }
 }

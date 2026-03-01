@@ -5,14 +5,20 @@ import io.github.rosinarasto.sync.core.model.RateLimitWindow;
 import org.springframework.stereotype.Component;
 
 import java.net.http.HttpHeaders;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Optional;
 
 /**
- * Class RateLimitParser.
+ * Parses Strava rate-limit headers.
  */
 @Component
 public class RateLimitParser {
+
+    private final Clock clock;
+
+    public RateLimitParser(Clock clock) {
+        this.clock = clock;
+    }
 
     /**
      * Parses Strava rate-limit headers into a {@link RateLimitSnapshot}.
@@ -23,7 +29,7 @@ public class RateLimitParser {
      * @param headers HTTP response headers
      * @return optional snapshot
      */
-    public static Optional<RateLimitSnapshot> parse(HttpHeaders headers) {
+    public Optional<RateLimitSnapshot> parse(HttpHeaders headers) {
 
         var generalLimit = parseWindow(
                 headers,
@@ -45,7 +51,7 @@ public class RateLimitParser {
                 new RateLimitSnapshot(
                         generalLimit.orElse(null),
                         readLimit.orElse(null),
-                        Instant.now()
+                        clock.instant()
                 )
         );
     }
@@ -83,4 +89,3 @@ public class RateLimitParser {
         };
     }
 }
-

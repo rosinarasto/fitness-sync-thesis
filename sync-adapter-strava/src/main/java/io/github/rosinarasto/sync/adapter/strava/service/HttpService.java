@@ -29,12 +29,16 @@ public class HttpService {
 
     private final RateLimitService rateLimitService;
 
+    private final RateLimitParser rateLimitParser;
+
     public HttpService(
             HttpClient httpClient,
-            RateLimitService rateLimitService
+            RateLimitService rateLimitService,
+            RateLimitParser rateLimitParser
     ) {
         this.client = httpClient;
         this.rateLimitService = rateLimitService;
+        this.rateLimitParser = rateLimitParser;
     }
 
     /**
@@ -58,7 +62,7 @@ public class HttpService {
 
             resolveStatus(response);
 
-            RateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
+            rateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
 
             return response.body();
         } catch (InterruptedException | IOException ex) {

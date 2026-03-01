@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -31,14 +31,18 @@ public class StravaApiClient {
 
     private final StravaRequestFactory requestFactory;
 
+    private final Clock clock;
+
     public StravaApiClient(
             HttpService httpService,
             JsonMapper jsonMapper,
-            StravaRequestFactory requestFactory
+            StravaRequestFactory requestFactory,
+            Clock clock
     ) {
         this.httpService = httpService;
         this.jsonMapper = jsonMapper;
         this.requestFactory = requestFactory;
+        this.clock = clock;
     }
 
     /**
@@ -93,8 +97,8 @@ public class StravaApiClient {
     }
 
     private URI getStravaActivityRequestUri(int pageNumber, int days) {
-        long after = LocalDateTime.now().minusDays(days).toEpochSecond(ZoneOffset.UTC);
-        long before = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
+        long before = clock.instant().getEpochSecond();
+        long after = clock.instant().minus(Duration.ofDays(days)).getEpochSecond();
 
         return requestFactory.buildUri(
                 STRAVA_ACTIVITIES_URL,
