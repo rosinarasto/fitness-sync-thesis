@@ -105,4 +105,8 @@ public class StravaApiClient {
 
         return URI.create(String.format(requestUrl, RECORDS_PER_PAGE, pageNumber));
     }
+
+    public int getRecordsPerPage() {
+        return RECORDS_PER_PAGE;
+    }
 }

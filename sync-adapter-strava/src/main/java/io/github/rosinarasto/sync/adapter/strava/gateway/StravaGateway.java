@@ -29,7 +29,6 @@ import java.util.List;
 public class StravaGateway {
 
     private static final int MAX_PAGES = 6;
-    private static final int RECORDS_PER_PAGE = 200;
 
     private final Logger logger = LoggerFactory.getLogger(StravaGateway.class);
 
@@ -110,7 +109,7 @@ public class StravaGateway {
     public List<String> getActivityIds(StravaTokenEntity stravaToken, int days) {
         List<String> allIds = new ArrayList<>();
 
-        for (int page = 1; page < MAX_PAGES; page++) {
+        for (int page = 1; page <= MAX_PAGES; page++) {
             logger.info("Starting page {} for athlete {}, last {} days", page, stravaToken.getAthleteId(), days);
 
             var responses = stravaApiClient.getActivitiesForAthlete(stravaToken.getAccessToken(), page, days);
@@ -119,7 +118,7 @@ public class StravaGateway {
                     .map(StravaActivitiesResponse::id)
                     .forEach(allIds::add);
 
-            if (responses.length < RECORDS_PER_PAGE)
+            if (responses.length < stravaApiClient.getRecordsPerPage())
                 break;
         }
 
