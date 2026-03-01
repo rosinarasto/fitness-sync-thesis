@@ -14,10 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.TemporalAccessor;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -139,7 +136,7 @@ public class StravaGateway {
 
                     return new ActivityDto(
                             activityResponse.id(),
-                            stringToDate(activityResponse.startDateLocal()),
+                            parseStartDate(activityResponse.startDate()),
                             activityResponse.calories() == null ? 0.0 : activityResponse.calories(),
                             activityResponse.distance(),
                             activityResponse.totalElevationGain(),
@@ -152,13 +149,16 @@ public class StravaGateway {
                 .toList();
     }
 
-    private static LocalDateTime stringToDate(String dateAsString) {
-        if (dateAsString != null) {
-            TemporalAccessor ta = DateTimeFormatter.ISO_INSTANT.parse(dateAsString);
-            Instant i = Instant.from(ta);
-            return LocalDateTime.ofInstant(i, ZoneId.systemDefault());
+    private Instant parseStartDate(String startDate) {
+        if (startDate == null || startDate.isBlank()) {
+            return null;
         }
 
-        return null;
+        try {
+            return Instant.parse(startDate);
+        } catch (DateTimeParseException e) {
+            logger.warn("Cannot parse Strava activity start_date='{}'", startDate, e);
+            return null;
+        }
     }
 }

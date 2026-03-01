@@ -15,7 +15,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 
@@ -107,12 +106,8 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
         }
 
         return activities.stream()
-                .map(ActivityDto::startDateLocal)
+                .map(ActivityDto::startDate)
                 .filter(Objects::nonNull)
-                .map(localDateTime -> localDateTime
-                        .atZone(ZoneOffset.UTC)
-                        .toInstant()
-                )
                 .max(Instant::compareTo)
                 .orElse(null);
     }
