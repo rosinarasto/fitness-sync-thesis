@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public record StravaActivityResponse(String id,
                                      Double calories,
                                      @JsonProperty("start_date") String startDate,
+                                     @JsonProperty("start_date_local") String startDateLocal,
                                      @JsonProperty("sport_type") String sportType,
                                      Double distance,
                                      @JsonProperty("total_elevation_gain") Double totalElevationGain,
