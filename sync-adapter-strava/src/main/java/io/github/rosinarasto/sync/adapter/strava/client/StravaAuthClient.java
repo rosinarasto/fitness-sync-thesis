@@ -6,7 +6,7 @@ import io.github.rosinarasto.sync.adapter.strava.model.AuthTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.RefreshTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
-import io.github.rosinarasto.sync.adapter.strava.util.UrlUtils;
+import io.github.rosinarasto.sync.adapter.strava.util.HttpRequestUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -81,7 +81,7 @@ public class StravaAuthClient {
     private HttpRequest buildTokenRequest(String code) {
         return requestFactory.formPost(
                 URI.create(tokenUrl),
-                UrlUtils.getFormDataAsString(
+                HttpRequestUtils.getFormDataAsString(
                         Map.of(
                                 "client_id", clientId,
                                 "client_secret", clientSecret,
@@ -95,7 +95,7 @@ public class StravaAuthClient {
     private HttpRequest buildRefreshTokenRequest(String refreshToken) {
         return requestFactory.formPost(
                 URI.create(tokenUrl),
-                UrlUtils.getFormDataAsString(
+                HttpRequestUtils.getFormDataAsString(
                         Map.of(
                                 "client_id", clientId,
                                 "client_secret", clientSecret,

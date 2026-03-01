@@ -7,7 +7,7 @@ import java.util.Map;
 /**
  * Utility methods for url.
  */
-public final class UrlUtils {
+public final class HttpRequestUtils {
 
     /**
      * Converts key-value map into an {@code application/x-www-form-urlencoded} string.
@@ -18,7 +18,7 @@ public final class UrlUtils {
     public static String getFormDataAsString(Map<String, String> formData) {
         StringBuilder formBodyBuilder = new StringBuilder();
         for (Map.Entry<String, String> singleEntry : formData.entrySet()) {
-            if (formBodyBuilder.length() > 0) {
+            if (!formBodyBuilder.isEmpty()) {
                 formBodyBuilder.append("&");
             }
             formBodyBuilder.append(URLEncoder.encode(singleEntry.getKey(), StandardCharsets.UTF_8));
