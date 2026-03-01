@@ -43,12 +43,19 @@ public class TokenManagementService {
         stravaGateway.refreshAccessToken(stravaToken);
 
         if (stravaToken.getAccessToken() == null || stravaToken.getRefreshToken() == null || stravaToken.getAccessExpiration() == null) {
-            logger.info("Cannot refresh access token: access: {}; refresh: {}; expires: {};",
-                    stravaToken.getAccessToken(), stravaToken.getRefreshToken(), stravaToken.getAccessExpiration());
+            logger.warn(
+                    "Cannot refresh Strava access token for athleteId={}, expiresAt={}",
+                    stravaToken.getAthleteId(),
+                    stravaToken.getAccessExpiration()
+            );
         } else {
             stravaTokenRepository.save(stravaToken);
 
-            logger.info("Token refreshed {}", stravaToken);
+            logger.info(
+                    "Strava token refreshed for athleteId={}, expiresAt={}",
+                    stravaToken.getAthleteId(),
+                    stravaToken.getAccessExpiration()
+            );
         }
     }
 }

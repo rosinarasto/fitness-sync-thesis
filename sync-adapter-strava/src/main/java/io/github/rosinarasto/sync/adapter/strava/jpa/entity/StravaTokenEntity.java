@@ -74,8 +74,8 @@ public class StravaTokenEntity {
     public String toString() {
         return "StravaTokenEntity{" +
                 "athleteId=" + athleteId +
-                ", accessToken='" + accessToken + '\'' +
-                ", refreshToken='" + refreshToken + '\'' +
+                ", accessToken='***'" +
+                ", refreshToken='***'" +
                 ", accessExpiration=" + accessExpiration +
                 '}';
     }
