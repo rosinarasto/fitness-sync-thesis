@@ -1,6 +1,5 @@
 package io.github.rosinarasto.sync.adapter.strava.client;
 
-import io.github.rosinarasto.sync.adapter.strava.exception.HttpException;
 import io.github.rosinarasto.sync.adapter.strava.exception.StravaAuthException;
 import io.github.rosinarasto.sync.adapter.strava.model.AuthTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.RefreshTokenResponse;
@@ -51,15 +50,11 @@ public class StravaAuthClient {
     public AuthTokenResponse exchangeAuthorizationCode(String code) {
         HttpRequest request = buildTokenRequest(code);
 
-        try {
-            var response = jsonMapper.mapJsonToObject(
-                    httpService.sendRequestAndParseRawResponse(request), AuthTokenResponse.class
-            );
+        var response = jsonMapper.mapJsonToObject(
+                httpService.sendRequestAndParseRawResponse(request), AuthTokenResponse.class
+        );
 
-            return response.orElseThrow(() -> new StravaAuthException("Failed to exchange authorization code."));
-        } catch (HttpException e) {
-            throw new StravaAuthException("Failed to exchange authorization code: " + e.getMessage(), e.getCause());
-        }
+        return response.orElseThrow(() -> new StravaAuthException("Failed to exchange authorization code."));
     }
 
     /**
@@ -71,15 +66,11 @@ public class StravaAuthClient {
     public RefreshTokenResponse refreshToken(String refreshToken) {
         HttpRequest request = buildRefreshTokenRequest(refreshToken);
 
-        try {
-            var response = jsonMapper.mapJsonToObject(
-                    httpService.sendRequestAndParseRawResponse(request), RefreshTokenResponse.class
-            );
+        var response = jsonMapper.mapJsonToObject(
+                httpService.sendRequestAndParseRawResponse(request), RefreshTokenResponse.class
+        );
 
-            return response.orElseThrow(() -> new StravaAuthException("Failed to refresh token."));
-        } catch (HttpException e) {
-            throw new StravaAuthException("Failed to refresh token: " + e.getMessage(), e.getCause());
-        }
+        return response.orElseThrow(() -> new StravaAuthException("Failed to refresh token."));
     }
 
     private HttpRequest buildTokenRequest(String code) {
