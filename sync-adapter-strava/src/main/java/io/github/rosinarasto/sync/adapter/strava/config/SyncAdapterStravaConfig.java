@@ -18,12 +18,12 @@ import java.net.http.HttpClient;
 @Configuration
 public class SyncAdapterStravaConfig {
 
-    @Bean("syncStravaAdpterHttpClient")
+    @Bean("syncStravaAdapterHttpClient")
     public HttpClient httpClient() {
         return HttpClient.newHttpClient();
     }
 
-    @Bean("syncStravaAdpterObjectMapper")
+    @Bean("syncStravaAdapterObjectMapper")
     public ObjectMapper objectMapper() {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
