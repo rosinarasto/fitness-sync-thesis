@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.service;
+package io.github.rosinarasto.sync.adapter.strava.util;
 
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
 import io.github.rosinarasto.sync.core.model.RateLimitWindow;
