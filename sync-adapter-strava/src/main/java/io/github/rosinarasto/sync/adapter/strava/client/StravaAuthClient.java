@@ -1,6 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.client;
 
 import io.github.rosinarasto.sync.adapter.strava.exception.StravaAuthException;
+import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
 import io.github.rosinarasto.sync.adapter.strava.model.AuthTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.RefreshTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
@@ -28,14 +29,18 @@ public class StravaAuthClient {
     private final String clientSecret;
     private final String tokenUrl;
 
+    private final StravaRequestFactory requestFactory;
+
     public StravaAuthClient(
             HttpService httpService,
             JsonMapper jsonMapper,
+            StravaRequestFactory requestFactory,
             @Value("${strava.clientId}") String clientId,
             @Value("${strava.clientSecret}") String clientSecret,
             @Value("${strava.tokenUrl}") String tokenUrl) {
         this.httpService = httpService;
         this.jsonMapper = jsonMapper;
+        this.requestFactory = requestFactory;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.tokenUrl = tokenUrl;
@@ -74,30 +79,30 @@ public class StravaAuthClient {
     }
 
     private HttpRequest buildTokenRequest(String code) {
-        return HttpRequest.newBuilder(URI.create(tokenUrl))
-                .POST(HttpRequest.BodyPublishers.ofString(
-                        UrlUtils.getFormDataAsString(Map.of(
+        return requestFactory.formPost(
+                URI.create(tokenUrl),
+                UrlUtils.getFormDataAsString(
+                        Map.of(
                                 "client_id", clientId,
                                 "client_secret", clientSecret,
                                 "code", code,
                                 "grant_type", "authorization_code"
-                        ))
-                ))
-                .header("Accept", "application/json")
-                .build();
+                        )
+                )
+        );
     }
 
     private HttpRequest buildRefreshTokenRequest(String refreshToken) {
-        return HttpRequest.newBuilder(URI.create(tokenUrl))
-                .POST(HttpRequest.BodyPublishers.ofString(
-                        UrlUtils.getFormDataAsString(Map.of(
+        return requestFactory.formPost(
+                URI.create(tokenUrl),
+                UrlUtils.getFormDataAsString(
+                        Map.of(
                                 "client_id", clientId,
                                 "client_secret", clientSecret,
                                 "refresh_token", Objects.requireNonNull(refreshToken),
                                 "grant_type", "refresh_token"
-                        ))
-                ))
-                .header("Accept", "application/json")
-                .build();
+                        )
+                )
+        );
     }
 }

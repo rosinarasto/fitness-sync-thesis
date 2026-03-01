@@ -6,12 +6,14 @@ import io.github.rosinarasto.sync.adapter.strava.model.StravaActivityResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.StravaAthleteResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
+import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Map;
 
 /**
  * HTTP client for strava api endpoints.
@@ -27,12 +29,16 @@ public class StravaApiClient {
 
     private final JsonMapper jsonMapper;
 
+    private final StravaRequestFactory requestFactory;
+
     public StravaApiClient(
             HttpService httpService,
-            JsonMapper jsonMapper
+            JsonMapper jsonMapper,
+            StravaRequestFactory requestFactory
     ) {
         this.httpService = httpService;
         this.jsonMapper = jsonMapper;
+        this.requestFactory = requestFactory;
     }
 
     /**
@@ -44,10 +50,7 @@ public class StravaApiClient {
      * @return array of activity stubs (containing at least the activity ID)
      */
     public StravaActivitiesResponse[] getActivitiesForAthlete(String accessToken, int pageNumber, int days) {
-        HttpRequest activitiesRequest = HttpRequest
-                .newBuilder(getStravaActivityRequestUri(pageNumber, days))
-                .header("Authorization", "Bearer " + accessToken)
-                .build();
+        HttpRequest activitiesRequest = requestFactory.authorizedGet(accessToken, getStravaActivityRequestUri(pageNumber, days));
 
         var response = jsonMapper.mapJsonToObject(
                 httpService.sendRequestAndParseRawResponse(activitiesRequest), StravaActivitiesResponse[].class);
@@ -63,10 +66,7 @@ public class StravaApiClient {
      * @return activity details returned by Strava
      */
     public StravaActivityResponse fetchActivity(String accessToken, String id) {
-        HttpRequest activitiesRequest = HttpRequest
-                .newBuilder(URI.create(STRAVA_ACTIVITIES_URL + "/" + id))
-                .header("Authorization", "Bearer " + accessToken)
-                .build();
+        HttpRequest activitiesRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ACTIVITIES_URL + "/" + id));
 
         var response = jsonMapper.mapJsonToObject(
                 httpService.sendRequestAndParseRawResponse(activitiesRequest), StravaActivityResponse.class
@@ -82,10 +82,7 @@ public class StravaApiClient {
      * @return athlete response returned by Strava
      */
     public StravaAthleteResponse fetchAthleteWeight(String accessToken) {
-        HttpRequest athleteRequest = HttpRequest
-                .newBuilder(URI.create(STRAVA_ATHLETE_URL))
-                .header("Authorization", "Bearer " + accessToken)
-                .build();
+        HttpRequest athleteRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ATHLETE_URL));
 
         var response = jsonMapper.mapJsonToObject(
                 httpService.sendRequestAndParseRawResponse(athleteRequest), StravaAthleteResponse.class
@@ -96,14 +93,18 @@ public class StravaApiClient {
     }
 
     private URI getStravaActivityRequestUri(int pageNumber, int days) {
-        String requestUrl = STRAVA_ACTIVITIES_URL
-                + "?per_page=%d"
-                + "&page=%d&after="
-                + LocalDateTime.now().minusDays(days).toEpochSecond(ZoneOffset.UTC)
-                + "&before="
-                + LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
+        long after = LocalDateTime.now().minusDays(days).toEpochSecond(ZoneOffset.UTC);
+        long before = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
 
-        return URI.create(String.format(requestUrl, RECORDS_PER_PAGE, pageNumber));
+        return requestFactory.buildUri(
+                STRAVA_ACTIVITIES_URL,
+                Map.of(
+                        "per_page", String.valueOf(RECORDS_PER_PAGE),
+                        "page", String.valueOf(pageNumber),
+                        "after", String.valueOf(after),
+                        "before", String.valueOf(before)
+                )
+        );
     }
 
     public int getRecordsPerPage() {
