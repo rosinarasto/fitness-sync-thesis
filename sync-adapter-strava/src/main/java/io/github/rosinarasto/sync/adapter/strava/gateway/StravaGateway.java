@@ -3,9 +3,7 @@ package io.github.rosinarasto.sync.adapter.strava.gateway;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaAuthClient;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
-import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
 import io.github.rosinarasto.sync.adapter.strava.model.ActivityDto;
-import io.github.rosinarasto.sync.adapter.strava.model.AthleteDto;
 import io.github.rosinarasto.sync.adapter.strava.model.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.StravaAthleteWeightDto;
 import org.slf4j.Logger;
@@ -32,37 +30,12 @@ public class StravaGateway {
     private final StravaApiClient stravaApiClient;
     private final StravaAuthClient stravaAuthClient;
 
-    private final StravaTokenRepository stravaTokenRepository;
-
     public StravaGateway(
             StravaApiClient stravaApiClient,
-            StravaAuthClient stravaAuthClient,
-            StravaTokenRepository stravaTokenRepository
+            StravaAuthClient stravaAuthClient
     ) {
         this.stravaApiClient = stravaApiClient;
         this.stravaAuthClient = stravaAuthClient;
-        this.stravaTokenRepository = stravaTokenRepository;
-    }
-
-    /**
-     * Exchanges Strava authorization code for tokens and persists them for the athlete.
-     *
-     * @param code authorization code received from the Strava OAuth flow
-     * @return minimal athlete identity information for the authenticated athlete
-     */
-    public AthleteDto exchangeAuthorizationCode(String code) {
-        var token = stravaAuthClient.exchangeAuthorizationCode(code);
-
-        stravaTokenRepository.save(
-                new StravaTokenEntity(
-                        token.athlete().id(),
-                        token.accessToken(),
-                        token.refreshToken(),
-                        Instant.parse(token.expiresAt())
-                )
-        );
-
-        return new AthleteDto(token.athlete().id(), token.athlete().firstName(), token.athlete().lastName());
     }
 
     /**
