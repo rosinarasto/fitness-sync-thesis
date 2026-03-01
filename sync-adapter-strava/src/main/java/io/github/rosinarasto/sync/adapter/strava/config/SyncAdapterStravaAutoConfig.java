@@ -14,15 +14,4 @@ import java.time.Clock;
 @EntityScan("io.github.rosinarasto.sync.adapter.strava.jpa.entity")
 @ComponentScan("io.github.rosinarasto.sync.adapter.strava")
 public class SyncAdapterStravaAutoConfig {
-
-    /**
-     * Provides a default time source for this adapter.
-     * <p>
-     * Exposed as a bean so embedding applications can override it in tests (e.g. with {@code Clock.fixed(...)}).
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    public Clock clock() {
-        return Clock.systemUTC();
-    }
 }
