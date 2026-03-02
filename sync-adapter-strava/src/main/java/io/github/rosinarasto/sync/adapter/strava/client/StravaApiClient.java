@@ -1,12 +1,12 @@
 package io.github.rosinarasto.sync.adapter.strava.client;
 
-import io.github.rosinarasto.sync.adapter.strava.exception.StravaApiException;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAthleteWeightResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
+import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -59,7 +59,7 @@ public class StravaApiClient {
         var response = jsonMapper.mapJsonToObject(
                 httpService.sendRequestAndParseRawResponse(activitiesRequest), StravaActivitiesResponse[].class);
 
-        return response.orElseThrow(() -> new StravaApiException("Failed to fetch athlete's activities."));
+        return response.orElseThrow(() -> new PermanentApiException("Failed to parse athlete activities response from Strava."));
     }
 
     /**
@@ -76,7 +76,7 @@ public class StravaApiClient {
                 httpService.sendRequestAndParseRawResponse(activitiesRequest), StravaActivityResponse.class
         );
 
-        return response.orElseThrow(() -> new StravaApiException("Failed to fetch activity."));
+        return response.orElseThrow(() -> new PermanentApiException("Failed to parse activity response from Strava."));
     }
 
     /**
@@ -92,7 +92,7 @@ public class StravaApiClient {
                 httpService.sendRequestAndParseRawResponse(athleteRequest), StravaAthleteWeightResponse.class
         );
 
-        return response.orElseThrow(() -> new StravaApiException("Failed to fetch athlete."));
+        return response.orElseThrow(() -> new PermanentApiException("Failed to parse athlete response from Strava."));
 
     }
 

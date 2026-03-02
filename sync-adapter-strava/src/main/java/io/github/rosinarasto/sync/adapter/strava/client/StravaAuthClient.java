@@ -1,12 +1,12 @@
 package io.github.rosinarasto.sync.adapter.strava.client;
 
-import io.github.rosinarasto.sync.adapter.strava.exception.StravaAuthException;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAuthTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaRefreshTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.util.HttpRequestUtils;
+import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -59,7 +59,7 @@ public class StravaAuthClient {
                 httpService.sendRequestAndParseRawResponse(request), StravaAuthTokenResponse.class
         );
 
-        return response.orElseThrow(() -> new StravaAuthException("Failed to exchange authorization code."));
+        return response.orElseThrow(() -> new PermanentApiException("Failed to parse Strava auth token response."));
     }
 
     /**
@@ -75,7 +75,7 @@ public class StravaAuthClient {
                 httpService.sendRequestAndParseRawResponse(request), StravaRefreshTokenResponse.class
         );
 
-        return response.orElseThrow(() -> new StravaAuthException("Failed to refresh token."));
+        return response.orElseThrow(() -> new PermanentApiException("Failed to parse Strava refresh token response."));
     }
 
     private HttpRequest buildTokenRequest(String code) {
