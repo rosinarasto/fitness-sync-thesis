@@ -8,7 +8,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public record StravaAuthTokenResponse(
         @JsonProperty("access_token") String accessToken,
         @JsonProperty("refresh_token") String refreshToken,
-        @JsonProperty("expires_at") String expiresAt,
+        @JsonProperty("expires_at") Long expiresAt,
         StravaAthleteResponse athlete
 ) {
 }

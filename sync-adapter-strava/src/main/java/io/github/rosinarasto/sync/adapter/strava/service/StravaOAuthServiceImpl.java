@@ -34,12 +34,16 @@ public class StravaOAuthServiceImpl implements StravaOAuthService {
     public StravaAthleteDto exchangeAuthorizationCode(String code) {
         var token = stravaAuthClient.exchangeAuthorizationCode(code);
 
+        if (token.expiresAt() == null) {
+            throw new IllegalStateException("Strava token response is missing expires_at");
+        }
+
         stravaTokenRepository.save(
                 new StravaTokenEntity(
                         token.athlete().id(),
                         token.accessToken(),
                         token.refreshToken(),
-                        Instant.parse(token.expiresAt())
+                        Instant.ofEpochSecond(token.expiresAt())
                 )
         );
 

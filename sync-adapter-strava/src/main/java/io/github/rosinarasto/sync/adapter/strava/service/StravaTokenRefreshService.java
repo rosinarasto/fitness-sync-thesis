@@ -32,7 +32,7 @@ public class StravaTokenRefreshService {
         var tokenResponse = stravaAuthClient.refreshToken(stravaToken.getRefreshToken());
 
         // Strava refresh token response returns expires_at as epoch seconds.
-        stravaToken.setAccessExpiration(Instant.ofEpochSecond(Long.parseLong(tokenResponse.expiresAt())));
+        stravaToken.setAccessExpiration(Instant.ofEpochSecond(tokenResponse.expiresAt()));
         stravaToken.setAccessToken(tokenResponse.accessToken());
         stravaToken.setRefreshToken(tokenResponse.refreshToken());
     }
