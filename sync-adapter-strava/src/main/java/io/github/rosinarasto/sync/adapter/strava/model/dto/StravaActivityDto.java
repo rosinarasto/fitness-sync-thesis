@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.model;
+package io.github.rosinarasto.sync.adapter.strava.model.dto;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 /**
  * Data transfer object (DTO) for activity.
  */
-public record ActivityDto(
+public record StravaActivityDto(
         String stravaId,
         Instant startDate,
         LocalDateTime startDateLocal,

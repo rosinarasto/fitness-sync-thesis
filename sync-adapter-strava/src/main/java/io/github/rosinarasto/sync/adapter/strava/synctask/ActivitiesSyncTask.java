@@ -3,8 +3,8 @@ package io.github.rosinarasto.sync.adapter.strava.synctask;
 import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
 import io.github.rosinarasto.sync.adapter.strava.gateway.StravaGateway;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
-import io.github.rosinarasto.sync.adapter.strava.model.ActivityDto;
-import io.github.rosinarasto.sync.adapter.strava.model.StravaActivityBatch;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityBatch;
 import io.github.rosinarasto.sync.adapter.strava.service.TokenManagementService;
 import io.github.rosinarasto.sync.core.api.CleanupAfterSuccess;
 import io.github.rosinarasto.sync.core.api.SyncTask;
@@ -100,13 +100,13 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
         logger.info("Finished refreshing athlete {}, new activities: {}", subjectId, savedCount);
     }
 
-    private Instant computeLatestInstant(List<ActivityDto> activities) {
+    private Instant computeLatestInstant(List<StravaActivityDto> activities) {
         if (activities == null || activities.isEmpty()) {
             return null;
         }
 
         return activities.stream()
-                .map(ActivityDto::startDate)
+                .map(StravaActivityDto::startDate)
                 .filter(Objects::nonNull)
                 .max(Instant::compareTo)
                 .orElse(null);

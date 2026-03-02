@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.model;
+package io.github.rosinarasto.sync.adapter.strava.model.dto;
 
 import java.time.LocalDate;
 

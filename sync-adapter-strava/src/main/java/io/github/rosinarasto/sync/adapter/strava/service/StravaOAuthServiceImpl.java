@@ -1,10 +1,11 @@
 package io.github.rosinarasto.sync.adapter.strava.service;
 
 import io.github.rosinarasto.sync.adapter.strava.api.StravaOAuthService;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaAthleteDto;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaAuthClient;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
-import io.github.rosinarasto.sync.adapter.strava.model.AthleteDto;
+import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaAthleteMapper;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -16,18 +17,21 @@ import java.time.Instant;
 public class StravaOAuthServiceImpl implements StravaOAuthService {
 
     private final StravaAuthClient stravaAuthClient;
+    private final StravaAthleteMapper stravaAthleteMapper;
     private final StravaTokenRepository stravaTokenRepository;
 
     public StravaOAuthServiceImpl(
             StravaAuthClient stravaAuthClient,
+            StravaAthleteMapper stravaAthleteMapper,
             StravaTokenRepository stravaTokenRepository
     ) {
         this.stravaAuthClient = stravaAuthClient;
+        this.stravaAthleteMapper = stravaAthleteMapper;
         this.stravaTokenRepository = stravaTokenRepository;
     }
 
     @Override
-    public AthleteDto exchangeAuthorizationCode(String code) {
+    public StravaAthleteDto exchangeAuthorizationCode(String code) {
         var token = stravaAuthClient.exchangeAuthorizationCode(code);
 
         stravaTokenRepository.save(
@@ -39,6 +43,6 @@ public class StravaOAuthServiceImpl implements StravaOAuthService {
                 )
         );
 
-        return new AthleteDto(token.athlete().id(), token.athlete().firstName(), token.athlete().lastName());
+        return stravaAthleteMapper.toDto(token.athlete());
     }
 }

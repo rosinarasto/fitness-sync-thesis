@@ -1,7 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.service.mapper;
 
-import io.github.rosinarasto.sync.adapter.strava.model.ActivityDto;
-import io.github.rosinarasto.sync.adapter.strava.model.StravaActivityResponse;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
+import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -20,7 +20,7 @@ public interface StravaActivityMapper {
     @Mapping(target = "startDate", source = "startDate", qualifiedByName = "stringToInstant")
     @Mapping(target = "startDateLocal", source = "startDateLocal", qualifiedByName = "stringToLocalDateTime")
     @Mapping(target = "calories", source = "calories", defaultValue = "0.0")
-    ActivityDto toDto(StravaActivityResponse response);
+    StravaActivityDto toDto(StravaActivityResponse response);
 
     @Named("stringToInstant")
     static Instant stringToInstant(String value) {

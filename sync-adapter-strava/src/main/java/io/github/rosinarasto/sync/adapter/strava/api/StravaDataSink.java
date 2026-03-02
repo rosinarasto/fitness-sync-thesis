@@ -1,7 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.api;
 
-import io.github.rosinarasto.sync.adapter.strava.model.StravaActivityBatch;
-import io.github.rosinarasto.sync.adapter.strava.model.StravaAthleteWeightDto;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityBatch;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaAthleteWeightDto;
 
 /**
  * Interface StravaDataSink.

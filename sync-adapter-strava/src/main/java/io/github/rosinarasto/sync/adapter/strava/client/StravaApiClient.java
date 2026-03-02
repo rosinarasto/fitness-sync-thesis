@@ -1,9 +1,9 @@
 package io.github.rosinarasto.sync.adapter.strava.client;
 
 import io.github.rosinarasto.sync.adapter.strava.exception.StravaApiException;
-import io.github.rosinarasto.sync.adapter.strava.model.StravaActivitiesResponse;
-import io.github.rosinarasto.sync.adapter.strava.model.StravaActivityResponse;
-import io.github.rosinarasto.sync.adapter.strava.model.StravaAthleteResponse;
+import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
+import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityResponse;
+import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAthleteWeightResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
@@ -85,11 +85,11 @@ public class StravaApiClient {
      * @param accessToken Strava OAuth access token
      * @return athlete response returned by Strava
      */
-    public StravaAthleteResponse fetchAthleteWeight(String accessToken) {
+    public StravaAthleteWeightResponse fetchAthleteWeight(String accessToken) {
         HttpRequest athleteRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ATHLETE_URL));
 
         var response = jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(athleteRequest), StravaAthleteResponse.class
+                httpService.sendRequestAndParseRawResponse(athleteRequest), StravaAthleteWeightResponse.class
         );
 
         return response.orElseThrow(() -> new StravaApiException("Failed to fetch athlete."));

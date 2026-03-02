@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.model;
+package io.github.rosinarasto.sync.adapter.strava.model.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 

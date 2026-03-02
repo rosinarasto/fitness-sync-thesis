@@ -3,9 +3,9 @@ package io.github.rosinarasto.sync.adapter.strava.gateway;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaAuthClient;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
-import io.github.rosinarasto.sync.adapter.strava.model.ActivityDto;
-import io.github.rosinarasto.sync.adapter.strava.model.StravaActivitiesResponse;
-import io.github.rosinarasto.sync.adapter.strava.model.StravaAthleteWeightDto;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
+import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaAthleteWeightDto;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaActivityMapper;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaWeightMapper;
 import org.slf4j.Logger;
@@ -115,7 +115,7 @@ public class StravaGateway {
      * @param stravaActivityIds list of Strava activity IDs
      * @return list of mapped activity DTOs
      */
-    public List<ActivityDto> fetchActivities(StravaTokenEntity stravaToken, List<String> stravaActivityIds) {
+    public List<StravaActivityDto> fetchActivities(StravaTokenEntity stravaToken, List<String> stravaActivityIds) {
         return stravaActivityIds.stream()
                 .map((stravaActivityId) -> {
                     var activityResponse = stravaApiClient.fetchActivity(stravaToken.getAccessToken(), stravaActivityId);

@@ -1,6 +1,6 @@
 package io.github.rosinarasto.sync.adapter.strava.api;
 
-import io.github.rosinarasto.sync.adapter.strava.model.AthleteDto;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaAthleteDto;
 
 /**
  * Public-facing API for completing the Strava OAuth flow.
@@ -16,5 +16,5 @@ public interface StravaOAuthService {
      * @param code authorization code received from the Strava OAuth flow
      * @return minimal athlete identity information for the authenticated athlete
      */
-    AthleteDto exchangeAuthorizationCode(String code);
+    StravaAthleteDto exchangeAuthorizationCode(String code);
 }

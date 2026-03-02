@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.model;
+package io.github.rosinarasto.sync.adapter.strava.model.dto;
 
 import java.util.List;
 
@@ -7,7 +7,7 @@ import java.util.List;
  */
 public record StravaActivityBatch(
         String athleteId,
-        List<ActivityDto> activities,
+        List<StravaActivityDto> activities,
         boolean isUpdate
 ) {
 }
