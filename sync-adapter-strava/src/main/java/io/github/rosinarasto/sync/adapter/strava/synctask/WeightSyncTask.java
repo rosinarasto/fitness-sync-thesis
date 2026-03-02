@@ -1,8 +1,8 @@
 package io.github.rosinarasto.sync.adapter.strava.synctask;
 
 import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
-import io.github.rosinarasto.sync.adapter.strava.gateway.StravaGateway;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaAthleteService;
 import io.github.rosinarasto.sync.adapter.strava.service.TokenManagementService;
 import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
@@ -18,20 +18,21 @@ public class WeightSyncTask implements SyncTask {
 
     private final Logger logger = LoggerFactory.getLogger(WeightSyncTask.class);
 
+    private final StravaAthleteService stravaAthleteService;
     private final TokenManagementService tokenManagementService;
 
-    private final StravaGateway stravaGateway;
     private final StravaDataSink stravaDataSink;
+
     private final StravaTokenRepository stravaTokenRepository;
 
     public WeightSyncTask(
             TokenManagementService tokenManagementService,
-            StravaGateway stravaGateway,
+            StravaAthleteService stravaAthleteService,
             StravaDataSink stravaDataSink,
             StravaTokenRepository stravaTokenRepository
     ) {
         this.tokenManagementService = tokenManagementService;
-        this.stravaGateway = stravaGateway;
+        this.stravaAthleteService = stravaAthleteService;
         this.stravaDataSink = stravaDataSink;
         this.stravaTokenRepository = stravaTokenRepository;
     }
@@ -56,7 +57,7 @@ public class WeightSyncTask implements SyncTask {
         var token = stravaTokenRepository.findById(subjectId).orElseThrow();
         tokenManagementService.ensureValidToken(token);
 
-        var athleteWeight = stravaGateway.fetchAthleteWeight(token);
+        var athleteWeight = stravaAthleteService.fetchAthleteWeight(token);
         stravaDataSink.persistWeight(athleteWeight);
 
         logger.info("Finished refreshing athlete's weight {}, weight: {}.", token.getAthleteId(), athleteWeight.weight());

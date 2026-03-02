@@ -1,6 +1,5 @@
 package io.github.rosinarasto.sync.adapter.strava.service;
 
-import io.github.rosinarasto.sync.adapter.strava.gateway.StravaGateway;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
 import org.slf4j.Logger;
@@ -19,17 +18,17 @@ public class TokenManagementService {
 
     private final StravaTokenRepository stravaTokenRepository;
 
-    private final StravaGateway stravaGateway;
+    private final StravaTokenRefreshService stravaTokenRefreshService;
 
     private final Clock clock;
 
     public TokenManagementService(
             StravaTokenRepository stravaTokenRepository,
-            StravaGateway stravaGateway,
+            StravaTokenRefreshService stravaTokenRefreshService,
             Clock clock
     ) {
         this.stravaTokenRepository = stravaTokenRepository;
-        this.stravaGateway = stravaGateway;
+        this.stravaTokenRefreshService = stravaTokenRefreshService;
         this.clock = clock;
     }
 
@@ -45,7 +44,7 @@ public class TokenManagementService {
             return;
         }
 
-        stravaGateway.refreshAccessToken(stravaToken);
+        stravaTokenRefreshService.refreshAccessToken(stravaToken);
 
         if (stravaToken.getAccessToken() == null || stravaToken.getRefreshToken() == null || stravaToken.getAccessExpiration() == null) {
             logger.warn(

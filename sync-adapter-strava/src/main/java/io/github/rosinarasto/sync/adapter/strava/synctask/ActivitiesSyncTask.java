@@ -1,10 +1,10 @@
 package io.github.rosinarasto.sync.adapter.strava.synctask;
 
 import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
-import io.github.rosinarasto.sync.adapter.strava.gateway.StravaGateway;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityBatch;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesService;
 import io.github.rosinarasto.sync.adapter.strava.service.TokenManagementService;
 import io.github.rosinarasto.sync.core.api.CleanupAfterSuccess;
 import io.github.rosinarasto.sync.core.api.SyncTask;
@@ -28,9 +28,8 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
 
     private final Logger logger = LoggerFactory.getLogger(ActivitiesSyncTask.class);
 
+    private final StravaActivitiesService stravaActivitiesService;
     private final TokenManagementService tokenManagementService;
-
-    private final StravaGateway stravaGateway;
 
     private final StravaDataSink stravaDataSink;
 
@@ -39,13 +38,13 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
 
     public ActivitiesSyncTask(
             TokenManagementService tokenManagementService,
-            StravaGateway stravaGateway,
+            StravaActivitiesService stravaActivitiesService,
             StravaDataSink stravaDataSink,
             ActivitiesSyncConfigRepository activitiesSyncConfigRepository,
             StravaTokenRepository stravaTokenRepository
     ) {
         this.tokenManagementService = tokenManagementService;
-        this.stravaGateway = stravaGateway;
+        this.stravaActivitiesService = stravaActivitiesService;
         this.stravaDataSink = stravaDataSink;
         this.activitiesSyncConfigRepository = activitiesSyncConfigRepository;
         this.stravaTokenRepository = stravaTokenRepository;
@@ -83,8 +82,8 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
 
         var params = activitiesSyncConfigRepository.findById(subjectId).orElseThrow();
 
-        var activityIds = stravaGateway.getActivityIds(token, params.getDays());
-        var activities = stravaGateway.fetchActivities(token, activityIds);
+        var activityIds = stravaActivitiesService.getActivityIds(token, params.getDays());
+        var activities = stravaActivitiesService.fetchActivities(token, activityIds);
 
         long savedCount = stravaDataSink.persistActivities(
                 new StravaActivityBatch(
