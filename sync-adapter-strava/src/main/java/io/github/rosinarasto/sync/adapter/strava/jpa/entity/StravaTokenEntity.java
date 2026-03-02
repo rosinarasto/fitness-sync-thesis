@@ -84,14 +84,11 @@ public class StravaTokenEntity {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         StravaTokenEntity that = (StravaTokenEntity) o;
-        return Objects.equals(athleteId, that.athleteId) &&
-                Objects.equals(accessToken, that.accessToken) &&
-                Objects.equals(refreshToken, that.refreshToken) &&
-                Objects.equals(accessExpiration, that.accessExpiration);
+        return Objects.equals(athleteId, that.athleteId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(athleteId, accessToken, refreshToken, accessExpiration);
+        return Objects.hash(athleteId);
     }
 }
