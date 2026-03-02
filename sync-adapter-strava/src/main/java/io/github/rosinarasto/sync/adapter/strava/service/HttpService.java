@@ -23,6 +23,8 @@ import java.nio.charset.StandardCharsets;
 @Service
 public class HttpService {
 
+    private static final int MAX_LOGGED_BODY_CHARS = 512;
+
     private final Logger logger = LoggerFactory.getLogger(HttpService.class);
 
     private final HttpClient client;
@@ -60,9 +62,10 @@ public class HttpService {
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );
 
-            resolveStatus(response);
-
+            // Always attempt to capture rate-limit info, even for non-2xx responses (e.g. 429).
             rateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
+
+            resolveStatus(response);
 
             return response.body();
         } catch (InterruptedException | IOException ex) {
@@ -73,34 +76,63 @@ public class HttpService {
 
     private void resolveStatus(HttpResponse<String> response) {
         HttpStatus status = HttpStatus.resolve(response.statusCode());
-        if (status == null || status.is2xxSuccessful()) {
+
+        if (status == null) {
+            logger.error(
+                    "Request failed with unknown HTTP status: {} {} -> status={} body={}",
+                    response.request().method(),
+                    response.request().uri(),
+                    response.statusCode(),
+                    truncateBody(response.body())
+            );
+            throw new TransientApiException(
+                    "Unknown HTTP status from Strava: " + response.statusCode() + ", body: " + truncateBody(response.body())
+            );
+        }
+
+        if (status.is2xxSuccessful()) {
             return;
         }
 
-        // Log error and throw an exception to trigger retry.
-        logger.error("Request failed with HTTP status: {} and body: {}, retrying...", response.statusCode(), response.body());
+        logger.error(
+                "Request failed: {} {} -> status={} body={}",
+                response.request().method(),
+                response.request().uri(),
+                response.statusCode(),
+                truncateBody(response.body())
+        );
 
         if (status == HttpStatus.TOO_MANY_REQUESTS) {
             throw new RateLimitExceededException(
-                    "Rate limit exceeded from Strava: " + response.body() + ", status code: " + response.statusCode()
+                    "Rate limit exceeded from Strava: " + truncateBody(response.body()) + ", status code: " + response.statusCode()
             );
         }
 
         if (status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN) {
             throw new UnauthorizedException(
-                    "Unauthorized response from Strava: " + response.body() + ", status code: " + response.statusCode()
+                    "Unauthorized response from Strava: " + truncateBody(response.body()) + ", status code: " + response.statusCode()
             );
         }
 
         if (status.is5xxServerError()) {
             throw new TransientApiException(
-                    "Transient server error from Strava: " + response.body() + ", status code: " + response.statusCode()
+                    "Transient server error from Strava: " + truncateBody(response.body()) + ", status code: " + response.statusCode()
             );
         }
 
         // Non-2xx (e.g. 400/404/422) -> treat as non-retryable by default.
         throw new PermanentApiException(
-                "Permanent error from Strava: " + response.body() + ", status code: " + response.statusCode()
+                "Permanent error from Strava: " + truncateBody(response.body()) + ", status code: " + response.statusCode()
         );
+    }
+
+    private static String truncateBody(String body) {
+        if (body == null) {
+            return null;
+        }
+        if (body.length() <= MAX_LOGGED_BODY_CHARS) {
+            return body;
+        }
+        return body.substring(0, MAX_LOGGED_BODY_CHARS) + "...";
     }
 }
