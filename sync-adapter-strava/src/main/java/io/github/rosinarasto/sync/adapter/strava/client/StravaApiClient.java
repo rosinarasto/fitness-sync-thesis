@@ -3,6 +3,7 @@ package io.github.rosinarasto.sync.adapter.strava.client;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAthleteWeightResponse;
+import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
@@ -21,7 +22,6 @@ import java.util.Map;
 @Component
 public class StravaApiClient {
 
-    private static final int RECORDS_PER_PAGE = 200;
     private static final String STRAVA_ACTIVITIES_URL = "https://www.strava.com/api/v3/activities";
     private static final String STRAVA_ATHLETE_URL = "https://www.strava.com/api/v3/athlete";
 
@@ -33,16 +33,20 @@ public class StravaApiClient {
 
     private final Clock clock;
 
+    private final StravaPagingProperties pagingProperties;
+
     public StravaApiClient(
             HttpService httpService,
             JsonMapper jsonMapper,
             StravaRequestFactory requestFactory,
-            Clock clock
+            Clock clock,
+            StravaPagingProperties pagingProperties
     ) {
         this.httpService = httpService;
         this.jsonMapper = jsonMapper;
         this.requestFactory = requestFactory;
         this.clock = clock;
+        this.pagingProperties = pagingProperties;
     }
 
     /**
@@ -103,7 +107,7 @@ public class StravaApiClient {
         return requestFactory.buildUri(
                 STRAVA_ACTIVITIES_URL,
                 Map.of(
-                        "per_page", String.valueOf(RECORDS_PER_PAGE),
+                        "per_page", String.valueOf(getRecordsPerPage()),
                         "page", String.valueOf(pageNumber),
                         "after", String.valueOf(after),
                         "before", String.valueOf(before)
@@ -112,6 +116,6 @@ public class StravaApiClient {
     }
 
     public int getRecordsPerPage() {
-        return RECORDS_PER_PAGE;
+        return pagingProperties.recordsPerPage();
     }
 }

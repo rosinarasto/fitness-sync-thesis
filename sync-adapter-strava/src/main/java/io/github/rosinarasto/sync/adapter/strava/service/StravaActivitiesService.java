@@ -1,6 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.service;
 
 import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;
+import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
@@ -19,28 +21,30 @@ import java.util.List;
 @Service
 public class StravaActivitiesService {
 
-    private static final int MAX_PAGES = 6;
-
     private final Logger logger = LoggerFactory.getLogger(StravaActivitiesService.class);
 
     private final StravaApiClient stravaApiClient;
     private final StravaActivityMapper activityMapper;
+    private final StravaPagingProperties pagingProperties;
 
     public StravaActivitiesService(
             StravaApiClient stravaApiClient,
-            StravaActivityMapper activityMapper
+            StravaActivityMapper activityMapper,
+            StravaPagingProperties pagingProperties
     ) {
         this.stravaApiClient = stravaApiClient;
         this.activityMapper = activityMapper;
+        this.pagingProperties = pagingProperties;
     }
 
     /**
      * Returns Strava activity IDs for the given athlete for the last {@code days} days.
      */
     public List<String> getActivityIds(StravaTokenEntity stravaToken, int days) {
-        List<String> allIds = new ArrayList<>();
+        // LinkedHashSet to keep stable order while removing duplicates.
+        var allIds = new LinkedHashSet<String>();
 
-        for (int page = 1; page <= MAX_PAGES; page++) {
+        for (int page = 1; page <= pagingProperties.maxPages(); page++) {
             logger.info("Starting page {} for athlete {}, last {} days", page, stravaToken.getAthleteId(), days);
 
             var responses = stravaApiClient.getActivitiesForAthlete(stravaToken.getAccessToken(), page, days);
@@ -49,12 +53,12 @@ public class StravaActivitiesService {
                     .map(StravaActivitiesResponse::id)
                     .forEach(allIds::add);
 
-            if (responses.length < stravaApiClient.getRecordsPerPage()) {
+            if (responses.length < pagingProperties.recordsPerPage()) {
                 break;
             }
         }
 
-        return allIds;
+        return List.copyOf(allIds);
     }
 
     /**
