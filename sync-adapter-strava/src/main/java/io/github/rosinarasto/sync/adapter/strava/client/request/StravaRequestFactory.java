@@ -32,6 +32,10 @@ public class StravaRequestFactory {
                 .build();
     }
 
+    public HttpRequest formPost(URI uri, Map<String, String> formData) {
+        return formPost(uri, buildFormBody(formData));
+    }
+
     public URI buildUri(String baseUrl, Map<String, String> queryParams) {
         if (queryParams == null || queryParams.isEmpty()) {
             return URI.create(baseUrl);
@@ -43,6 +47,17 @@ public class StravaRequestFactory {
                 .collect(Collectors.joining("&"));
 
         return URI.create(baseUrl + "?" + query);
+    }
+
+    public String buildFormBody(Map<String, String> formData) {
+        if (formData == null || formData.isEmpty()) {
+            return "";
+        }
+
+        return formData.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> encode(entry.getKey()) + "=" + encode(entry.getValue()))
+                .collect(Collectors.joining("&"));
     }
 
     private String encode(String value) {

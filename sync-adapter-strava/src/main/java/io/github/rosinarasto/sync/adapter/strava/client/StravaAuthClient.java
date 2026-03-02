@@ -5,7 +5,6 @@ import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAuthTokenR
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaRefreshTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
-import io.github.rosinarasto.sync.adapter.strava.util.HttpRequestUtils;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -81,13 +80,11 @@ public class StravaAuthClient {
     private HttpRequest buildTokenRequest(String code) {
         return requestFactory.formPost(
                 URI.create(tokenUrl),
-                HttpRequestUtils.getFormDataAsString(
-                        Map.of(
-                                "client_id", clientId,
-                                "client_secret", clientSecret,
-                                "code", code,
-                                "grant_type", "authorization_code"
-                        )
+                Map.of(
+                        "client_id", clientId,
+                        "client_secret", clientSecret,
+                        "code", code,
+                        "grant_type", "authorization_code"
                 )
         );
     }
@@ -95,13 +92,11 @@ public class StravaAuthClient {
     private HttpRequest buildRefreshTokenRequest(String refreshToken) {
         return requestFactory.formPost(
                 URI.create(tokenUrl),
-                HttpRequestUtils.getFormDataAsString(
-                        Map.of(
-                                "client_id", clientId,
-                                "client_secret", clientSecret,
-                                "refresh_token", Objects.requireNonNull(refreshToken),
-                                "grant_type", "refresh_token"
-                        )
+                Map.of(
+                        "client_id", clientId,
+                        "client_secret", clientSecret,
+                        "refresh_token", Objects.requireNonNull(refreshToken),
+                        "grant_type", "refresh_token"
                 )
         );
     }
