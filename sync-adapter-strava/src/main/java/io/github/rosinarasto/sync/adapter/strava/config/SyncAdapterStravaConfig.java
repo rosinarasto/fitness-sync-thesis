@@ -26,12 +26,14 @@ public class SyncAdapterStravaConfig {
         return Clock.systemUTC();
     }
 
-    @Bean("syncStravaAdapterHttpClient")
+    @Bean
+    @ConditionalOnMissingBean
     public HttpClient httpClient() {
         return HttpClient.newHttpClient();
     }
 
-    @Bean("syncStravaAdapterObjectMapper")
+    @Bean
+    @ConditionalOnMissingBean
     public ObjectMapper objectMapper() {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
