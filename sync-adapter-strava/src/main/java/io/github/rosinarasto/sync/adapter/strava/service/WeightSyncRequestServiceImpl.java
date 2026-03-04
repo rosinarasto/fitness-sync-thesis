@@ -11,9 +11,14 @@ import org.springframework.stereotype.Service;
 public class WeightSyncRequestServiceImpl implements WeightSyncRequestService {
 
     private final WeightSyncTaskService weightSyncTaskService;
+    private final StravaTokenValidator stravaTokenValidator;
 
-    public WeightSyncRequestServiceImpl(WeightSyncTaskService weightSyncTaskService) {
+    public WeightSyncRequestServiceImpl(
+            WeightSyncTaskService weightSyncTaskService,
+            StravaTokenValidator stravaTokenValidator
+    ) {
         this.weightSyncTaskService = weightSyncTaskService;
+        this.stravaTokenValidator = stravaTokenValidator;
     }
 
     @Override
@@ -23,6 +28,7 @@ public class WeightSyncRequestServiceImpl implements WeightSyncRequestService {
 
     @Override
     public void refreshAthleteWeight(Long athleteId) {
+        stravaTokenValidator.validateAthleteId(athleteId);
         weightSyncTaskService.setManualBoostForAthlete(athleteId);
     }
 }

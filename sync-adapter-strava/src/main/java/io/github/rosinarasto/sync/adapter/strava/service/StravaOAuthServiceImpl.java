@@ -19,19 +19,24 @@ public class StravaOAuthServiceImpl implements StravaOAuthService {
     private final StravaAuthClient stravaAuthClient;
     private final StravaAthleteMapper stravaAthleteMapper;
     private final StravaTokenRepository stravaTokenRepository;
+    private final StravaTokenValidator stravaTokenValidator;
 
     public StravaOAuthServiceImpl(
             StravaAuthClient stravaAuthClient,
             StravaAthleteMapper stravaAthleteMapper,
-            StravaTokenRepository stravaTokenRepository
+            StravaTokenRepository stravaTokenRepository,
+            StravaTokenValidator stravaTokenValidator
     ) {
         this.stravaAuthClient = stravaAuthClient;
         this.stravaAthleteMapper = stravaAthleteMapper;
         this.stravaTokenRepository = stravaTokenRepository;
+        this.stravaTokenValidator = stravaTokenValidator;
     }
 
     @Override
     public StravaAthleteDto exchangeAuthorizationCode(String code) {
+        stravaTokenValidator.validateAuthorizationCode(code);
+
         var token = stravaAuthClient.exchangeAuthorizationCode(code);
 
         if (token.expiresAt() == null) {

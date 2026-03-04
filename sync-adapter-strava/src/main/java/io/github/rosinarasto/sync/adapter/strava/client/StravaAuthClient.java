@@ -4,6 +4,7 @@ import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFac
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAuthTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaRefreshTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,7 +13,6 @@ import org.springframework.stereotype.Component;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * HTTP client for strava auth endpoints.
@@ -29,17 +29,20 @@ public class StravaAuthClient {
     private final String tokenUrl;
 
     private final StravaRequestFactory requestFactory;
+    private final StravaTokenValidator stravaTokenValidator;
 
     public StravaAuthClient(
             HttpService httpService,
             JsonMapper jsonMapper,
             StravaRequestFactory requestFactory,
+            StravaTokenValidator stravaTokenValidator,
             @Value("${strava.clientId}") String clientId,
             @Value("${strava.clientSecret}") String clientSecret,
             @Value("${strava.tokenUrl}") String tokenUrl) {
         this.httpService = httpService;
         this.jsonMapper = jsonMapper;
         this.requestFactory = requestFactory;
+        this.stravaTokenValidator = stravaTokenValidator;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.tokenUrl = tokenUrl;
@@ -52,6 +55,8 @@ public class StravaAuthClient {
      * @return token response containing access token, refresh token and athlete info
      */
     public StravaAuthTokenResponse exchangeAuthorizationCode(String code) {
+        stravaTokenValidator.validateAuthorizationCode(code);
+
         HttpRequest request = buildTokenRequest(code);
 
         var response = jsonMapper.mapJsonToObject(
@@ -68,6 +73,8 @@ public class StravaAuthClient {
      * @return new token response
      */
     public StravaRefreshTokenResponse refreshToken(String refreshToken) {
+        stravaTokenValidator.validateRefreshToken(refreshToken);
+
         HttpRequest request = buildRefreshTokenRequest(refreshToken);
 
         var response = jsonMapper.mapJsonToObject(
@@ -95,7 +102,7 @@ public class StravaAuthClient {
                 Map.of(
                         "client_id", clientId,
                         "client_secret", clientSecret,
-                        "refresh_token", Objects.requireNonNull(refreshToken),
+                        "refresh_token", refreshToken,
                         "grant_type", "refresh_token"
                 )
         );

@@ -6,6 +6,7 @@ import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusReposi
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Default {@link WeightSyncTaskService} implementation.
@@ -23,6 +24,7 @@ public class WeightSyncTaskServiceImpl implements WeightSyncTaskService {
 
     @Override
     public void initWeightSyncTask(Long athleteId) {
+        validateAthleteId(athleteId);
         weightSyncTaskStatusRepository.save(new WeightSyncTaskStatusEntity(athleteId));
     }
 
@@ -38,9 +40,17 @@ public class WeightSyncTaskServiceImpl implements WeightSyncTaskService {
 
     @Override
     public void setManualBoostForAthlete(Long athleteId) {
+        validateAthleteId(athleteId);
         var task = weightSyncTaskStatusRepository.findByAthleteId(athleteId).orElseThrow();
         task.setManualBoost(task.getManualBoost() + 1);
 
         weightSyncTaskStatusRepository.save(task);
+    }
+
+    private void validateAthleteId(Long athleteId) {
+        Objects.requireNonNull(athleteId, "Athlete ID must be provided.");
+        if (athleteId <= 0) {
+            throw new IllegalArgumentException("Athlete ID must be a positive number.");
+        }
     }
 }

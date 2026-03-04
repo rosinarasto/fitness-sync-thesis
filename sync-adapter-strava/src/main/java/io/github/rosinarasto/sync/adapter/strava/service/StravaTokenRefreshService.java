@@ -16,9 +16,14 @@ import java.time.Instant;
 public class StravaTokenRefreshService {
 
     private final StravaAuthClient stravaAuthClient;
+    private final StravaTokenValidator stravaTokenValidator;
 
-    public StravaTokenRefreshService(StravaAuthClient stravaAuthClient) {
+    public StravaTokenRefreshService(
+            StravaAuthClient stravaAuthClient,
+            StravaTokenValidator stravaTokenValidator
+    ) {
         this.stravaAuthClient = stravaAuthClient;
+        this.stravaTokenValidator = stravaTokenValidator;
     }
 
     /**
@@ -29,6 +34,9 @@ public class StravaTokenRefreshService {
      * @param stravaToken persisted token entity to refresh
      */
     public void refreshAccessToken(StravaTokenEntity stravaToken) {
+        stravaTokenValidator.validateTokenEntity(stravaToken);
+        stravaTokenValidator.validateRefreshToken(stravaToken.getRefreshToken());
+
         var tokenResponse = stravaAuthClient.refreshToken(stravaToken.getRefreshToken());
 
         // Strava refresh token response returns expires_at as epoch seconds.

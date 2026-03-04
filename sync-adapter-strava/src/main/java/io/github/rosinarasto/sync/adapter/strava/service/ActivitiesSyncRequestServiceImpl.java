@@ -11,18 +11,29 @@ import org.springframework.stereotype.Service;
 public class ActivitiesSyncRequestServiceImpl implements ActivitiesSyncRequestService {
 
     private final ActivitiesSyncTaskService activitiesSyncTaskService;
+    private final StravaTokenValidator stravaTokenValidator;
+    private final StravaRequestValidator stravaRequestValidator;
 
-    public ActivitiesSyncRequestServiceImpl(ActivitiesSyncTaskService activitiesSyncTaskService) {
+    public ActivitiesSyncRequestServiceImpl(
+            ActivitiesSyncTaskService activitiesSyncTaskService,
+            StravaTokenValidator stravaTokenValidator,
+            StravaRequestValidator stravaRequestValidator
+    ) {
         this.activitiesSyncTaskService = activitiesSyncTaskService;
+        this.stravaTokenValidator = stravaTokenValidator;
+        this.stravaRequestValidator = stravaRequestValidator;
     }
 
     @Override
     public void refreshActivities(int days, boolean isUpdate) {
+        stravaRequestValidator.validateDays(days);
         activitiesSyncTaskService.setManualBoost(days, isUpdate);
     }
 
     @Override
     public void refreshAthleteActivities(Long athleteId, int days, boolean isUpdate) {
+        stravaTokenValidator.validateAthleteId(athleteId);
+        stravaRequestValidator.validateDays(days);
         activitiesSyncTaskService.setManualBoostForAthlete(athleteId, days, isUpdate);
     }
 }

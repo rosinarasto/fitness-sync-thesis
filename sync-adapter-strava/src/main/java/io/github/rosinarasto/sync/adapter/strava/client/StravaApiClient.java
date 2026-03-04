@@ -5,6 +5,8 @@ import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityRe
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAthleteWeightResponse;
 import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaRequestValidator;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
@@ -34,19 +36,25 @@ public class StravaApiClient {
     private final Clock clock;
 
     private final StravaPagingProperties pagingProperties;
+    private final StravaTokenValidator stravaTokenValidator;
+    private final StravaRequestValidator stravaRequestValidator;
 
     public StravaApiClient(
             HttpService httpService,
             JsonMapper jsonMapper,
             StravaRequestFactory requestFactory,
             Clock clock,
-            StravaPagingProperties pagingProperties
+            StravaPagingProperties pagingProperties,
+            StravaTokenValidator stravaTokenValidator,
+            StravaRequestValidator stravaRequestValidator
     ) {
         this.httpService = httpService;
         this.jsonMapper = jsonMapper;
         this.requestFactory = requestFactory;
         this.clock = clock;
         this.pagingProperties = pagingProperties;
+        this.stravaTokenValidator = stravaTokenValidator;
+        this.stravaRequestValidator = stravaRequestValidator;
     }
 
     /**
@@ -58,6 +66,9 @@ public class StravaApiClient {
      * @return array of activity stubs (containing at least the activity ID)
      */
     public StravaActivitiesResponse[] getActivitiesForAthlete(String accessToken, int pageNumber, int days) {
+        stravaTokenValidator.validateAccessToken(accessToken);
+        stravaRequestValidator.validatePageNumber(pageNumber);
+        stravaRequestValidator.validateDays(days);
         HttpRequest activitiesRequest = requestFactory.authorizedGet(accessToken, getStravaActivityRequestUri(pageNumber, days));
 
         var response = jsonMapper.mapJsonToObject(
@@ -74,6 +85,8 @@ public class StravaApiClient {
      * @return activity details returned by Strava
      */
     public StravaActivityResponse fetchActivity(String accessToken, String id) {
+        stravaTokenValidator.validateAccessToken(accessToken);
+        stravaRequestValidator.validateActivityId(id);
         HttpRequest activitiesRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ACTIVITIES_URL + "/" + id));
 
         var response = jsonMapper.mapJsonToObject(
@@ -90,6 +103,7 @@ public class StravaApiClient {
      * @return athlete response returned by Strava
      */
     public StravaAthleteWeightResponse fetchAthleteWeight(String accessToken) {
+        stravaTokenValidator.validateAccessToken(accessToken);
         HttpRequest athleteRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ATHLETE_URL));
 
         var response = jsonMapper.mapJsonToObject(

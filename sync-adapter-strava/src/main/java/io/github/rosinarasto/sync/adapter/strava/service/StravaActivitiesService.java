@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,21 +25,29 @@ public class StravaActivitiesService {
     private final StravaApiClient stravaApiClient;
     private final StravaActivityMapper activityMapper;
     private final StravaPagingProperties pagingProperties;
+    private final StravaTokenValidator stravaTokenValidator;
+    private final StravaRequestValidator stravaRequestValidator;
 
     public StravaActivitiesService(
             StravaApiClient stravaApiClient,
             StravaActivityMapper activityMapper,
-            StravaPagingProperties pagingProperties
+            StravaPagingProperties pagingProperties,
+            StravaTokenValidator stravaTokenValidator,
+            StravaRequestValidator stravaRequestValidator
     ) {
         this.stravaApiClient = stravaApiClient;
         this.activityMapper = activityMapper;
         this.pagingProperties = pagingProperties;
+        this.stravaTokenValidator = stravaTokenValidator;
+        this.stravaRequestValidator = stravaRequestValidator;
     }
 
     /**
      * Returns Strava activity IDs for the given athlete for the last {@code days} days.
      */
     public List<String> getActivityIds(StravaTokenEntity stravaToken, int days) {
+        stravaTokenValidator.validateTokenEntity(stravaToken);
+        stravaRequestValidator.validateDays(days);
         // LinkedHashSet to keep stable order while removing duplicates.
         var allIds = new LinkedHashSet<String>();
 
@@ -65,11 +72,25 @@ public class StravaActivitiesService {
      * Fetches full details for all provided activity IDs and maps them to internal activity DTOs.
      */
     public List<StravaActivityDto> fetchActivities(StravaTokenEntity stravaToken, List<String> stravaActivityIds) {
+        stravaTokenValidator.validateTokenEntity(stravaToken);
+        if (stravaActivityIds == null || stravaActivityIds.isEmpty()) {
+            return List.of();
+        }
         return stravaActivityIds.stream()
+                .filter(this::hasTextActivityId)
                 .map((stravaActivityId) -> {
                     var activityResponse = stravaApiClient.fetchActivity(stravaToken.getAccessToken(), stravaActivityId);
                     return activityMapper.toDto(activityResponse);
                 })
                 .toList();
+    }
+
+    private boolean hasTextActivityId(String activityId) {
+        try {
+            stravaRequestValidator.validateActivityId(activityId);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 }

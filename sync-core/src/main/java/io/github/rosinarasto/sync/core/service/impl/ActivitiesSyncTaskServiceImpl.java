@@ -6,6 +6,7 @@ import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRe
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Default {@link ActivitiesSyncTaskService} implementation.
@@ -23,11 +24,13 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
 
     @Override
     public void initActivitiesSyncTask(Long athleteId) {
+        validateAthleteId(athleteId);
         activitiesSyncTaskStatusRepository.save(new ActivitiesSyncTaskStatusEntity(athleteId));
     }
 
     @Override
     public List<Long> setManualBoost(int days, boolean isUpdate) {
+        validateDays(days);
         var tasks = activitiesSyncTaskStatusRepository.findAll();
         tasks.forEach(task -> {
             task.setManualBoost(task.getManualBoost() + 1);
@@ -43,11 +46,26 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
 
     @Override
     public void setManualBoostForAthlete(Long athleteId, int days, boolean isUpdate) {
+        validateAthleteId(athleteId);
+        validateDays(days);
         var task = activitiesSyncTaskStatusRepository.findByAthleteId(athleteId).orElseThrow();
         task.setManualBoost(task.getManualBoost() + 1);
         task.setOverrideDays(days);
         task.setOverrideIsUpdate(isUpdate);
 
         activitiesSyncTaskStatusRepository.save(task);
+    }
+
+    private void validateAthleteId(Long athleteId) {
+        Objects.requireNonNull(athleteId, "Athlete ID must be provided.");
+        if (athleteId <= 0) {
+            throw new IllegalArgumentException("Athlete ID must be a positive number.");
+        }
+    }
+
+    private void validateDays(int days) {
+        if (days <= 0) {
+            throw new IllegalArgumentException("Days must be a positive number.");
+        }
     }
 }
