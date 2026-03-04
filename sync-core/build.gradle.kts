@@ -4,16 +4,6 @@ plugins {
     id("java-library")
 }
 
-repositories {
-    mavenLocal()
-    mavenCentral()
-}
-
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
-
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
 }
@@ -26,19 +16,16 @@ tasks.test {
 }
 
 dependencies {
-    // Spring Boot autoconfiguration support (for @AutoConfiguration)
-    compileOnly("org.springframework.boot:spring-boot-autoconfigure:3.2.5")
-    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor:3.2.5")
+    compileOnly("org.springframework.boot:spring-boot-autoconfigure")
+    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
-    // Core Spring / JPA APIs
-    api("org.springframework:spring-context:6.0.6")
-    api("org.springframework:spring-tx:6.0.6")
-    api("org.springframework.data:spring-data-jpa:3.0.4")
+    api("org.springframework:spring-context")
+    api("org.springframework:spring-tx")
+    api("org.springframework.data:spring-data-jpa")
 
-    api("jakarta.persistence:jakarta.persistence-api:3.1.0")
-    api("jakarta.validation:jakarta.validation-api:3.0.2")
+    api("jakarta.persistence:jakarta.persistence-api")
+    api("jakarta.validation:jakarta.validation-api")
 
-    // Tests
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testImplementation("org.mockito:mockito-core:5.11.0")
     testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")

@@ -1,19 +1,7 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
-val springVersion = "3.0.4"
-
 plugins {
     id("java-library")
-}
-
-repositories {
-    mavenLocal()
-    mavenCentral()
-}
-
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
 }
 
 tasks.withType<JavaCompile> {
@@ -30,22 +18,19 @@ tasks.test {
 dependencies {
     implementation(project(":sync-core"))
 
-    // Spring Boot autoconfiguration support (for @AutoConfiguration)
-    compileOnly("org.springframework.boot:spring-boot-autoconfigure:3.2.5")
-    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor:3.2.5")
+    compileOnly("org.springframework.boot:spring-boot-autoconfigure")
+    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
-    // Keep strava-sync-adapter “portable”: depend on Spring APIs but not on Boot plugin.
-    api("org.springframework:spring-context:6.0.6")
-    api("org.springframework:spring-tx:6.0.6")
-    api("org.springframework.data:spring-data-jpa:3.0.4")
+    api("org.springframework:spring-context")
+    api("org.springframework:spring-tx")
+    api("org.springframework.data:spring-data-jpa")
 
-    api("jakarta.persistence:jakarta.persistence-api:3.1.0")
-    api("jakarta.validation:jakarta.validation-api:3.0.2")
+    api("jakarta.persistence:jakarta.persistence-api")
+    api("jakarta.validation:jakarta.validation-api")
 
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.3")
-    implementation("org.springframework.boot:spring-boot-starter-web:${springVersion}")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
+    implementation("org.springframework.boot:spring-boot-starter-web")
 
-    // MapStruct (compile-time mapper generation)
     implementation("org.mapstruct:mapstruct:1.6.3")
     annotationProcessor("org.mapstruct:mapstruct-processor:1.6.3")
 
