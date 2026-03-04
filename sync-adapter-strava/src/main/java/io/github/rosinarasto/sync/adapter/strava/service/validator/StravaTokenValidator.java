@@ -1,25 +1,18 @@
 package io.github.rosinarasto.sync.adapter.strava.service.validator;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
-import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 @Component
 public class StravaTokenValidator {
 
-    private final StravaTokenRepository stravaTokenRepository;
-
-    public StravaTokenValidator(StravaTokenRepository stravaTokenRepository) {
-        this.stravaTokenRepository = stravaTokenRepository;
+    public StravaTokenValidator() {
     }
 
     public void validateAthleteId(Long athleteId) {
         validateRequired(athleteId, "Athlete ID must be provided.");
         validatePositive(athleteId, "Athlete ID must be a positive number.");
-        if (!stravaTokenRepository.existsById(athleteId)) {
-            throw new IllegalArgumentException("Athlete ID does not exist in Strava tokens.");
-        }
     }
 
     public void validateAccessToken(String accessToken) {

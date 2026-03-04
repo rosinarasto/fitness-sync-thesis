@@ -1,8 +1,8 @@
 package io.github.rosinarasto.sync.adapter.strava.service.impl;
 
 import io.github.rosinarasto.sync.adapter.strava.api.ActivitiesSyncRequestService;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenLookupService;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
-import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
 import org.springframework.stereotype.Service;
 
@@ -13,16 +13,16 @@ import org.springframework.stereotype.Service;
 public class ActivitiesSyncRequestServiceImpl implements ActivitiesSyncRequestService {
 
     private final ActivitiesSyncTaskService activitiesSyncTaskService;
-    private final StravaTokenValidator stravaTokenValidator;
+    private final StravaTokenLookupService stravaTokenLookupService;
     private final StravaRequestValidator stravaRequestValidator;
 
     public ActivitiesSyncRequestServiceImpl(
             ActivitiesSyncTaskService activitiesSyncTaskService,
-            StravaTokenValidator stravaTokenValidator,
+            StravaTokenLookupService stravaTokenLookupService,
             StravaRequestValidator stravaRequestValidator
     ) {
         this.activitiesSyncTaskService = activitiesSyncTaskService;
-        this.stravaTokenValidator = stravaTokenValidator;
+        this.stravaTokenLookupService = stravaTokenLookupService;
         this.stravaRequestValidator = stravaRequestValidator;
     }
 
@@ -34,7 +34,7 @@ public class ActivitiesSyncRequestServiceImpl implements ActivitiesSyncRequestSe
 
     @Override
     public void refreshAthleteActivities(Long athleteId, int days, boolean isUpdate) {
-        stravaTokenValidator.validateAthleteId(athleteId);
+        stravaTokenLookupService.assertAthleteExists(athleteId);
         stravaRequestValidator.validateDays(days);
         activitiesSyncTaskService.setManualBoostForAthlete(athleteId, days, isUpdate);
     }

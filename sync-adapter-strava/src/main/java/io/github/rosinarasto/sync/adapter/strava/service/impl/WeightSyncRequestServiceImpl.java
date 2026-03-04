@@ -1,7 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.service.impl;
 
 import io.github.rosinarasto.sync.adapter.strava.api.WeightSyncRequestService;
-import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenLookupService;
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
 import org.springframework.stereotype.Service;
 
@@ -12,14 +12,14 @@ import org.springframework.stereotype.Service;
 public class WeightSyncRequestServiceImpl implements WeightSyncRequestService {
 
     private final WeightSyncTaskService weightSyncTaskService;
-    private final StravaTokenValidator stravaTokenValidator;
+    private final StravaTokenLookupService stravaTokenLookupService;
 
     public WeightSyncRequestServiceImpl(
             WeightSyncTaskService weightSyncTaskService,
-            StravaTokenValidator stravaTokenValidator
+            StravaTokenLookupService stravaTokenLookupService
     ) {
         this.weightSyncTaskService = weightSyncTaskService;
-        this.stravaTokenValidator = stravaTokenValidator;
+        this.stravaTokenLookupService = stravaTokenLookupService;
     }
 
     @Override
@@ -29,7 +29,7 @@ public class WeightSyncRequestServiceImpl implements WeightSyncRequestService {
 
     @Override
     public void refreshAthleteWeight(Long athleteId) {
-        stravaTokenValidator.validateAthleteId(athleteId);
+        stravaTokenLookupService.assertAthleteExists(athleteId);
         weightSyncTaskService.setManualBoostForAthlete(athleteId);
     }
 }
