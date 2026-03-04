@@ -15,39 +15,59 @@ import java.util.List;
 @Service
 public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService {
 
-    private final ActivitiesSyncConfigRepository activitiesSyncTaskParamRepository;
+    private final ActivitiesSyncConfigRepository activitiesSyncConfigRepository;
     private final ActivitiesSyncTaskStatusRepository activitiesSyncTaskStatusRepository;
 
     public ActivitiesSyncTaskServiceImpl(
-            ActivitiesSyncConfigRepository activitiesSyncTaskParamRepository,
+            ActivitiesSyncConfigRepository activitiesSyncConfigRepository,
             ActivitiesSyncTaskStatusRepository activitiesSyncTaskStatusRepository
     ) {
-        this.activitiesSyncTaskParamRepository = activitiesSyncTaskParamRepository;
+        this.activitiesSyncConfigRepository = activitiesSyncConfigRepository;
         this.activitiesSyncTaskStatusRepository = activitiesSyncTaskStatusRepository;
     }
 
     @Override
     public void initActivitiesSyncTask(String subjectId) {
         activitiesSyncTaskStatusRepository.save(new ActivitiesSyncTaskStatusEntity(subjectId));
-        activitiesSyncTaskParamRepository.save(new ActivitiesSyncConfigEntity(subjectId));
+        activitiesSyncConfigRepository.save(new ActivitiesSyncConfigEntity(subjectId));
     }
 
     @Override
-    public List<String> setManualBoost() {
+    public List<String> setManualBoost(int days, boolean isUpdate) {
         var tasks = activitiesSyncTaskStatusRepository.findAll();
         tasks.forEach(task -> task.setManualBoost(task.getManualBoost() + 1));
 
         activitiesSyncTaskStatusRepository.saveAll(tasks);
 
-        return tasks.stream().map(task -> task.getId().getSubjectId()).toList();
+        var subjectIds = tasks.stream().map(task -> task.getId().getSubjectId()).toList();
+
+        var activityParams = activitiesSyncConfigRepository.findAllById(subjectIds);
+
+        activityParams.forEach(
+                activityParam -> {
+                    activityParam.setUpdate(isUpdate);
+                    activityParam.setDays(days);
+                }
+        );
+
+        activitiesSyncConfigRepository.saveAll(activityParams);
+
+        return subjectIds;
 
     }
 
     @Override
-    public void setManualBoostForSubject(String subjectId) {
+    public void setManualBoostForSubject(String subjectId, int days, boolean isUpdate) {
         var task = activitiesSyncTaskStatusRepository.findBySubjectId(subjectId).orElseThrow();
         task.setManualBoost(task.getManualBoost() + 1);
 
         activitiesSyncTaskStatusRepository.save(task);
+
+        var activityParams = activitiesSyncConfigRepository.findById(subjectId).orElseThrow();
+
+        activityParams.setUpdate(isUpdate);
+        activityParams.setDays(days);
+
+        activitiesSyncConfigRepository.save(activityParams);
     }
 }
