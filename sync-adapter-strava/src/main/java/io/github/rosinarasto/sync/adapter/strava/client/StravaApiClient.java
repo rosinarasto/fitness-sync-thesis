@@ -5,8 +5,8 @@ import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityRe
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAthleteWeightResponse;
 import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
-import io.github.rosinarasto.sync.adapter.strava.service.StravaRequestValidator;
-import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenValidator;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;

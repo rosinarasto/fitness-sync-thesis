@@ -1,10 +1,11 @@
-package io.github.rosinarasto.sync.adapter.strava.service;
+package io.github.rosinarasto.sync.adapter.strava.service.impl;
 
 import io.github.rosinarasto.sync.adapter.strava.api.StravaOAuthService;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaAthleteDto;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaAuthClient;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaAthleteMapper;
 import org.springframework.stereotype.Service;
 

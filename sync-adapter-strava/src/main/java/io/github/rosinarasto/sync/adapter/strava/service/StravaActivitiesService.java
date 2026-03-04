@@ -6,6 +6,8 @@ import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaActivityMapper;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;

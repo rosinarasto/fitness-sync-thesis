@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.service;
+package io.github.rosinarasto.sync.adapter.strava.service.validator;
 
 import org.springframework.stereotype.Component;
 

@@ -2,6 +2,7 @@ package io.github.rosinarasto.sync.adapter.strava.service;
 
 import io.github.rosinarasto.sync.adapter.strava.client.StravaAuthClient;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;

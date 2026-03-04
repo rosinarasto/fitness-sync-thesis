@@ -1,6 +1,8 @@
-package io.github.rosinarasto.sync.adapter.strava.service;
+package io.github.rosinarasto.sync.adapter.strava.service.impl;
 
 import io.github.rosinarasto.sync.adapter.strava.api.ActivitiesSyncRequestService;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
 import org.springframework.stereotype.Service;
 

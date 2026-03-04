@@ -4,7 +4,7 @@ import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFac
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAuthTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaRefreshTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
-import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenValidator;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import org.springframework.beans.factory.annotation.Value;
