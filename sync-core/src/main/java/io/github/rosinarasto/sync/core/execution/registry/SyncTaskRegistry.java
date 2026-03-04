@@ -2,12 +2,11 @@ package io.github.rosinarasto.sync.core.execution.registry;
 
 import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
+import io.github.rosinarasto.sync.core.util.RegistryMaps;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Registry for {@link SyncTask} implementations.
@@ -18,16 +17,11 @@ public class SyncTaskRegistry {
     private final Map<SyncTaskType, SyncTask> tasks;
 
     public SyncTaskRegistry(List<SyncTask> taskList) {
-        this.tasks = taskList.stream()
-                .collect(Collectors.toUnmodifiableMap(
-                        SyncTask::getTaskType,
-                        Function.identity(),
-                        (a, b) -> {
-                            throw new IllegalStateException(
-                                    "Duplicate SyncTask implementation for task type: " + a.getTaskType()
-                            );
-                        }
-                ));
+        this.tasks = RegistryMaps.toUnmodifiableMap(
+                taskList,
+                SyncTask::getTaskType,
+                task -> "Duplicate SyncTask implementation for task type: " + task.getTaskType()
+        );
     }
 
     public SyncTask getOrThrow(SyncTaskType taskType) {
