@@ -3,28 +3,28 @@ package io.github.rosinarasto.sync.core.api;
 import java.util.List;
 
 /**
- * Service responsible for creating and managing synchronization tasks related to subject weight.
+ * Service responsible for creating and managing synchronization tasks related to athlete weight.
  */
 public interface WeightSyncTaskService {
 
     /**
-     * Initializes (creates/enqueues) a weight synchronization task for the given subject.
+     * Initializes (creates/enqueues) a weight synchronization task for the given athlete.
      *
-     * @param subjectId identifier of the subject to sync
+     * @param athleteId identifier of the athlete to sync
      */
-    void initWeightSyncTask(String subjectId);
+    void initWeightSyncTask(Long athleteId);
 
     /**
-     * Applies a manual boost for all subjects.
+     * Applies a manual boost for all athletes.
      *
-     * @return list of subject identifiers that were boosted
+     * @return list of athlete identifiers that were boosted
      */
-    List<String> setManualBoost();
+    List<Long> setManualBoost();
 
     /**
-     * Applies a manual boost for a specific subject.
+     * Applies a manual boost for a specific athlete.
      *
-     * @param subjectId identifier of the subject to boost
+     * @param athleteId identifier of the athlete to boost
      */
-    void setManualBoostForSubject(String subjectId);
+    void setManualBoostForAthlete(Long athleteId);
 }

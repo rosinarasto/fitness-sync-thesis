@@ -18,8 +18,8 @@ public class TaskComplexityCalculator {
         this.registry = registry;
     }
 
-    public Optional<Integer> calculateComplexity(SyncTaskType taskType, String subjectId) {
+    public Optional<Integer> calculateComplexity(SyncTaskType taskType, Long athleteId) {
         return registry.find(taskType)
-                .map(taskComplexity -> taskComplexity.calculate(subjectId));
+                .map(taskComplexity -> taskComplexity.calculate(athleteId));
     }
 }

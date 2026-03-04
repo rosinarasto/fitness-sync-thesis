@@ -33,18 +33,18 @@ public interface ActivitiesSyncTaskStatusRepository extends JpaRepository<Activi
     List<ActivitiesSyncTaskStatusEntity> findAllNonBlocked();
 
     /**
-     * Finds activity sync task status for a specific subject.
+     * Finds activity sync task status for a specific athlete.
      *
-     * @param subjectId subject identifier
-     * @return status for the subject, if present
+     * @param athleteId athlete identifier
+     * @return status for the athlete, if present
      */
     @Query("""
                 select asts
                 from ActivitiesSyncTaskStatusEntity asts
                 where asts.taskState = "ACTIVE"
-                    and asts.subjectId = :subjectId
+                    and asts.athleteId = :athleteId
                     and (asts.blockedUntil is null
                         or asts.blockedUntil < CURRENT_TIMESTAMP)
             """)
-    Optional<ActivitiesSyncTaskStatusEntity> findBySubjectId(@Param("subjectId") String subjectId);
+    Optional<ActivitiesSyncTaskStatusEntity> findByAthleteId(@Param("athleteId") Long athleteId);
 }

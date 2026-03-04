@@ -70,10 +70,10 @@ class SyncExecutorTest {
 
     @Test
     void execute_success_resetsFailureFields_andSaves() {
-        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, "subj-1");
+        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, 1L);
         SyncTask task = mock(SyncTask.class);
 
-        var status = new ActivitiesSyncTaskStatusEntity("subj-1");
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setManualBoost(3);
         status.setConsecutiveFailures(2);
         status.setLastError("boom");
@@ -81,11 +81,11 @@ class SyncExecutorTest {
 
         when(taskRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(task);
         when(statusHandlerRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(statusHandler);
-        when(statusHandler.getBySubjectIdOrThrow("subj-1")).thenReturn(status);
+        when(statusHandler.getByAthleteIdOrThrow(1L)).thenReturn(status);
 
         syncExecutor.execute(candidate);
 
-        verify(task).execute("subj-1");
+        verify(task).execute(1L);
         verify(statusHandler).save(savedStatusCaptor.capture());
 
         var saved = savedStatusCaptor.getValue();
@@ -98,7 +98,7 @@ class SyncExecutorTest {
 
     @Test
     void execute_success_callsCleanupWhenSupported() {
-        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, "subj-1");
+        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, 1L);
 
         class CleanupTask implements SyncTask, CleanupAfterSuccess {
             boolean executed;
@@ -110,22 +110,22 @@ class SyncExecutorTest {
             }
 
             @Override
-            public void execute(String subjectId) {
+            public void execute(Long athleteId) {
                 executed = true;
             }
 
             @Override
-            public void cleanup(String subjectId) {
+            public void cleanup(Long athleteId) {
                 cleaned = true;
             }
         }
 
         var task = new CleanupTask();
-        var status = new ActivitiesSyncTaskStatusEntity("subj-1");
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
 
         when(taskRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(task);
         when(statusHandlerRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(statusHandler);
-        when(statusHandler.getBySubjectIdOrThrow("subj-1")).thenReturn(status);
+        when(statusHandler.getByAthleteIdOrThrow(1L)).thenReturn(status);
 
         syncExecutor.execute(candidate);
 
@@ -136,19 +136,19 @@ class SyncExecutorTest {
 
     @Test
     void execute_failure_retryable_blocksUntilBackoffDelay() {
-        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, "subj-1");
+        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, 1L);
         SyncTask task = mock(SyncTask.class);
 
-        var status = new ActivitiesSyncTaskStatusEntity("subj-1");
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setConsecutiveFailures(1);
 
         when(taskRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(task);
         when(statusHandlerRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(statusHandler);
-        when(statusHandler.getBySubjectIdOrThrow("subj-1")).thenReturn(status);
+        when(statusHandler.getByAthleteIdOrThrow(1L)).thenReturn(status);
 
         doThrow(new TransientApiException("temporary"))
                 .when(task)
-                .execute("subj-1");
+                .execute(1L);
 
         when(retryPolicy.shouldRetry(any())).thenReturn(true);
         when(backoffPolicy.nextDelay(2)).thenReturn(Duration.ofHours(2));
@@ -168,18 +168,18 @@ class SyncExecutorTest {
 
     @Test
     void execute_failure_nonRetryable_marksPermanentlyFailed() {
-        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, "subj-1");
+        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, 1L);
         SyncTask task = mock(SyncTask.class);
 
-        var status = new ActivitiesSyncTaskStatusEntity("subj-1");
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
 
         when(taskRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(task);
         when(statusHandlerRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(statusHandler);
-        when(statusHandler.getBySubjectIdOrThrow("subj-1")).thenReturn(status);
+        when(statusHandler.getByAthleteIdOrThrow(1L)).thenReturn(status);
 
         doThrow(new PermanentApiException("permanent"))
                 .when(task)
-                .execute("subj-1");
+                .execute(1L);
 
         when(retryPolicy.shouldRetry(any())).thenReturn(false);
 

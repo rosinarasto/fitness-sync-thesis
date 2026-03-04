@@ -17,9 +17,9 @@ public interface SyncTask {
     SyncTaskType getTaskType();
 
     /**
-     * Executes the task for the given subject.
+     * Executes the task for the given athlete.
      *
-     * @param subjectId identifier of the subject for which the task should run
+     * @param athleteId identifier of the athlete for which the task should run
      */
-    void execute(String subjectId);
+    void execute(Long athleteId);
 }

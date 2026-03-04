@@ -15,5 +15,5 @@ public interface WeightSyncRequestService {
      *
      * @param athleteId athlete id
      */
-    void refreshAthleteWeight(String athleteId);
+    void refreshAthleteWeight(Long athleteId);
 }

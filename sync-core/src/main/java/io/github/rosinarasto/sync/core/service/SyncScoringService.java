@@ -43,7 +43,7 @@ public class SyncScoringService {
 
         Optional<Integer> complexityPenalty = taskComplexityCalculator.calculateComplexity(
                 status.getId().getTaskType(),
-                status.getId().getSubjectId()
+                status.getId().getAthleteId()
         );
 
         if (complexityPenalty.isPresent()) {

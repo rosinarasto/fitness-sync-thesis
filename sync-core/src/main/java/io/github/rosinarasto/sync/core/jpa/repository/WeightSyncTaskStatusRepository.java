@@ -34,18 +34,18 @@ public interface WeightSyncTaskStatusRepository extends JpaRepository<WeightSync
     List<WeightSyncTaskStatusEntity> findAllNonBlocked();
 
     /**
-     * Finds weight sync task status for a specific subject.
+     * Finds weight sync task status for a specific athlete.
      *
-     * @param subjectId subject identifier
-     * @return status for the subject, if present
+     * @param athleteId athlete identifier
+     * @return status for the athlete, if present
      */
     @Query("""
                 select wsts
                 from WeightSyncTaskStatusEntity wsts
                 where wsts.taskState = "ACTIVE"
-                    and wsts.subjectId = :subjectId
+                    and wsts.athleteId = :athleteId
                     and (wsts.blockedUntil is null
                         or wsts.blockedUntil < CURRENT_TIMESTAMP)
             """)
-    Optional<WeightSyncTaskStatusEntity> findBySubjectId(@Param("subjectId") String subjectId);
+    Optional<WeightSyncTaskStatusEntity> findByAthleteId(@Param("athleteId") Long athleteId);
 }

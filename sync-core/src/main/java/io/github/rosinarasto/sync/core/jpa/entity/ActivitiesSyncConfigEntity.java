@@ -16,8 +16,8 @@ import java.util.Objects;
 public class ActivitiesSyncConfigEntity {
 
     @Id
-    @Column(name = "subject_id")
-    private String subjectId;
+    @Column(name = "athlete_id")
+    private Long athleteId;
 
     private int days = 15;
 
@@ -29,12 +29,12 @@ public class ActivitiesSyncConfigEntity {
     protected ActivitiesSyncConfigEntity() {
     }
 
-    public ActivitiesSyncConfigEntity(String subjectId) {
-        this.subjectId = subjectId;
+    public ActivitiesSyncConfigEntity(Long athleteId) {
+        this.athleteId = athleteId;
     }
 
-    public String getSubjectId() {
-        return subjectId;
+    public Long getAthleteId() {
+        return athleteId;
     }
 
     public int getDays() {
@@ -68,18 +68,18 @@ public class ActivitiesSyncConfigEntity {
         return days == that.days &&
                 isUpdate == that.isUpdate &&
                 Objects.equals(fetchedUntil, that.fetchedUntil) &&
-                Objects.equals(subjectId, that.subjectId);
+                Objects.equals(athleteId, that.athleteId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(subjectId, fetchedUntil, days, isUpdate);
+        return Objects.hash(athleteId, fetchedUntil, days, isUpdate);
     }
 
     @Override
     public String toString() {
         return "ActivitySyncConfigEntity{" +
-                "subjectId=" + subjectId +
+                "athleteId=" + athleteId +
                 ", fetchedUntil=" + fetchedUntil +
                 ", days=" + days +
                 ", update=" + isUpdate +

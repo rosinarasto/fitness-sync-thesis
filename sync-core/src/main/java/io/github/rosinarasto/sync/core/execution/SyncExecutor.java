@@ -49,13 +49,13 @@ public class SyncExecutor {
         SyncTask task = taskRegistry.getOrThrow(syncCandidate.syncTaskType());
         SyncTaskStatusHandler statusHandler = statusHandlerRegistry.getOrThrow(syncCandidate.syncTaskType());
 
-        var status = statusHandler.getBySubjectIdOrThrow(syncCandidate.subjectId());
+        var status = statusHandler.getByAthleteIdOrThrow(syncCandidate.athleteId());
 
         var now = clock.instant();
         status.setLastAttemptAt(now);
 
         try {
-            task.execute(syncCandidate.subjectId());
+            task.execute(syncCandidate.athleteId());
             updateStatusSuccess(status, task, now);
         } catch (Exception e) {
             updateStatusFailure(status, e, now);
@@ -71,7 +71,7 @@ public class SyncExecutor {
         syncTaskStatus.setLastError(null);
 
         if (syncTask instanceof CleanupAfterSuccess) {
-            ((CleanupAfterSuccess) syncTask).cleanup(syncTaskStatus.getId().getSubjectId());
+            ((CleanupAfterSuccess) syncTask).cleanup(syncTaskStatus.getId().getAthleteId());
         }
     }
 

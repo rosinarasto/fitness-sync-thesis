@@ -26,8 +26,8 @@ public class WeightSyncTaskStatusHandler implements SyncTaskStatusHandler {
     }
 
     @Override
-    public WeightSyncTaskStatusEntity getBySubjectIdOrThrow(String subjectId) {
-        return repository.findBySubjectId(subjectId).orElseThrow();
+    public WeightSyncTaskStatusEntity getByAthleteIdOrThrow(Long athleteId) {
+        return repository.findByAthleteId(athleteId).orElseThrow();
     }
 
     @Override

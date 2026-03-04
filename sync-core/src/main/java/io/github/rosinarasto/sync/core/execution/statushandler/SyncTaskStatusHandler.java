@@ -13,7 +13,7 @@ public interface SyncTaskStatusHandler {
 
     SyncTaskType getTaskType();
 
-    SyncTaskStatusBaseEntity getBySubjectIdOrThrow(String subjectId);
+    SyncTaskStatusBaseEntity getByAthleteIdOrThrow(Long athleteId);
 
     SyncTaskStatusBaseEntity save(SyncTaskStatusBaseEntity status);
 }

@@ -36,9 +36,9 @@ class SyncOrchestratorTest {
 
     @Test
     void computeCandidates_sortsByHighestScoreAndAppliesRateLimit() {
-        var a1 = new ActivitiesSyncTaskStatusEntity("a-1");
-        var a2 = new ActivitiesSyncTaskStatusEntity("a-2");
-        var w1 = new WeightSyncTaskStatusEntity("w-1");
+        var a1 = new ActivitiesSyncTaskStatusEntity(1L);
+        var a2 = new ActivitiesSyncTaskStatusEntity(2L);
+        var w1 = new WeightSyncTaskStatusEntity(1L);
 
         when(syncTaskStatusService.getAllNonBlockedTasks()).thenReturn(new ArrayList<>(List.of(a1, a2, w1)));
 
@@ -52,8 +52,8 @@ class SyncOrchestratorTest {
 
         assertEquals(
                 List.of(
-                        new SyncCandidate(SyncTaskType.ACTIVITIES, "a-2"),
-                        new SyncCandidate(SyncTaskType.WEIGHT, "w-1")
+                        new SyncCandidate(SyncTaskType.ACTIVITIES, 2L),
+                        new SyncCandidate(SyncTaskType.WEIGHT, 1L)
                 ),
                 candidates
         );

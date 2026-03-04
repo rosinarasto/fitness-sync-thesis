@@ -22,7 +22,7 @@ public class ActivitiesSyncRequestServiceImpl implements ActivitiesSyncRequestSe
     }
 
     @Override
-    public void refreshAthleteActivities(String athleteId, int days, boolean isUpdate) {
-        activitiesSyncTaskService.setManualBoostForSubject(athleteId, days, isUpdate);
+    public void refreshAthleteActivities(Long athleteId, int days, boolean isUpdate) {
+        activitiesSyncTaskService.setManualBoostForAthlete(athleteId, days, isUpdate);
     }
 }

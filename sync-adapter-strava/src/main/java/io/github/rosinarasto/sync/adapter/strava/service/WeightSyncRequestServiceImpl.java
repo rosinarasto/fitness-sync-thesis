@@ -22,7 +22,7 @@ public class WeightSyncRequestServiceImpl implements WeightSyncRequestService {
     }
 
     @Override
-    public void refreshAthleteWeight(String athleteId) {
-        weightSyncTaskService.setManualBoostForSubject(athleteId);
+    public void refreshAthleteWeight(Long athleteId) {
+        weightSyncTaskService.setManualBoostForAthlete(athleteId);
     }
 }

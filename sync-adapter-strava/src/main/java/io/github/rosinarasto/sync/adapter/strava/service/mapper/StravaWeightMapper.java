@@ -17,5 +17,5 @@ public interface StravaWeightMapper {
     @Mapping(target = "athleteId", source = "athleteId")
     @Mapping(target = "weight", source = "response.weight")
     @Mapping(target = "date", expression = "java(LocalDate.now(clock))")
-    StravaAthleteWeightDto toDto(String athleteId, StravaAthleteWeightResponse response, @Context Clock clock);
+    StravaAthleteWeightDto toDto(Long athleteId, StravaAthleteWeightResponse response, @Context Clock clock);
 }

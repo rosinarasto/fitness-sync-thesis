@@ -24,10 +24,10 @@ public class SyncInitService {
     /**
      * Initializes sync task status/config records for a newly connected athlete.
      *
-     * @param subjectId athlete/subject id
+     * @param athleteId athlete id
      */
-    public void initSyncTaskStatuses(String subjectId) {
-        activitiesSyncTaskService.initActivitiesSyncTask(subjectId);
-        weightSyncTaskService.initWeightSyncTask(subjectId);
+    public void initSyncTaskStatuses(Long athleteId) {
+        activitiesSyncTaskService.initActivitiesSyncTask(athleteId);
+        weightSyncTaskService.initWeightSyncTask(athleteId);
     }
 }

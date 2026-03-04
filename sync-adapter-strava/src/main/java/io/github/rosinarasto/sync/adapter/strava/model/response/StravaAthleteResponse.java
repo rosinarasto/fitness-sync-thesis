@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * Data transfer object (DTO) for athlete.
  */
 public record StravaAthleteResponse(
-        @JsonProperty("id") String id,
+        @JsonProperty("id") Long id,
         @JsonProperty("firstname") String firstName,
         @JsonProperty("lastname") String lastName
 ) {

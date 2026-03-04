@@ -36,7 +36,7 @@ public class SyncOrchestrator {
 
         return syncTaskStatuses.stream()
                 .limit(rateLimitService.allowedNow())
-                .map(status -> new SyncCandidate(status.getId().getTaskType(), status.getId().getSubjectId()))
+                .map(status -> new SyncCandidate(status.getId().getTaskType(), status.getId().getAthleteId()))
                 .toList();
     }
 }

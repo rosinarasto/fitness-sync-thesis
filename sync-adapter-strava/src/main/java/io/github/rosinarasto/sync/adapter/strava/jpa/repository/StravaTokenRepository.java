@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
  * Repository for accessing strava token data.
  */
 @Repository
-public interface StravaTokenRepository extends JpaRepository<StravaTokenEntity, String> {
+public interface StravaTokenRepository extends JpaRepository<StravaTokenEntity, Long> {
 }

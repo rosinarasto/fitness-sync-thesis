@@ -22,23 +22,23 @@ public class WeightSyncTaskServiceImpl implements WeightSyncTaskService {
     }
 
     @Override
-    public void initWeightSyncTask(String subjectId) {
-        weightSyncTaskStatusRepository.save(new WeightSyncTaskStatusEntity(subjectId));
+    public void initWeightSyncTask(Long athleteId) {
+        weightSyncTaskStatusRepository.save(new WeightSyncTaskStatusEntity(athleteId));
     }
 
     @Override
-    public List<String> setManualBoost() {
+    public List<Long> setManualBoost() {
         var tasks = weightSyncTaskStatusRepository.findAll();
         tasks.forEach(task -> task.setManualBoost(task.getManualBoost() + 1));
 
         weightSyncTaskStatusRepository.saveAll(tasks);
 
-        return tasks.stream().map(task -> task.getId().getSubjectId()).toList();
+        return tasks.stream().map(task -> task.getId().getAthleteId()).toList();
     }
 
     @Override
-    public void setManualBoostForSubject(String subjectId) {
-        var task = weightSyncTaskStatusRepository.findBySubjectId(subjectId).orElseThrow();
+    public void setManualBoostForAthlete(Long athleteId) {
+        var task = weightSyncTaskStatusRepository.findByAthleteId(athleteId).orElseThrow();
         task.setManualBoost(task.getManualBoost() + 1);
 
         weightSyncTaskStatusRepository.save(task);

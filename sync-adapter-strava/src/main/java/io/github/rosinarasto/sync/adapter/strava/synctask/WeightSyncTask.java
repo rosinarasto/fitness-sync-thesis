@@ -50,16 +50,16 @@ public class WeightSyncTask implements SyncTask {
      *     <li>persists the weight via {@link StravaDataSink}</li>
      * </ol>
      *
-     * @param subjectId athlete/subject id
+     * @param athleteId athlete id
      */
     @Override
-    public void execute(String subjectId) {
-        var token = stravaTokenRepository.findById(subjectId).orElseThrow();
+    public void execute(Long athleteId) {
+        var token = stravaTokenRepository.findById(athleteId).orElseThrow();
         tokenManagementService.ensureValidToken(token);
 
         var athleteWeight = stravaAthleteService.fetchAthleteWeight(token);
         stravaDataSink.persistWeight(athleteWeight);
 
-        logger.info("Finished refreshing athlete's weight {}, weight: {}.", token.getAthleteId(), athleteWeight.weight());
+        logger.info("Finished refreshing athlete's weight {}, weight: {}.", athleteId, athleteWeight.weight());
     }
 }

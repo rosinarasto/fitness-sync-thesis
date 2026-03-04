@@ -17,7 +17,7 @@ public class StravaTokenEntity {
 
     @Id
     @Column(name = "athlete_id", nullable = false)
-    private String athleteId;
+    private Long athleteId;
 
     @Column(name = "access_token", nullable = false, length = 4096)
     private String accessToken;
@@ -31,18 +31,18 @@ public class StravaTokenEntity {
     protected StravaTokenEntity() {
     }
 
-    public StravaTokenEntity(String athleteId, String accessToken, String refreshToken, Instant accessExpiration) {
+    public StravaTokenEntity(Long athleteId, String accessToken, String refreshToken, Instant accessExpiration) {
         this.athleteId = athleteId;
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
         this.accessExpiration = accessExpiration;
     }
 
-    public String getAthleteId() {
+    public Long getAthleteId() {
         return athleteId;
     }
 
-    public void setAthleteId(String athleteId) {
+    public void setAthleteId(Long athleteId) {
         this.athleteId = athleteId;
     }
 

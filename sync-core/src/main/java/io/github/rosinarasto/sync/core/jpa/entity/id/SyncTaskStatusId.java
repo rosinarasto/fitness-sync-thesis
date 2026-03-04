@@ -12,19 +12,19 @@ import java.util.Objects;
  */
 public class SyncTaskStatusId implements Serializable {
 
-    private String subjectId;
+    private Long athleteId;
     private SyncTaskType taskType;
 
     protected SyncTaskStatusId() {
     }
 
-    public SyncTaskStatusId(String subjectId, SyncTaskType taskType) {
-        this.subjectId = subjectId;
+    public SyncTaskStatusId(Long athleteId, SyncTaskType taskType) {
+        this.athleteId = athleteId;
         this.taskType = taskType;
     }
 
-    public String getSubjectId() {
-        return subjectId;
+    public Long getAthleteId() {
+        return athleteId;
     }
 
     public SyncTaskType getTaskType() {
@@ -36,11 +36,11 @@ public class SyncTaskStatusId implements Serializable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         SyncTaskStatusId that = (SyncTaskStatusId) o;
-        return Objects.equals(subjectId, that.subjectId) && taskType == that.taskType;
+        return Objects.equals(athleteId, that.athleteId) && taskType == that.taskType;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(subjectId, taskType);
+        return Objects.hash(athleteId, taskType);
     }
 }

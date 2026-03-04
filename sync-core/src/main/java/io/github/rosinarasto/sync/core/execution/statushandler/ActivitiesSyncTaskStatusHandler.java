@@ -26,8 +26,8 @@ public class ActivitiesSyncTaskStatusHandler implements SyncTaskStatusHandler {
     }
 
     @Override
-    public ActivitiesSyncTaskStatusEntity getBySubjectIdOrThrow(String subjectId) {
-        return repository.findBySubjectId(subjectId).orElseThrow();
+    public ActivitiesSyncTaskStatusEntity getByAthleteIdOrThrow(Long athleteId) {
+        return repository.findByAthleteId(athleteId).orElseThrow();
     }
 
     @Override

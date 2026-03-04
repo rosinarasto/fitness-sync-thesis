@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
  * Repository for accessing activities sync config data.
  */
 @Repository
-public interface ActivitiesSyncConfigRepository extends JpaRepository<ActivitiesSyncConfigEntity, String> {
+public interface ActivitiesSyncConfigRepository extends JpaRepository<ActivitiesSyncConfigEntity, Long> {
 }

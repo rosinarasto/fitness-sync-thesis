@@ -22,8 +22,8 @@ import java.util.Objects;
 public abstract class SyncTaskStatusBaseEntity {
 
     @Id
-    @Column(name = "subject_id")
-    private String subjectId;
+    @Column(name = "athlete_id")
+    private Long athleteId;
 
     @Id
     @Enumerated(EnumType.STRING)
@@ -47,21 +47,21 @@ public abstract class SyncTaskStatusBaseEntity {
     protected SyncTaskStatusBaseEntity() {
     }
 
-    protected SyncTaskStatusBaseEntity(String subjectId, SyncTaskType taskType) {
-        this.subjectId = subjectId;
+    protected SyncTaskStatusBaseEntity(Long athleteId, SyncTaskType taskType) {
+        this.athleteId = athleteId;
         this.taskType = taskType;
     }
 
-    public String getSubjectId() {
-        return subjectId;
+    public Long getAthleteId() {
+        return athleteId;
     }
 
     public SyncTaskType getTaskType() {
         return taskType;
     }
 
-    protected void setSubjectId(String subjectId) {
-        this.subjectId = subjectId;
+    protected void setAthleteId(Long athleteId) {
+        this.athleteId = athleteId;
     }
 
     protected void setTaskType(SyncTaskType taskType) {
@@ -69,7 +69,7 @@ public abstract class SyncTaskStatusBaseEntity {
     }
 
     public SyncTaskStatusId getId() {
-        return new SyncTaskStatusId(subjectId, taskType);
+        return new SyncTaskStatusId(athleteId, taskType);
     }
 
     public Instant getLastAttemptAt() {
@@ -135,7 +135,7 @@ public abstract class SyncTaskStatusBaseEntity {
         SyncTaskStatusBaseEntity that = (SyncTaskStatusBaseEntity) o;
         return manualBoost == that.manualBoost
                 && consecutiveFailures == that.consecutiveFailures
-                && Objects.equals(subjectId, that.subjectId)
+                && Objects.equals(athleteId, that.athleteId)
                 && taskType == that.taskType
                 && Objects.equals(blockedUntil, that.blockedUntil)
                 && Objects.equals(lastAttemptAt, that.lastAttemptAt)
@@ -145,14 +145,14 @@ public abstract class SyncTaskStatusBaseEntity {
 
     @Override
     public int hashCode() {
-        return Objects.hash(subjectId, taskType, taskState, manualBoost, blockedUntil, lastAttemptAt,
+        return Objects.hash(athleteId, taskType, taskState, manualBoost, blockedUntil, lastAttemptAt,
                 lastSuccessAt, consecutiveFailures, lastError);
     }
 
     @Override
     public String toString() {
         return getClass().getSimpleName() + "{" +
-                "subjectId='" + subjectId + '\'' +
+                "athleteId='" + athleteId + '\'' +
                 ", taskType=" + taskType +
                 ", taskState=" + taskState +
                 ", blockedUntil=" + blockedUntil +

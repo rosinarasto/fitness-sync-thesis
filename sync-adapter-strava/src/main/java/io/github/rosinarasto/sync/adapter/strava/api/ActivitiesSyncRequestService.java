@@ -20,5 +20,5 @@ public interface ActivitiesSyncRequestService {
      * @param days      how many days back to sync
      * @param isUpdate  whether already-known activities should be re-processed/updated
      */
-    void refreshAthleteActivities(String athleteId, int days, boolean isUpdate);
+    void refreshAthleteActivities(Long athleteId, int days, boolean isUpdate);
 }

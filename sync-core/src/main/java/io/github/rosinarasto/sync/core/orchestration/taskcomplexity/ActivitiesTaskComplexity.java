@@ -47,12 +47,12 @@ public class ActivitiesTaskComplexity implements TaskComplexity {
      * <p>
      * The cost is currently derived from configured lookback window (days), update mode, and time since last fetch.
      *
-     * @param subjectId athlete/subject id
+     * @param athleteId athlete id
      * @return cost estimate used by the orchestration layer
      */
     @Override
-    public int calculate(String subjectId) {
-        var params = activitiesSyncConfigRepository.findById(subjectId).orElseThrow();
+    public int calculate(Long athleteId) {
+        var params = activitiesSyncConfigRepository.findById(athleteId).orElseThrow();
 
         int cost = 0;
 

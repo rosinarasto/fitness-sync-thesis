@@ -3,32 +3,32 @@ package io.github.rosinarasto.sync.core.api;
 import java.util.List;
 
 /**
- * Service responsible for creating and managing synchronization tasks related to subject activities.
+ * Service responsible for creating and managing synchronization tasks related to athlete activities.
  */
 public interface ActivitiesSyncTaskService {
 
     /**
-     * Initializes (creates/enqueues) an activities synchronization task for the given subject.
+     * Initializes (creates/enqueues) an activities synchronization task for the given athlete.
      *
-     * @param subjectId identifier of the subject to sync
+     * @param athleteId identifier of the athlete to sync
      */
-    void initActivitiesSyncTask(String subjectId);
+    void initActivitiesSyncTask(Long athleteId);
 
     /**
-     * Triggers manual activities sync for all subjects by enabling a manual boost and updating per-subject sync config.
+     * Triggers manual activities sync for all athletes by enabling a manual boost and updating per-athlete sync config.
      *
      * @param days     how many days back to sync
      * @param isUpdate whether already-known activities should be re-processed/updated
-     * @return list of subject identifiers that were boosted
+     * @return list of athlete identifiers that were boosted
      */
-    List<String> setManualBoost(int days, boolean isUpdate);
+    List<Long> setManualBoost(int days, boolean isUpdate);
 
     /**
-     * Triggers manual activities sync for a single subject by enabling a manual boost and updating sync config.
+     * Triggers manual activities sync for a single athlete by enabling a manual boost and updating sync config.
      *
-     * @param subjectId identifier of the subject to refresh
+     * @param athleteId identifier of the athlete to refresh
      * @param days      how many days back to sync
      * @param isUpdate  whether already-known activities should be re-processed/updated
      */
-    void setManualBoostForSubject(String subjectId, int days, boolean isUpdate);
+    void setManualBoostForAthlete(Long athleteId, int days, boolean isUpdate);
 }

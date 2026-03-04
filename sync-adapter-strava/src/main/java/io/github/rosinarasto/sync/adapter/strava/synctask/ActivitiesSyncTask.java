@@ -56,8 +56,8 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
     }
 
     @Override
-    public void cleanup(String subjectId) {
-        var params = activitiesSyncConfigRepository.findById(subjectId).orElseThrow();
+    public void cleanup(Long athleteId) {
+        var params = activitiesSyncConfigRepository.findById(athleteId).orElseThrow();
         params.setDays(DEFAULT_DAYS);
         params.setUpdate(false);
         activitiesSyncConfigRepository.save(params);
@@ -73,21 +73,21 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
      *     <li>stores the last fetched timestamp</li>
      * </ol>
      *
-     * @param subjectId athlete/subject id
+     * @param athleteId athlete id
      */
     @Override
-    public void execute(String subjectId) {
-        var token = stravaTokenRepository.findById(subjectId).orElseThrow();
+    public void execute(Long athleteId) {
+        var token = stravaTokenRepository.findById(athleteId).orElseThrow();
         tokenManagementService.ensureValidToken(token);
 
-        var params = activitiesSyncConfigRepository.findById(subjectId).orElseThrow();
+        var params = activitiesSyncConfigRepository.findById(athleteId).orElseThrow();
 
         var activityIds = stravaActivitiesService.getActivityIds(token, params.getDays());
         var activities = stravaActivitiesService.fetchActivities(token, activityIds);
 
         long savedCount = stravaDataSink.persistActivities(
                 new StravaActivityBatch(
-                        subjectId,
+                        athleteId,
                         activities,
                         params.isUpdate()
                 )
@@ -96,7 +96,7 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
         params.setFetchedUntil(computeLatestInstant(activities));
         activitiesSyncConfigRepository.save(params);
 
-        logger.info("Finished refreshing athlete {}, new activities: {}", subjectId, savedCount);
+        logger.info("Finished refreshing athlete {}, new activities: {}", athleteId, savedCount);
     }
 
     private Instant computeLatestInstant(List<StravaActivityDto> activities) {

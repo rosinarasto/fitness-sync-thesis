@@ -14,7 +14,7 @@ public class ActivitiesSyncTaskStatusEntity extends SyncTaskStatusBaseEntity {
     protected ActivitiesSyncTaskStatusEntity() {
     }
 
-    public ActivitiesSyncTaskStatusEntity(String subjectId) {
-        super(subjectId, SyncTaskType.ACTIVITIES);
+    public ActivitiesSyncTaskStatusEntity(Long athleteId) {
+        super(athleteId, SyncTaskType.ACTIVITIES);
     }
 }

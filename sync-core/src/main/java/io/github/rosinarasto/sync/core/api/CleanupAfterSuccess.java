@@ -1,14 +1,14 @@
 package io.github.rosinarasto.sync.core.api;
 
 /**
- * Hook interface for performing cleanup actions after a successful synchronization for a subject.
+ * Hook interface for performing cleanup actions after a successful synchronization for an athlete.
  */
 public interface CleanupAfterSuccess {
 
     /**
-     * Performs cleanup for the given subject.
+     * Performs cleanup for the given athlete.
      *
-     * @param subjectId identifier of the subject whose data should be cleaned up
+     * @param athleteId identifier of the athlete whose data should be cleaned up
      */
-    void cleanup(String subjectId);
+    void cleanup(Long athleteId);
 }

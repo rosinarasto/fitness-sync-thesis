@@ -37,7 +37,7 @@ class SyncScoringServiceTest {
 
     @Test
     void score_appliesManualBoostFailuresAndComplexityPenalty() {
-        var status = new ActivitiesSyncTaskStatusEntity("subj-1");
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setConsecutiveFailures(2); // -10
         status.setManualBoost(1); // +10
 
@@ -49,7 +49,7 @@ class SyncScoringServiceTest {
 
     @Test
     void score_addsPriorityWhenLastSuccessIsOlderThan24Hours() {
-        var status = new ActivitiesSyncTaskStatusEntity("subj-1");
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setLastSuccessAt(NOW.minus(Duration.ofHours(25)));
         when(taskComplexityCalculator.calculateComplexity(any(), any())).thenReturn(Optional.empty());
 
@@ -58,7 +58,7 @@ class SyncScoringServiceTest {
 
     @Test
     void score_reducesPriorityWhenLastAttemptWasLessThan1HourAgo() {
-        var status = new ActivitiesSyncTaskStatusEntity("subj-1");
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setLastAttemptAt(NOW.minus(Duration.ofMinutes(30)));
         when(taskComplexityCalculator.calculateComplexity(any(), any())).thenReturn(Optional.empty());
 
@@ -67,7 +67,7 @@ class SyncScoringServiceTest {
 
     @Test
     void score_isFlooredAtZero() {
-        var status = new ActivitiesSyncTaskStatusEntity("subj-1");
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setConsecutiveFailures(50); // -250
         when(taskComplexityCalculator.calculateComplexity(any(), any())).thenReturn(Optional.empty());
 

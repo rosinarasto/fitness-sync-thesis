@@ -27,21 +27,21 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
     }
 
     @Override
-    public void initActivitiesSyncTask(String subjectId) {
-        activitiesSyncTaskStatusRepository.save(new ActivitiesSyncTaskStatusEntity(subjectId));
-        activitiesSyncConfigRepository.save(new ActivitiesSyncConfigEntity(subjectId));
+    public void initActivitiesSyncTask(Long athleteId) {
+        activitiesSyncTaskStatusRepository.save(new ActivitiesSyncTaskStatusEntity(athleteId));
+        activitiesSyncConfigRepository.save(new ActivitiesSyncConfigEntity(athleteId));
     }
 
     @Override
-    public List<String> setManualBoost(int days, boolean isUpdate) {
+    public List<Long> setManualBoost(int days, boolean isUpdate) {
         var tasks = activitiesSyncTaskStatusRepository.findAll();
         tasks.forEach(task -> task.setManualBoost(task.getManualBoost() + 1));
 
         activitiesSyncTaskStatusRepository.saveAll(tasks);
 
-        var subjectIds = tasks.stream().map(task -> task.getId().getSubjectId()).toList();
+        var athleteIds = tasks.stream().map(task -> task.getId().getAthleteId()).toList();
 
-        var activityParams = activitiesSyncConfigRepository.findAllById(subjectIds);
+        var activityParams = activitiesSyncConfigRepository.findAllById(athleteIds);
 
         activityParams.forEach(
                 activityParam -> {
@@ -52,18 +52,18 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
 
         activitiesSyncConfigRepository.saveAll(activityParams);
 
-        return subjectIds;
+        return athleteIds;
 
     }
 
     @Override
-    public void setManualBoostForSubject(String subjectId, int days, boolean isUpdate) {
-        var task = activitiesSyncTaskStatusRepository.findBySubjectId(subjectId).orElseThrow();
+    public void setManualBoostForAthlete(Long athleteId, int days, boolean isUpdate) {
+        var task = activitiesSyncTaskStatusRepository.findByAthleteId(athleteId).orElseThrow();
         task.setManualBoost(task.getManualBoost() + 1);
 
         activitiesSyncTaskStatusRepository.save(task);
 
-        var activityParams = activitiesSyncConfigRepository.findById(subjectId).orElseThrow();
+        var activityParams = activitiesSyncConfigRepository.findById(athleteId).orElseThrow();
 
         activityParams.setUpdate(isUpdate);
         activityParams.setDays(days);

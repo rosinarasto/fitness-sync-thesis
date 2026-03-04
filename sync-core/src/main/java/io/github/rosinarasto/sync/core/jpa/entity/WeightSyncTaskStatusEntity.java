@@ -14,7 +14,7 @@ public class WeightSyncTaskStatusEntity extends SyncTaskStatusBaseEntity {
     protected WeightSyncTaskStatusEntity() {
     }
 
-    public WeightSyncTaskStatusEntity(String subjectId) {
-        super(subjectId, SyncTaskType.WEIGHT);
+    public WeightSyncTaskStatusEntity(Long athleteId) {
+        super(athleteId, SyncTaskType.WEIGHT);
     }
 }

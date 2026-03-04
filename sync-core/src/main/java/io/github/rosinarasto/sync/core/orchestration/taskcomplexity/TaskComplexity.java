@@ -3,7 +3,7 @@ package io.github.rosinarasto.sync.core.orchestration.taskcomplexity;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 
 /**
- * Calculates an estimated complexity (cost) of executing a specific task for a subject.
+ * Calculates an estimated complexity (cost) of executing a specific task for an athlete.
  * <p>
  * The returned value is used for scheduling/prioritization decisions.
  */
@@ -17,10 +17,10 @@ public interface TaskComplexity {
     SyncTaskType getTaskType();
 
     /**
-     * Calculates the estimated complexity for executing the associated task type for the given subject.
+     * Calculates the estimated complexity for executing the associated task type for the given athlete.
      *
-     * @param subjectId identifier of the subject
+     * @param athleteId identifier of the athlete
      * @return estimated complexity (higher means more expensive)
      */
-    int calculate(String subjectId);
+    int calculate(Long athleteId);
 }
