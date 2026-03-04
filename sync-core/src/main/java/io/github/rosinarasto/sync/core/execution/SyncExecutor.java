@@ -65,6 +65,8 @@ public class SyncExecutor {
     }
 
     private void updateStatusSuccess(SyncTaskStatusBaseEntity syncTaskStatus, Instant now) {
+        syncTaskStatus.setTaskState(TaskState.ACTIVE);
+        syncTaskStatus.setBlockedUntil(null);
         syncTaskStatus.setLastSuccessAt(now);
         syncTaskStatus.setManualBoost(0);
         syncTaskStatus.setConsecutiveFailures(0);
