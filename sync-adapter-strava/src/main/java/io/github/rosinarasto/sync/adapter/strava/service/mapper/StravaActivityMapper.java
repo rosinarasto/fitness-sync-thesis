@@ -2,13 +2,13 @@ package io.github.rosinarasto.sync.adapter.strava.service.mapper;
 
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityResponse;
+import io.github.rosinarasto.sync.adapter.strava.util.IsoDateTimes;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
+import java.time.Instant;
 
 /**
  * Maps Strava activity responses to internal DTOs.
@@ -24,10 +24,7 @@ public interface StravaActivityMapper {
 
     @Named("stringToInstant")
     static Instant stringToInstant(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return Instant.parse(value);
+        return IsoDateTimes.parseInstantOrNull(value);
     }
 
     /**
@@ -36,20 +33,6 @@ public interface StravaActivityMapper {
      */
     @Named("stringToLocalDateTime")
     static LocalDateTime stringToLocalDateTime(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-
-        try {
-            // If it contains an offset/Z, parse as Instant and drop zone -> LocalDateTime in UTC.
-            if (value.endsWith("Z") || value.contains("+") || value.lastIndexOf('-') > "yyyy-MM-dd".length()) {
-                return LocalDateTime.ofInstant(Instant.parse(value), java.time.ZoneOffset.UTC);
-            }
-
-            return LocalDateTime.parse(value);
-        } catch (DateTimeParseException e) {
-            // Keep mapper total: if parsing fails, treat it as missing.
-            return null;
-        }
+        return IsoDateTimes.parseLocalDateTimeOrNull(value);
     }
 }
