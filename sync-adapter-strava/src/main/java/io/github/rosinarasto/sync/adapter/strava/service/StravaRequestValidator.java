@@ -6,20 +6,27 @@ import org.springframework.stereotype.Component;
 public class StravaRequestValidator {
 
     public void validateDays(int days) {
-        if (days <= 0) {
-            throw new IllegalArgumentException("Days must be a positive number.");
-        }
+        validatePositive(days, "Days must be a positive number.");
     }
 
     public void validatePageNumber(int pageNumber) {
-        if (pageNumber <= 0) {
-            throw new IllegalArgumentException("Page number must be a positive number.");
-        }
+        validatePositive(pageNumber, "Page number must be a positive number.");
     }
 
     public void validateActivityId(Long activityId) {
-        if (activityId == null) {
-            throw new IllegalArgumentException("Activity ID must be provided.");
+        validateRequired(activityId, "Activity ID must be provided.");
+        validatePositive(activityId, "Activity ID must be a positive number.");
+    }
+
+    private void validateRequired(Object value, String message) {
+        if (value == null) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    private void validatePositive(long value, String message) {
+        if (value <= 0) {
+            throw new IllegalArgumentException(message);
         }
     }
 }

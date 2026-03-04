@@ -5,8 +5,6 @@ import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepos
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-import java.util.Objects;
-
 @Component
 public class StravaTokenValidator {
 
@@ -17,35 +15,45 @@ public class StravaTokenValidator {
     }
 
     public void validateAthleteId(Long athleteId) {
-        Objects.requireNonNull(athleteId, "Athlete ID must be provided.");
-        if (athleteId <= 0) {
-            throw new IllegalArgumentException("Athlete ID must be a positive number.");
-        }
+        validateRequired(athleteId, "Athlete ID must be provided.");
+        validatePositive(athleteId, "Athlete ID must be a positive number.");
         if (!stravaTokenRepository.existsById(athleteId)) {
             throw new IllegalArgumentException("Athlete ID does not exist in Strava tokens.");
         }
     }
 
     public void validateAccessToken(String accessToken) {
-        if (!StringUtils.hasText(accessToken)) {
-            throw new IllegalArgumentException("Access token must be provided.");
-        }
+        validateHasText(accessToken, "Access token must be provided.");
     }
 
     public void validateRefreshToken(String refreshToken) {
-        if (!StringUtils.hasText(refreshToken)) {
-            throw new IllegalArgumentException("Refresh token must be provided.");
-        }
+        validateHasText(refreshToken, "Refresh token must be provided.");
     }
 
     public void validateAuthorizationCode(String code) {
-        if (!StringUtils.hasText(code)) {
-            throw new IllegalArgumentException("Authorization code must be provided.");
-        }
+        validateHasText(code, "Authorization code must be provided.");
     }
 
     public void validateTokenEntity(StravaTokenEntity stravaToken) {
-        Objects.requireNonNull(stravaToken, "Strava token must be provided.");
+        validateRequired(stravaToken, "Strava token must be provided.");
         validateAccessToken(stravaToken.getAccessToken());
+    }
+
+    private void validateRequired(Object value, String message) {
+        if (value == null) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    private void validatePositive(long value, String message) {
+        if (value <= 0) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    private void validateHasText(String value, String message) {
+        if (!StringUtils.hasText(value)) {
+            throw new IllegalArgumentException(message);
+        }
     }
 }
