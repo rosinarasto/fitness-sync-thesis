@@ -12,7 +12,7 @@ import java.util.Optional;
  * Parses Strava rate-limit headers.
  */
 @Component
-public class RateLimitParser {
+public final class RateLimitParser {
 
     private final Clock clock;
 

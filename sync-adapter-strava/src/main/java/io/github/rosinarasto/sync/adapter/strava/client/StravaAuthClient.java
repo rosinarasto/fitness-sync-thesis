@@ -6,7 +6,6 @@ import io.github.rosinarasto.sync.adapter.strava.model.response.StravaRefreshTok
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
-import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -59,11 +58,10 @@ public class StravaAuthClient {
 
         HttpRequest request = buildTokenRequest(code);
 
-        var response = jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(request), StravaAuthTokenResponse.class
+        return jsonMapper.mapJsonToObject(
+                httpService.sendRequestAndParseRawResponse(request),
+                StravaAuthTokenResponse.class
         );
-
-        return response.orElseThrow(() -> new PermanentApiException("Failed to parse Strava auth token response."));
     }
 
     /**
@@ -77,11 +75,10 @@ public class StravaAuthClient {
 
         HttpRequest request = buildRefreshTokenRequest(refreshToken);
 
-        var response = jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(request), StravaRefreshTokenResponse.class
+        return jsonMapper.mapJsonToObject(
+                httpService.sendRequestAndParseRawResponse(request),
+                StravaRefreshTokenResponse.class
         );
-
-        return response.orElseThrow(() -> new PermanentApiException("Failed to parse Strava refresh token response."));
     }
 
     private HttpRequest buildTokenRequest(String code) {

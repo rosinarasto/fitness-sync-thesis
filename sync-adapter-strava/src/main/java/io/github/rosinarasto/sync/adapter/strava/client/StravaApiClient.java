@@ -9,7 +9,6 @@ import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequest
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
-import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -71,10 +70,10 @@ public class StravaApiClient {
         stravaRequestValidator.validateDays(days);
         HttpRequest activitiesRequest = requestFactory.authorizedGet(accessToken, getStravaActivityRequestUri(pageNumber, days));
 
-        var response = jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(activitiesRequest), StravaActivitiesResponse[].class);
-
-        return response.orElseThrow(() -> new PermanentApiException("Failed to parse athlete activities response from Strava."));
+        return jsonMapper.mapJsonToObject(
+                httpService.sendRequestAndParseRawResponse(activitiesRequest),
+                StravaActivitiesResponse[].class
+        );
     }
 
     /**
@@ -89,11 +88,10 @@ public class StravaApiClient {
         stravaRequestValidator.validateActivityId(id);
         HttpRequest activitiesRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ACTIVITIES_URL + "/" + id));
 
-        var response = jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(activitiesRequest), StravaActivityResponse.class
+        return jsonMapper.mapJsonToObject(
+                httpService.sendRequestAndParseRawResponse(activitiesRequest),
+                StravaActivityResponse.class
         );
-
-        return response.orElseThrow(() -> new PermanentApiException("Failed to parse activity response from Strava."));
     }
 
     /**
@@ -106,11 +104,10 @@ public class StravaApiClient {
         stravaTokenValidator.validateAccessToken(accessToken);
         HttpRequest athleteRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ATHLETE_URL));
 
-        var response = jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(athleteRequest), StravaAthleteWeightResponse.class
+        return jsonMapper.mapJsonToObject(
+                httpService.sendRequestAndParseRawResponse(athleteRequest),
+                StravaAthleteWeightResponse.class
         );
-
-        return response.orElseThrow(() -> new PermanentApiException("Failed to parse athlete response from Strava."));
 
     }
 
