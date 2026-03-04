@@ -10,7 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Computes which subjects should be synced next based on current task statuses, scoring and rate limits.
+ * Computes which athlete should be synced next based on current task statuses, scoring and rate limits.
  */
 @Component
 public class SyncOrchestrator {

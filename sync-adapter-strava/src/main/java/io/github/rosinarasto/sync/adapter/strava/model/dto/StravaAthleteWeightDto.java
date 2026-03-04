@@ -6,7 +6,7 @@ import java.time.LocalDate;
  * Data transfer object (DTO) for strava athlete weight.
  */
 public record StravaAthleteWeightDto(
-        String athleteId,
+        Long athleteId,
         Double weight,
         LocalDate date
 ) {
