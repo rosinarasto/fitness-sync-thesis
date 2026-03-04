@@ -35,4 +35,10 @@ public class ActivitiesSyncTaskStatusHandler implements SyncTaskStatusHandler {
         ActivitiesSyncTaskStatusEntity entity = (ActivitiesSyncTaskStatusEntity) status;
         return repository.save(entity);
     }
+
+    @Override
+    public void onSuccess(SyncTaskStatusBaseEntity status) {
+        ActivitiesSyncTaskStatusEntity entity = (ActivitiesSyncTaskStatusEntity) status;
+        entity.clearManualOverrides();
+    }
 }

@@ -6,9 +6,9 @@ import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityBatch;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesService;
 import io.github.rosinarasto.sync.adapter.strava.service.TokenManagementService;
-import io.github.rosinarasto.sync.core.api.CleanupAfterSuccess;
 import io.github.rosinarasto.sync.core.api.SyncTask;
-import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncConfigRepository;
+import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
+import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,9 +22,7 @@ import java.util.Objects;
  * Synchronization task for activities sync.
  */
 @Component
-public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
-
-    private final static int DEFAULT_DAYS = 15;
+public class ActivitiesSyncTask implements SyncTask {
 
     private final Logger logger = LoggerFactory.getLogger(ActivitiesSyncTask.class);
 
@@ -33,34 +31,29 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
 
     private final StravaDataSink stravaDataSink;
 
-    private final ActivitiesSyncConfigRepository activitiesSyncConfigRepository;
+    private final ActivitiesSyncSettings settings;
+    private final ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler;
     private final StravaTokenRepository stravaTokenRepository;
 
     public ActivitiesSyncTask(
             TokenManagementService tokenManagementService,
             StravaActivitiesService stravaActivitiesService,
             StravaDataSink stravaDataSink,
-            ActivitiesSyncConfigRepository activitiesSyncConfigRepository,
+            ActivitiesSyncSettings settings,
+            ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler,
             StravaTokenRepository stravaTokenRepository
     ) {
         this.tokenManagementService = tokenManagementService;
         this.stravaActivitiesService = stravaActivitiesService;
         this.stravaDataSink = stravaDataSink;
-        this.activitiesSyncConfigRepository = activitiesSyncConfigRepository;
+        this.settings = settings;
+        this.activitiesSyncTaskStatusHandler = activitiesSyncTaskStatusHandler;
         this.stravaTokenRepository = stravaTokenRepository;
     }
 
     @Override
     public SyncTaskType getTaskType() {
         return SyncTaskType.ACTIVITIES;
-    }
-
-    @Override
-    public void cleanup(Long athleteId) {
-        var params = activitiesSyncConfigRepository.findById(athleteId).orElseThrow();
-        params.setDays(DEFAULT_DAYS);
-        params.setUpdate(false);
-        activitiesSyncConfigRepository.save(params);
     }
 
     /**
@@ -80,21 +73,24 @@ public class ActivitiesSyncTask implements CleanupAfterSuccess, SyncTask {
         var token = stravaTokenRepository.findById(athleteId).orElseThrow();
         tokenManagementService.ensureValidToken(token);
 
-        var params = activitiesSyncConfigRepository.findById(athleteId).orElseThrow();
+        var status = activitiesSyncTaskStatusHandler.getByAthleteIdOrThrow(athleteId);
 
-        var activityIds = stravaActivitiesService.getActivityIds(token, params.getDays());
+        int days = status.getOverrideDays() != null ? status.getOverrideDays() : settings.defaultDays();
+        boolean isUpdate = status.getOverrideIsUpdate() != null ? status.getOverrideIsUpdate() : settings.defaultIsUpdate();
+
+        var activityIds = stravaActivitiesService.getActivityIds(token, days);
         var activities = stravaActivitiesService.fetchActivities(token, activityIds);
 
         long savedCount = stravaDataSink.persistActivities(
                 new StravaActivityBatch(
                         athleteId,
                         activities,
-                        params.isUpdate()
+                        isUpdate
                 )
         );
 
-        params.setFetchedUntil(computeLatestInstant(activities));
-        activitiesSyncConfigRepository.save(params);
+        status.setFetchedUntil(computeLatestInstant(activities));
+        activitiesSyncTaskStatusHandler.save(status);
 
         logger.info("Finished refreshing athlete {}, new activities: {}", athleteId, savedCount);
     }

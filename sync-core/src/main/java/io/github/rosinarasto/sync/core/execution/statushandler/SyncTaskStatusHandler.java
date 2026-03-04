@@ -16,4 +16,8 @@ public interface SyncTaskStatusHandler {
     SyncTaskStatusBaseEntity getByAthleteIdOrThrow(Long athleteId);
 
     SyncTaskStatusBaseEntity save(SyncTaskStatusBaseEntity status);
+
+    default void onSuccess(SyncTaskStatusBaseEntity status) {
+        // no-op
+    }
 }

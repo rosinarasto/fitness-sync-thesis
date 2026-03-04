@@ -1,6 +1,7 @@
 package io.github.rosinarasto.sync.core.orchestration.taskcomplexity;
 
-import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncConfigRepository;
+import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
+import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import org.springframework.stereotype.Component;
 
@@ -27,14 +28,17 @@ public class ActivitiesTaskComplexity implements TaskComplexity {
 
     private final Clock clock;
 
-    private final ActivitiesSyncConfigRepository activitiesSyncConfigRepository;
+    private final ActivitiesSyncSettings settings;
+    private final ActivitiesSyncTaskStatusRepository activitiesSyncTaskStatusRepository;
 
     public ActivitiesTaskComplexity(
             Clock clock,
-            ActivitiesSyncConfigRepository activitiesSyncConfigRepository
+            ActivitiesSyncSettings settings,
+            ActivitiesSyncTaskStatusRepository activitiesSyncTaskStatusRepository
     ) {
         this.clock = clock;
-        this.activitiesSyncConfigRepository = activitiesSyncConfigRepository;
+        this.settings = settings;
+        this.activitiesSyncTaskStatusRepository = activitiesSyncTaskStatusRepository;
     }
 
     @Override
@@ -52,24 +56,27 @@ public class ActivitiesTaskComplexity implements TaskComplexity {
      */
     @Override
     public int calculate(Long athleteId) {
-        var params = activitiesSyncConfigRepository.findById(athleteId).orElseThrow();
+        var status = activitiesSyncTaskStatusRepository.findByAthleteId(athleteId).orElseThrow();
+
+        int days = status.getOverrideDays() != null ? status.getOverrideDays() : settings.defaultDays();
+        boolean isUpdate = status.getOverrideIsUpdate() != null ? status.getOverrideIsUpdate() : settings.defaultIsUpdate();
 
         int cost = 0;
 
-        if (params.getDays() > HIGH_LOOKBACK_DAYS_THRESHOLD) {
+        if (days > HIGH_LOOKBACK_DAYS_THRESHOLD) {
             cost += HIGH_LOOKBACK_COST;
-        } else if (params.getDays() > MEDIUM_LOOKBACK_DAYS_THRESHOLD) {
+        } else if (days > MEDIUM_LOOKBACK_DAYS_THRESHOLD) {
             cost += MEDIUM_LOOKBACK_COST;
         } else {
             cost += LOW_LOOKBACK_COST;
         }
 
-        if (params.isUpdate()) {
+        if (isUpdate) {
             cost += UPDATE_MODE_COST;
         }
 
-        if (params.getFetchedUntil() != null) {
-            long hoursSinceLastFetch = Duration.between(params.getFetchedUntil(), clock.instant()).toHours();
+        if (status.getFetchedUntil() != null) {
+            long hoursSinceLastFetch = Duration.between(status.getFetchedUntil(), clock.instant()).toHours();
             if (hoursSinceLastFetch > STALE_FETCH_HOURS_THRESHOLD) {
                 cost += STALE_FETCH_COST;
             }

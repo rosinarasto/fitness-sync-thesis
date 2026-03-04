@@ -1,6 +1,5 @@
 package io.github.rosinarasto.sync.core.execution;
 
-import io.github.rosinarasto.sync.core.api.CleanupAfterSuccess;
 import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import io.github.rosinarasto.sync.core.exception.TransientApiException;
@@ -97,30 +96,9 @@ class SyncExecutorTest {
     }
 
     @Test
-    void execute_success_callsCleanupWhenSupported() {
+    void execute_success_callsStatusHandlerOnSuccess() {
         var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, 1L);
-
-        class CleanupTask implements SyncTask, CleanupAfterSuccess {
-            boolean executed;
-            boolean cleaned;
-
-            @Override
-            public SyncTaskType getTaskType() {
-                return SyncTaskType.ACTIVITIES;
-            }
-
-            @Override
-            public void execute(Long athleteId) {
-                executed = true;
-            }
-
-            @Override
-            public void cleanup(Long athleteId) {
-                cleaned = true;
-            }
-        }
-
-        var task = new CleanupTask();
+        SyncTask task = mock(SyncTask.class);
         var status = new ActivitiesSyncTaskStatusEntity(1L);
 
         when(taskRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(task);
@@ -129,8 +107,8 @@ class SyncExecutorTest {
 
         syncExecutor.execute(candidate);
 
-        assertTrue(task.executed);
-        assertTrue(task.cleaned);
+        verify(task).execute(1L);
+        verify(statusHandler).onSuccess(status);
         verify(statusHandler).save(any());
     }
 

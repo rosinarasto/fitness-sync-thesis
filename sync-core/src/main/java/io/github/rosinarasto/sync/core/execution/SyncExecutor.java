@@ -1,6 +1,5 @@
 package io.github.rosinarasto.sync.core.execution;
 
-import io.github.rosinarasto.sync.core.api.CleanupAfterSuccess;
 import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.execution.registry.SyncTaskRegistry;
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
@@ -56,7 +55,8 @@ public class SyncExecutor {
 
         try {
             task.execute(syncCandidate.athleteId());
-            updateStatusSuccess(status, task, now);
+            updateStatusSuccess(status, now);
+            statusHandler.onSuccess(status);
         } catch (Exception e) {
             updateStatusFailure(status, e, now);
         } finally {
@@ -64,15 +64,11 @@ public class SyncExecutor {
         }
     }
 
-    private void updateStatusSuccess(SyncTaskStatusBaseEntity syncTaskStatus, SyncTask syncTask, Instant now) {
+    private void updateStatusSuccess(SyncTaskStatusBaseEntity syncTaskStatus, Instant now) {
         syncTaskStatus.setLastSuccessAt(now);
         syncTaskStatus.setManualBoost(0);
         syncTaskStatus.setConsecutiveFailures(0);
         syncTaskStatus.setLastError(null);
-
-        if (syncTask instanceof CleanupAfterSuccess) {
-            ((CleanupAfterSuccess) syncTask).cleanup(syncTaskStatus.getId().getAthleteId());
-        }
     }
 
     private void updateStatusFailure(SyncTaskStatusBaseEntity syncTaskStatus, Exception e, Instant now) {

@@ -13,6 +13,11 @@ import org.springframework.context.annotation.Configuration;
 public class SyncCoreSettingsConfiguration {
 
     @Bean
+    public ActivitiesSyncSettings activitiesSyncSettings() {
+        return ActivitiesSyncSettings.defaults();
+    }
+
+    @Bean
     public RateLimitSettings rateLimitSettings() {
         return RateLimitSettings.defaults();
     }
