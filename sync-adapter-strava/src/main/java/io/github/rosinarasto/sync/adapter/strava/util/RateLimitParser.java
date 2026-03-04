@@ -49,8 +49,8 @@ public final class RateLimitParser {
 
         return Optional.of(
                 new RateLimitSnapshot(
-                        generalLimit.orElse(null),
-                        readLimit.orElse(null),
+                        generalLimit,
+                        readLimit,
                         clock.instant()
                 )
         );
