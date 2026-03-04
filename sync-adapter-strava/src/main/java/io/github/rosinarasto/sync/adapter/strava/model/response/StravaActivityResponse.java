@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * DTO representing the strava activity response returned by Strava.
  */
-public record StravaActivityResponse(String id,
+public record StravaActivityResponse(Long id,
                                      Double calories,
                                      @JsonProperty("start_date") String startDate,
                                      @JsonProperty("start_date_local") String startDateLocal,

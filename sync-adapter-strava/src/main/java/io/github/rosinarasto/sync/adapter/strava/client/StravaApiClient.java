@@ -84,7 +84,7 @@ public class StravaApiClient {
      * @param id          Strava activity ID
      * @return activity details returned by Strava
      */
-    public StravaActivityResponse fetchActivity(String accessToken, String id) {
+    public StravaActivityResponse fetchActivity(String accessToken, Long id) {
         stravaTokenValidator.validateAccessToken(accessToken);
         stravaRequestValidator.validateActivityId(id);
         HttpRequest activitiesRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ACTIVITIES_URL + "/" + id));

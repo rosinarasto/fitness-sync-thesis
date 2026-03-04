@@ -45,11 +45,11 @@ public class StravaActivitiesService {
     /**
      * Returns Strava activity IDs for the given athlete for the last {@code days} days.
      */
-    public List<String> getActivityIds(StravaTokenEntity stravaToken, int days) {
+    public List<Long> getActivityIds(StravaTokenEntity stravaToken, int days) {
         stravaTokenValidator.validateTokenEntity(stravaToken);
         stravaRequestValidator.validateDays(days);
         // LinkedHashSet to keep stable order while removing duplicates.
-        var allIds = new LinkedHashSet<String>();
+        var allIds = new LinkedHashSet<Long>();
 
         for (int page = 1; page <= pagingProperties.maxPages(); page++) {
             logger.info("Starting page {} for athlete {}, last {} days", page, stravaToken.getAthleteId(), days);
@@ -71,13 +71,13 @@ public class StravaActivitiesService {
     /**
      * Fetches full details for all provided activity IDs and maps them to internal activity DTOs.
      */
-    public List<StravaActivityDto> fetchActivities(StravaTokenEntity stravaToken, List<String> stravaActivityIds) {
+    public List<StravaActivityDto> fetchActivities(StravaTokenEntity stravaToken, List<Long> stravaActivityIds) {
         stravaTokenValidator.validateTokenEntity(stravaToken);
         if (stravaActivityIds == null || stravaActivityIds.isEmpty()) {
             return List.of();
         }
         return stravaActivityIds.stream()
-                .filter(this::hasTextActivityId)
+                .filter(this::hasValidActivityId)
                 .map((stravaActivityId) -> {
                     var activityResponse = stravaApiClient.fetchActivity(stravaToken.getAccessToken(), stravaActivityId);
                     return activityMapper.toDto(activityResponse);
@@ -85,7 +85,7 @@ public class StravaActivitiesService {
                 .toList();
     }
 
-    private boolean hasTextActivityId(String activityId) {
+    private boolean hasValidActivityId(Long activityId) {
         try {
             stravaRequestValidator.validateActivityId(activityId);
             return true;

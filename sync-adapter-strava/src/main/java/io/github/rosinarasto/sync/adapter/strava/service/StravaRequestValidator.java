@@ -1,7 +1,6 @@
 package io.github.rosinarasto.sync.adapter.strava.service;
 
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
 @Component
 public class StravaRequestValidator {
@@ -18,8 +17,8 @@ public class StravaRequestValidator {
         }
     }
 
-    public void validateActivityId(String activityId) {
-        if (!StringUtils.hasText(activityId)) {
+    public void validateActivityId(Long activityId) {
+        if (activityId == null) {
             throw new IllegalArgumentException("Activity ID must be provided.");
         }
     }

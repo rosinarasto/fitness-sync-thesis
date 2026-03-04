@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
  * Data transfer object (DTO) for activity.
  */
 public record StravaActivityDto(
-        String stravaId,
+        Long stravaId,
         Instant startDate,
         LocalDateTime startDateLocal,
         Double calories,
