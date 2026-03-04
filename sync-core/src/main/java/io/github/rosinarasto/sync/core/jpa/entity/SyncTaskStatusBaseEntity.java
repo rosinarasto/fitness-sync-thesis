@@ -131,22 +131,14 @@ public abstract class SyncTaskStatusBaseEntity {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        SyncTaskStatusBaseEntity that = (SyncTaskStatusBaseEntity) o;
-        return manualBoost == that.manualBoost
-                && consecutiveFailures == that.consecutiveFailures
-                && Objects.equals(athleteId, that.athleteId)
-                && taskType == that.taskType
-                && Objects.equals(blockedUntil, that.blockedUntil)
-                && Objects.equals(lastAttemptAt, that.lastAttemptAt)
-                && Objects.equals(lastSuccessAt, that.lastSuccessAt)
-                && Objects.equals(lastError, that.lastError);
+        if (o == null) return false;
+        if (!(o instanceof SyncTaskStatusBaseEntity that)) return false;
+        return Objects.equals(athleteId, that.athleteId) && taskType == that.taskType;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(athleteId, taskType, taskState, manualBoost, blockedUntil, lastAttemptAt,
-                lastSuccessAt, consecutiveFailures, lastError);
+        return Objects.hash(athleteId, taskType);
     }
 
     @Override
