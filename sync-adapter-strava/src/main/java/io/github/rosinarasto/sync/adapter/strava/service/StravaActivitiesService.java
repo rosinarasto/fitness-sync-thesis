@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.time.Instant;
 
 /**
  * Internal service responsible for Strava activities reads.
@@ -45,7 +46,7 @@ public class StravaActivitiesService {
     /**
      * Returns Strava activity IDs for the given athlete for the last {@code days} days.
      */
-    public List<Long> getActivityIds(StravaTokenEntity stravaToken, int days) {
+    public List<Long> getActivityIds(StravaTokenEntity stravaToken, int days, Instant fetchedUntil, boolean isUpdate) {
         stravaTokenValidator.validateTokenEntity(stravaToken);
         stravaRequestValidator.validateDays(days);
         // LinkedHashSet to keep stable order while removing duplicates.
@@ -54,7 +55,13 @@ public class StravaActivitiesService {
         for (int page = 1; page <= pagingProperties.maxPages(); page++) {
             logger.info("Starting page {} for athlete {}, last {} days", page, stravaToken.getAthleteId(), days);
 
-            var responses = stravaApiClient.getActivitiesForAthlete(stravaToken.getAccessToken(), page, days);
+            var responses = stravaApiClient.getActivitiesForAthlete(
+                    stravaToken.getAccessToken(),
+                    page,
+                    days,
+                    fetchedUntil,
+                    isUpdate
+            );
 
             Arrays.stream(responses)
                     .map(StravaActivitiesResponse::id)

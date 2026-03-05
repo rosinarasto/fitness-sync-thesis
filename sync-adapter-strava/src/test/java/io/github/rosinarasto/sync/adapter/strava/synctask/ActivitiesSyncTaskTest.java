@@ -54,7 +54,7 @@ class ActivitiesSyncTaskTest {
         status.setOverrideIsUpdate(true);
         when(statusHandler.getByAthleteIdOrThrow(123L)).thenReturn(status);
 
-        when(stravaActivitiesService.getActivityIds(token, 7)).thenReturn(List.of(1L, 2L));
+        when(stravaActivitiesService.getActivityIds(token, 7, null, true)).thenReturn(List.of(1L, 2L));
 
         var activities = List.of(
                 new StravaActivityDto(1L, Instant.parse("2024-01-01T10:00:00Z"), null, 0.0, null, null, null, null, null, "Run"),
@@ -99,7 +99,7 @@ class ActivitiesSyncTaskTest {
         var status = new ActivitiesSyncTaskStatusEntity(123L);
         when(statusHandler.getByAthleteIdOrThrow(123L)).thenReturn(status);
 
-        when(stravaActivitiesService.getActivityIds(token, 15)).thenReturn(List.of());
+        when(stravaActivitiesService.getActivityIds(token, 15, null, false)).thenReturn(List.of());
         when(stravaActivitiesService.fetchActivities(token, List.of())).thenReturn(List.of());
         when(stravaDataSink.persistActivities(any())).thenReturn(0L);
 

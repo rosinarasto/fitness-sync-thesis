@@ -14,6 +14,7 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 
 /**
@@ -60,13 +61,24 @@ public class StravaApiClient {
      * @param accessToken Strava OAuth access token
      * @param pageNumber  page number to request (1-based)
      * @param days        how many days back to look
+     * @param fetchedUntil last fetched timestamp used as a refresh cursor (ignored for update runs)
+     * @param isUpdate     update run scans the whole time window, refresh run uses cursor within the time window
      * @return array of activity stubs (containing at least the activity ID)
      */
-    public StravaActivitiesResponse[] getActivitiesForAthlete(String accessToken, int pageNumber, int days) {
+    public StravaActivitiesResponse[] getActivitiesForAthlete(
+            String accessToken,
+            int pageNumber,
+            int days,
+            Instant fetchedUntil,
+            boolean isUpdate
+    ) {
         stravaTokenValidator.validateAccessToken(accessToken);
         stravaRequestValidator.validatePageNumber(pageNumber);
         stravaRequestValidator.validateDays(days);
-        HttpRequest activitiesRequest = requestFactory.authorizedGet(accessToken, getStravaActivityRequestUri(pageNumber, days));
+        HttpRequest activitiesRequest = requestFactory.authorizedGet(
+                accessToken,
+                getStravaActivityRequestUri(pageNumber, days, fetchedUntil, isUpdate)
+        );
 
         return jsonMapper.mapJsonToObject(
                 httpService.sendRequestAndParseRawResponse(activitiesRequest),
@@ -109,14 +121,16 @@ public class StravaApiClient {
 
     }
 
-    private URI getStravaActivityRequestUri(int pageNumber, int days) {
-        long before = clock.instant().getEpochSecond();
-        long after = clock.instant().minus(Duration.ofDays(days)).getEpochSecond();
+    private URI getStravaActivityRequestUri(int pageNumber, int days, Instant fetchedUntil, boolean isUpdate) {
+        Instant now = clock.instant();
+
+        long after = resolveAfter(now, days, fetchedUntil, isUpdate);
+        long before = resolveBefore(now, days, fetchedUntil, isUpdate);
 
         return requestFactory.buildUri(
                 STRAVA_ACTIVITIES_URL,
                 Map.of(
-                        "per_page", String.valueOf(getRecordsPerPage()),
+                        "per_page", String.valueOf(pagingProperties.recordsPerPage()),
                         "page", String.valueOf(pageNumber),
                         "after", String.valueOf(after),
                         "before", String.valueOf(before)
@@ -124,7 +138,25 @@ public class StravaApiClient {
         );
     }
 
-    public int getRecordsPerPage() {
-        return pagingProperties.recordsPerPage();
+    private long resolveAfter(Instant now, int days, Instant fetchedUntil, boolean isUpdate) {
+        if (isUpdate || fetchedUntil == null) {
+            return resolveWindowAfter(now, days);
+        }
+
+        long after = fetchedUntil.minus(Duration.ofMinutes(5)).getEpochSecond();
+        return Math.min(after, now.getEpochSecond());
+    }
+
+    private long resolveBefore(Instant now, int days, Instant fetchedUntil, boolean isUpdate) {
+        if (isUpdate || fetchedUntil == null) {
+            return now.getEpochSecond();
+        }
+
+        long before = fetchedUntil.plus(Duration.ofDays(days)).getEpochSecond();
+        return Math.min(before, now.getEpochSecond());
+    }
+
+    private long resolveWindowAfter(Instant now, int days) {
+        return now.minus(Duration.ofDays(days)).getEpochSecond();
     }
 }

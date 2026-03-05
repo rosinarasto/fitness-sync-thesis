@@ -76,7 +76,7 @@ public class ActivitiesSyncTask implements SyncTask {
         int days = status.getOverrideDays() != null ? status.getOverrideDays() : settings.defaultDays();
         boolean isUpdate = status.getOverrideIsUpdate() != null ? status.getOverrideIsUpdate() : settings.defaultIsUpdate();
 
-        var activityIds = stravaActivitiesService.getActivityIds(token, days);
+        var activityIds = stravaActivitiesService.getActivityIds(token, days, status.getFetchedUntil(), isUpdate);
         var activities = stravaActivitiesService.fetchActivities(token, activityIds);
 
         long savedCount = stravaDataSink.persistActivities(

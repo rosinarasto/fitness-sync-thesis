@@ -52,24 +52,24 @@ class StravaActivitiesServiceTest {
 
         var token = new StravaTokenEntity(1L, "access", "refresh", Instant.EPOCH);
 
-        when(apiClient.getActivitiesForAthlete("access", 1, 5)).thenReturn(
+        when(apiClient.getActivitiesForAthlete("access", 1, 5, null, false)).thenReturn(
                 new StravaActivitiesResponse[]{new StravaActivitiesResponse(1L), new StravaActivitiesResponse(2L)}
         );
-        when(apiClient.getActivitiesForAthlete("access", 2, 5)).thenReturn(
+        when(apiClient.getActivitiesForAthlete("access", 2, 5, null, false)).thenReturn(
                 new StravaActivitiesResponse[]{new StravaActivitiesResponse(2L), new StravaActivitiesResponse(3L)}
         );
         // Short page -> should stop paging
-        when(apiClient.getActivitiesForAthlete("access", 3, 5)).thenReturn(
+        when(apiClient.getActivitiesForAthlete("access", 3, 5, null, false)).thenReturn(
                 new StravaActivitiesResponse[]{new StravaActivitiesResponse(4L)}
         );
 
-        var ids = service.getActivityIds(token, 5);
+        var ids = service.getActivityIds(token, 5, null, false);
 
         assertEquals(List.of(1L, 2L, 3L, 4L), ids);
-        verify(apiClient, times(1)).getActivitiesForAthlete("access", 1, 5);
-        verify(apiClient, times(1)).getActivitiesForAthlete("access", 2, 5);
-        verify(apiClient, times(1)).getActivitiesForAthlete("access", 3, 5);
-        verify(apiClient, never()).getActivitiesForAthlete("access", 4, 5);
+        verify(apiClient, times(1)).getActivitiesForAthlete("access", 1, 5, null, false);
+        verify(apiClient, times(1)).getActivitiesForAthlete("access", 2, 5, null, false);
+        verify(apiClient, times(1)).getActivitiesForAthlete("access", 3, 5, null, false);
+        verify(apiClient, never()).getActivitiesForAthlete("access", 4, 5, null, false);
     }
 
     @Test
