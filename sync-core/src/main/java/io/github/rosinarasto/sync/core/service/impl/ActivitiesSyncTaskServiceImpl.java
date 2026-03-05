@@ -3,15 +3,12 @@ package io.github.rosinarasto.sync.core.service.impl;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
 import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Objects;
 
 /**
  * Default {@link ActivitiesSyncTaskService} implementation.
  */
-@Service
 public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService {
 
     private final ActivitiesSyncTaskStatusRepository activitiesSyncTaskStatusRepository;

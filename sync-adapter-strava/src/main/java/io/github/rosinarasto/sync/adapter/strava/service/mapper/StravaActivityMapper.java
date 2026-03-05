@@ -7,13 +7,13 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
 
-import java.time.LocalDateTime;
 import java.time.Instant;
+import java.time.LocalDateTime;
 
 /**
  * Maps Strava activity responses to internal DTOs.
  */
-@Mapper(componentModel = "spring")
+@Mapper
 public interface StravaActivityMapper {
 
     @Mapping(target = "stravaId", source = "id")

@@ -1,10 +1,8 @@
 package io.github.rosinarasto.sync.adapter.strava.service.validator;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
-import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-@Component
 public class StravaTokenValidator {
 
     public StravaTokenValidator() {

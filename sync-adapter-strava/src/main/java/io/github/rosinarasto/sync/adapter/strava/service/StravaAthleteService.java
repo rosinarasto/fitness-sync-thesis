@@ -4,14 +4,12 @@ import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaAthleteWeightDto;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaWeightMapper;
-import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 
 /**
  * Internal service responsible for Strava athlete/profile reads.
  */
-@Service
 public class StravaAthleteService {
 
     private final StravaApiClient stravaApiClient;

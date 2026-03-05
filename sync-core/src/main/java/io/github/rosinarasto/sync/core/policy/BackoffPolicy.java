@@ -1,7 +1,4 @@
 package io.github.rosinarasto.sync.core.policy;
-
-import org.springframework.stereotype.Component;
-
 import java.time.Duration;
 
 /**
@@ -16,7 +13,6 @@ import java.time.Duration;
  * </ul>
  * The computed delay is capped at 24 hours to avoid excessively long pauses.
  */
-@Component
 public class BackoffPolicy {
 
     /**

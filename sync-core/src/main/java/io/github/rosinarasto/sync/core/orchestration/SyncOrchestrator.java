@@ -4,15 +4,12 @@ import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.model.SyncCandidate;
 import io.github.rosinarasto.sync.core.service.SyncScoringService;
 import io.github.rosinarasto.sync.core.service.SyncTaskStatusService;
-import org.springframework.stereotype.Component;
-
 import java.util.Comparator;
 import java.util.List;
 
 /**
  * Computes which athlete should be synced next based on current task statuses, scoring and rate limits.
  */
-@Component
 public class SyncOrchestrator {
 
     private final SyncScoringService syncScoringService;

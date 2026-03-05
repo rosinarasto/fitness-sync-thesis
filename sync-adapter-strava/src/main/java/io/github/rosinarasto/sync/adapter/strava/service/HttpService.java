@@ -3,14 +3,13 @@ package io.github.rosinarasto.sync.adapter.strava.service;
 import io.github.rosinarasto.sync.adapter.strava.util.BodyTruncator;
 import io.github.rosinarasto.sync.adapter.strava.util.RateLimitParser;
 import io.github.rosinarasto.sync.core.api.RateLimitService;
-import io.github.rosinarasto.sync.core.exception.TransientApiException;
-import io.github.rosinarasto.sync.core.exception.UnauthorizedException;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import io.github.rosinarasto.sync.core.exception.RateLimitExceededException;
+import io.github.rosinarasto.sync.core.exception.TransientApiException;
+import io.github.rosinarasto.sync.core.exception.UnauthorizedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
@@ -21,7 +20,6 @@ import java.nio.charset.StandardCharsets;
 /**
  * Service responsible for http.
  */
-@Service
 public class HttpService {
 
     private final Logger logger = LoggerFactory.getLogger(HttpService.class);

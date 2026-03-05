@@ -11,7 +11,7 @@ import java.time.Clock;
 /**
  * Maps Strava athlete profile response to internal weight DTO.
  */
-@Mapper(componentModel = "spring")
+@Mapper
 public interface StravaWeightMapper {
 
     @Mapping(target = "athleteId", source = "athleteId")

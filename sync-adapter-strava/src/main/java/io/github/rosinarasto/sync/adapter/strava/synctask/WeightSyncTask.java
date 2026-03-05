@@ -8,12 +8,10 @@ import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 /**
  * Synchronization task for weight sync.
  */
-@Component
 public class WeightSyncTask implements SyncTask {
 
     private final Logger logger = LoggerFactory.getLogger(WeightSyncTask.class);

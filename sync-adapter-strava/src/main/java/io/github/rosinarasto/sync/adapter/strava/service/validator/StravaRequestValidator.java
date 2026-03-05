@@ -1,8 +1,5 @@
 package io.github.rosinarasto.sync.adapter.strava.service.validator;
 
-import org.springframework.stereotype.Component;
-
-@Component
 public class StravaRequestValidator {
 
     public void validateDays(int days) {

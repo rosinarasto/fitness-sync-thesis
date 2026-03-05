@@ -4,12 +4,10 @@ import io.github.rosinarasto.sync.adapter.strava.api.ActivitiesSyncRequestServic
 import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenLookupService;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
-import org.springframework.stereotype.Service;
 
 /**
  * Default implementation of {@link ActivitiesSyncRequestService}.
  */
-@Service
 public class ActivitiesSyncRequestServiceImpl implements ActivitiesSyncRequestService {
 
     private final ActivitiesSyncTaskService activitiesSyncTaskService;

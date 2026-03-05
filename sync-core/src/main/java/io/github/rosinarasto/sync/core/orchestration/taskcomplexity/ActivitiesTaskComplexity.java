@@ -3,15 +3,12 @@ package io.github.rosinarasto.sync.core.orchestration.taskcomplexity;
 import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
-import org.springframework.stereotype.Component;
-
 import java.time.Clock;
 import java.time.Duration;
 
 /**
  * Class ActivitiesTaskComplexity.
  */
-@Component
 public class ActivitiesTaskComplexity implements TaskComplexity {
 
     private static final int HIGH_LOOKBACK_DAYS_THRESHOLD = 60;

@@ -4,10 +4,9 @@ import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFac
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAuthTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaRefreshTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
-import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
+import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -16,7 +15,6 @@ import java.util.Map;
 /**
  * HTTP client for strava auth endpoints.
  */
-@Component
 public class StravaAuthClient {
 
     private final HttpService httpService;

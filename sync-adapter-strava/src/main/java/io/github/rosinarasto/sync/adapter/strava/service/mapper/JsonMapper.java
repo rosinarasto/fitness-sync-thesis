@@ -6,12 +6,10 @@ import io.github.rosinarasto.sync.adapter.strava.util.BodyTruncator;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 /**
  * Class JsonMapper.
  */
-@Service
 public class JsonMapper {
 
     private final Logger logger = LoggerFactory.getLogger(JsonMapper.class);

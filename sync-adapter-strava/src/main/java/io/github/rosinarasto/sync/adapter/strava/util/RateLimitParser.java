@@ -2,7 +2,6 @@ package io.github.rosinarasto.sync.adapter.strava.util;
 
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
 import io.github.rosinarasto.sync.core.model.RateLimitWindow;
-import org.springframework.stereotype.Component;
 
 import java.net.http.HttpHeaders;
 import java.time.Clock;
@@ -11,7 +10,6 @@ import java.util.Optional;
 /**
  * Parses Strava rate-limit headers.
  */
-@Component
 public final class RateLimitParser {
 
     private final Clock clock;

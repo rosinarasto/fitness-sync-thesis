@@ -5,15 +5,12 @@ import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
 import io.github.rosinarasto.sync.core.model.RateLimitWindow;
 import jakarta.persistence.criteria.CriteriaBuilder;
-import org.springframework.stereotype.Component;
-
 import java.time.*;
 import java.util.Optional;
 
 /**
  * Default {@link RateLimitService} implementation based on the last received {@link RateLimitSnapshot}.
  */
-@Component
 public class RateLimitServiceImpl implements RateLimitService {
 
     private volatile RateLimitSnapshot lastSnapshot;

@@ -2,8 +2,8 @@ package io.github.rosinarasto.sync.adapter.strava.synctask;
 
 import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
-import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityBatch;
+import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesService;
 import io.github.rosinarasto.sync.adapter.strava.service.TokenManagementService;
 import io.github.rosinarasto.sync.core.api.SyncTask;
@@ -12,7 +12,6 @@ import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTas
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
@@ -21,7 +20,6 @@ import java.util.Objects;
 /**
  * Synchronization task for activities sync.
  */
-@Component
 public class ActivitiesSyncTask implements SyncTask {
 
     private final Logger logger = LoggerFactory.getLogger(ActivitiesSyncTask.class);

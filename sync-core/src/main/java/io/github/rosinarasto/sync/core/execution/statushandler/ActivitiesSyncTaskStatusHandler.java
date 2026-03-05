@@ -4,14 +4,11 @@ import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity
 import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
-import org.springframework.stereotype.Component;
-
 /**
  * {@link SyncTaskStatusHandler} implementation for {@link SyncTaskType#ACTIVITIES}.
  * <p>
  * Delegates persistence operations to {@link ActivitiesSyncTaskStatusRepository}.
  */
-@Component
 public class ActivitiesSyncTaskStatusHandler implements SyncTaskStatusHandler {
 
     private final ActivitiesSyncTaskStatusRepository repository;

@@ -1,15 +1,6 @@
 package io.github.rosinarasto.sync.adapter.strava.config;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import java.net.http.HttpClient;
-import java.time.Clock;
 
 /**
  * Default settings for sync-adapter-strava.
@@ -17,28 +8,12 @@ import java.time.Clock;
  * Applications embedding sync-adapter-strava may override these beans (e.g. via Spring Boot
  * {@code @ConfigurationProperties}) to tune behavior per environment.
  */
+// Intentionally left blank.
+//
+// NOTE: The adapter's beans are registered explicitly from
+// io.github.rosinarasto.sync.adapter.strava.SyncAdapterStravaBeansConfiguration
+// (starter-style) to avoid broad component scanning and to prevent collisions
+// with application-wide beans (e.g. global ObjectMapper).
 @Configuration
 public class SyncAdapterStravaConfig {
-
-    @Bean
-    @ConditionalOnMissingBean
-    public Clock clock() {
-        return Clock.systemUTC();
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public HttpClient httpClient() {
-        return HttpClient.newHttpClient();
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public ObjectMapper objectMapper() {
-        ObjectMapper objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
-        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-
-        return objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-    }
 }

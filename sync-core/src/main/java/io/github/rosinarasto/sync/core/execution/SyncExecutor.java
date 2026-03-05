@@ -9,8 +9,6 @@ import io.github.rosinarasto.sync.core.model.SyncCandidate;
 import io.github.rosinarasto.sync.core.model.TaskState;
 import io.github.rosinarasto.sync.core.policy.BackoffPolicy;
 import io.github.rosinarasto.sync.core.policy.RetryPolicy;
-import org.springframework.stereotype.Component;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,7 +17,6 @@ import java.time.Instant;
  * Executes a single {@link SyncCandidate} by locating the corresponding
  * {@link SyncTask} implementation and updating its persisted status.
  */
-@Component
 public class SyncExecutor {
 
     private final Clock clock;

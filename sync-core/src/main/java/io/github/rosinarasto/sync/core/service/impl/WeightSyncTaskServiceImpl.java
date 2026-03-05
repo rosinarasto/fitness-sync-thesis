@@ -3,15 +3,12 @@ package io.github.rosinarasto.sync.core.service.impl;
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
 import io.github.rosinarasto.sync.core.jpa.entity.WeightSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Objects;
 
 /**
  * Default {@link WeightSyncTaskService} implementation.
  */
-@Service
 public class WeightSyncTaskServiceImpl implements WeightSyncTaskService {
 
     private final WeightSyncTaskStatusRepository weightSyncTaskStatusRepository;

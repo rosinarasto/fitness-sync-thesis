@@ -1,7 +1,5 @@
 package io.github.rosinarasto.sync.adapter.strava.client.request;
 
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpRequest;
@@ -14,7 +12,6 @@ import java.util.stream.Collectors;
  * <p>
  * Centralizes common headers and safe URI query parameter construction.
  */
-@Component
 public class StravaRequestFactory {
 
     public HttpRequest authorizedGet(String accessToken, URI uri) {

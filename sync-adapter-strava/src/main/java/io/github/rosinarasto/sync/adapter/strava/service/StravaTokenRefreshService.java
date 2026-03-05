@@ -3,7 +3,6 @@ package io.github.rosinarasto.sync.adapter.strava.service;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaAuthClient;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
-import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 
@@ -13,7 +12,6 @@ import java.time.Instant;
  * This is intentionally not part of the public adapter API ({@code io.github.rosinarasto.sync.adapter.strava.api.StravaOAuthService}),
  * which remains focused on the authorization-code exchange step.
  */
-@Service
 public class StravaTokenRefreshService {
 
     private final StravaAuthClient stravaAuthClient;

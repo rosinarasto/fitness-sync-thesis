@@ -1,15 +1,14 @@
 package io.github.rosinarasto.sync.adapter.strava.client;
 
+import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
+import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAthleteWeightResponse;
-import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
+import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
-import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
-import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
-import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -20,7 +19,6 @@ import java.util.Map;
 /**
  * HTTP client for strava api endpoints.
  */
-@Component
 public class StravaApiClient {
 
     private static final String STRAVA_ACTIVITIES_URL = "https://www.strava.com/api/v3/activities";

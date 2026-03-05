@@ -3,12 +3,10 @@ package io.github.rosinarasto.sync.adapter.strava.service.impl;
 import io.github.rosinarasto.sync.adapter.strava.api.WeightSyncRequestService;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenLookupService;
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
-import org.springframework.stereotype.Service;
 
 /**
  * Default implementation of {@link WeightSyncRequestService}.
  */
-@Service
 public class WeightSyncRequestServiceImpl implements WeightSyncRequestService {
 
     private final WeightSyncTaskService weightSyncTaskService;

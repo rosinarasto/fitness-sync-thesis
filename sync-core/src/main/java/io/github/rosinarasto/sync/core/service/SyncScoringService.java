@@ -3,8 +3,6 @@ package io.github.rosinarasto.sync.core.service;
 import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
 import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
 import io.github.rosinarasto.sync.core.orchestration.taskcomplexity.TaskComplexityCalculator;
-import org.springframework.stereotype.Service;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,7 +13,6 @@ import java.util.Optional;
  * <p>
  * Higher score means higher priority.
  */
-@Service
 public class SyncScoringService {
 
     private final Clock clock;

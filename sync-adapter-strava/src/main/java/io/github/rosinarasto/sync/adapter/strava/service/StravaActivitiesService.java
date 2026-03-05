@@ -10,7 +10,6 @@ import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequest
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -19,7 +18,6 @@ import java.util.List;
 /**
  * Internal service responsible for Strava activities reads.
  */
-@Service
 public class StravaActivitiesService {
 
     private final Logger logger = LoggerFactory.getLogger(StravaActivitiesService.class);

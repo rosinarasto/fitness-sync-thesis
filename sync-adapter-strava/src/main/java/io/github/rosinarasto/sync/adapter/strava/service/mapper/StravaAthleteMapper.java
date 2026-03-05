@@ -8,7 +8,7 @@ import org.mapstruct.Mapping;
 /**
  * Maps Strava athlete profile response to internal athlete DTO.
  */
-@Mapper(componentModel = "spring")
+@Mapper
 public interface StravaAthleteMapper {
 
     @Mapping(target = "id", source = "response.id")

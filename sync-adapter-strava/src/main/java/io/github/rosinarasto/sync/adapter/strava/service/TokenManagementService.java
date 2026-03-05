@@ -4,15 +4,12 @@ import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 import java.time.Clock;
-import java.time.Instant;
 
 /**
  * Service responsible for token management.
  */
-@Service
 public class TokenManagementService {
     private final Logger logger = LoggerFactory.getLogger(TokenManagementService.class);
 

@@ -4,14 +4,11 @@ import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
 import io.github.rosinarasto.sync.core.jpa.entity.WeightSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
-import org.springframework.stereotype.Component;
-
 /**
  * {@link SyncTaskStatusHandler} implementation for {@link SyncTaskType#WEIGHT}.
  * <p>
  * Delegates persistence operations to {@link WeightSyncTaskStatusRepository}.
  */
-@Component
 public class WeightSyncTaskStatusHandler implements SyncTaskStatusHandler {
 
     private final WeightSyncTaskStatusRepository repository;
