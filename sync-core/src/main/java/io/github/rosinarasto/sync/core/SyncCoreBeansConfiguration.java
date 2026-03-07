@@ -15,6 +15,8 @@ import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTas
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.WeightSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.registry.SyncTaskStatusHandlerRegistry;
+import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
+import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.orchestration.SyncOrchestrator;
 import io.github.rosinarasto.sync.core.orchestration.ratelimit.RateLimitServiceImpl;
 import io.github.rosinarasto.sync.core.policy.BackoffPolicy;
@@ -46,7 +48,7 @@ public class SyncCoreBeansConfiguration {
     @Bean
     @ConditionalOnMissingBean(ActivitiesSyncTaskService.class)
     public ActivitiesSyncTaskService activitiesSyncTaskService(
-            io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository repo
+            ActivitiesSyncTaskStatusRepository repo
     ) {
         return new ActivitiesSyncTaskServiceImpl(repo);
     }
@@ -54,7 +56,7 @@ public class SyncCoreBeansConfiguration {
     @Bean
     @ConditionalOnMissingBean(WeightSyncTaskService.class)
     public WeightSyncTaskService weightSyncTaskService(
-            io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository repo
+            WeightSyncTaskStatusRepository repo
     ) {
         return new WeightSyncTaskServiceImpl(repo);
     }
@@ -95,8 +97,8 @@ public class SyncCoreBeansConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public SyncTaskStatusService syncTaskStatusService(
-            io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository activitiesRepo,
-            io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository weightRepo
+            ActivitiesSyncTaskStatusRepository activitiesRepo,
+            WeightSyncTaskStatusRepository weightRepo
     ) {
         return new SyncTaskStatusService(activitiesRepo, weightRepo);
     }
@@ -114,7 +116,7 @@ public class SyncCoreBeansConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler(
-            io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository repo
+            ActivitiesSyncTaskStatusRepository repo
     ) {
         return new ActivitiesSyncTaskStatusHandler(repo);
     }
@@ -122,7 +124,7 @@ public class SyncCoreBeansConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public WeightSyncTaskStatusHandler weightSyncTaskStatusHandler(
-            io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository repo
+            WeightSyncTaskStatusRepository repo
     ) {
         return new WeightSyncTaskStatusHandler(repo);
     }
