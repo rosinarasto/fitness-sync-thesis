@@ -11,7 +11,7 @@ import java.time.Clock;
  * Service responsible for token management.
  */
 public class TokenManagementService {
-    private final Logger logger = LoggerFactory.getLogger(TokenManagementService.class);
+    private static final Logger log = LoggerFactory.getLogger(TokenManagementService.class);
 
     private final StravaTokenRepository stravaTokenRepository;
 
@@ -44,7 +44,7 @@ public class TokenManagementService {
         stravaTokenRefreshService.refreshAccessToken(stravaToken);
 
         if (stravaToken.getAccessToken() == null || stravaToken.getRefreshToken() == null || stravaToken.getAccessExpiration() == null) {
-            logger.warn(
+            log.warn(
                     "Cannot refresh Strava access token for athleteId={}, expiresAt={}",
                     stravaToken.getAthleteId(),
                     stravaToken.getAccessExpiration()
@@ -52,7 +52,7 @@ public class TokenManagementService {
         } else {
             stravaTokenRepository.save(stravaToken);
 
-            logger.info(
+            log.info(
                     "Strava token refreshed for athleteId={}, expiresAt={}",
                     stravaToken.getAthleteId(),
                     stravaToken.getAccessExpiration()

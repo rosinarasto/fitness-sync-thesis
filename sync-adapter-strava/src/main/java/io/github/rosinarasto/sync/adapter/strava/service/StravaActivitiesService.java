@@ -20,7 +20,7 @@ import java.util.List;
  */
 public class StravaActivitiesService {
 
-    private final Logger logger = LoggerFactory.getLogger(StravaActivitiesService.class);
+    private static final Logger log = LoggerFactory.getLogger(StravaActivitiesService.class);
 
     private final StravaApiClient stravaApiClient;
     private final StravaActivityMapper activityMapper;
@@ -58,7 +58,7 @@ public class StravaActivitiesService {
         stravaRequestValidator.validatePageNumber(page);
         stravaRequestValidator.validateDays(days);
 
-        logger.info("Starting page {} for athlete {}, last {} days", page, stravaToken.getAthleteId(), days);
+        log.info("Starting page {} for athlete {}, last {} days", page, stravaToken.getAthleteId(), days);
 
         var responses = stravaApiClient.getActivitiesForAthlete(
                 stravaToken.getAccessToken(),

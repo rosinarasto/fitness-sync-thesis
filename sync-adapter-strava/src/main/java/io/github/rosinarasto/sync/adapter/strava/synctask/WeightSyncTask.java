@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
  */
 public class WeightSyncTask implements SyncTask {
 
-    private final Logger logger = LoggerFactory.getLogger(WeightSyncTask.class);
+    private static final Logger log = LoggerFactory.getLogger(WeightSyncTask.class);
 
     private final StravaAthleteService stravaAthleteService;
     private final TokenManagementService tokenManagementService;
@@ -58,6 +58,6 @@ public class WeightSyncTask implements SyncTask {
         var athleteWeight = stravaAthleteService.fetchAthleteWeight(token);
         stravaDataSink.persistWeight(athleteWeight);
 
-        logger.info("Finished refreshing athlete's weight {}, weight: {}.", athleteId, athleteWeight.weight());
+        log.info("Finished refreshing athlete's weight {}, weight: {}.", athleteId, athleteWeight.weight());
     }
 }

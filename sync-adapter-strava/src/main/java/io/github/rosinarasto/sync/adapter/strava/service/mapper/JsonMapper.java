@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
  */
 public class JsonMapper {
 
-    private final Logger logger = LoggerFactory.getLogger(JsonMapper.class);
+    private static final Logger log = LoggerFactory.getLogger(JsonMapper.class);
 
     private final ObjectMapper objectMapper;
 
@@ -32,7 +32,7 @@ public class JsonMapper {
             return objectMapper.readValue(json, clazz);
         } catch (JsonProcessingException e) {
             String jsonSnippet = BodyTruncator.truncate(json);
-            logger.error("Failed to deserialize JSON into {}. body={}", clazz.getSimpleName(), jsonSnippet, e);
+            log.error("Failed to deserialize JSON into {}. body={}", clazz.getSimpleName(), jsonSnippet, e);
             throw new PermanentApiException(
                     "Failed to deserialize Strava response into " + clazz.getSimpleName() + ", body: " + jsonSnippet,
                     e

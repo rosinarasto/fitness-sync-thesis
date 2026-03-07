@@ -38,6 +38,9 @@ subprojects {
         add("testCompileOnly", bootBom)
         add("testAnnotationProcessor", bootBom)
 
+        // Logging API (binding provided by the consuming app, e.g. Spring Boot).
+        implementation("org.slf4j:slf4j-api")
+
         testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     }
 

@@ -13,8 +13,6 @@ import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.List;
@@ -23,8 +21,6 @@ import java.util.List;
  * Synchronization task for activities sync.
  */
 public class ActivitiesSyncTask implements SyncTask {
-
-    private final Logger logger = LoggerFactory.getLogger(ActivitiesSyncTask.class);
 
     private final StravaActivitiesService stravaActivitiesService;
     private final TokenManagementService tokenManagementService;

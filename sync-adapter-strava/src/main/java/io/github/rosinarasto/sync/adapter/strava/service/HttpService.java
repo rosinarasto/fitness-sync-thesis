@@ -22,7 +22,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class HttpService {
 
-    private final Logger logger = LoggerFactory.getLogger(HttpService.class);
+    private static final Logger log = LoggerFactory.getLogger(HttpService.class);
 
     private final HttpClient client;
 
@@ -66,7 +66,7 @@ public class HttpService {
 
             return response.body();
         } catch (InterruptedException | IOException ex) {
-            logger.error("Exception during call: {}", ex.getMessage(), ex);
+            log.error("Exception during call: {}", ex.getMessage(), ex);
             throw new TransientApiException("Communication error with Strava", ex);
         }
     }
@@ -75,7 +75,7 @@ public class HttpService {
         HttpStatus status = HttpStatus.resolve(response.statusCode());
 
         if (status == null) {
-            logger.error(
+            log.error(
                     "Request failed with unknown HTTP status: {} {} -> status={} body={}",
                     response.request().method(),
                     response.request().uri(),
@@ -91,7 +91,7 @@ public class HttpService {
             return;
         }
 
-        logger.error(
+        log.error(
                 "Request failed: {} {} -> status={} body={}",
                 response.request().method(),
                 response.request().uri(),
