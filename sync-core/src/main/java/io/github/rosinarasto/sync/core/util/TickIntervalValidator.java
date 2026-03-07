@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.core.orchestration;
+package io.github.rosinarasto.sync.core.util;
 
 import java.time.Duration;
 import java.util.Objects;
@@ -6,7 +6,7 @@ import java.util.Objects;
 /**
  * Validates tick interval values provided by the embedding application.
  */
-final class TickIntervalValidator {
+public final class TickIntervalValidator {
 
     private TickIntervalValidator() {
     }

@@ -5,6 +5,8 @@ import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
 import io.github.rosinarasto.sync.core.model.SyncCandidate;
 import io.github.rosinarasto.sync.core.service.SyncScoringService;
 import io.github.rosinarasto.sync.core.service.SyncTaskStatusService;
+import io.github.rosinarasto.sync.core.util.TickIntervalValidator;
+
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
