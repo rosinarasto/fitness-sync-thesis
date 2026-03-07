@@ -1,9 +1,12 @@
 package io.github.rosinarasto.sync.adapter.strava.synctask;
 
 import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
+import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorEntity;
+import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorPhase;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
-import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityBatch;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
+import io.github.rosinarasto.sync.adapter.strava.service.ActivityIdPage;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesCursorService;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesService;
 import io.github.rosinarasto.sync.adapter.strava.service.TokenManagementService;
 import io.github.rosinarasto.sync.core.api.SyncTask;
@@ -15,7 +18,6 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Synchronization task for activities sync.
@@ -32,6 +34,7 @@ public class ActivitiesSyncTask implements SyncTask {
     private final ActivitiesSyncSettings settings;
     private final ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler;
     private final StravaTokenRepository stravaTokenRepository;
+    private final StravaActivitiesCursorService cursorService;
 
     public ActivitiesSyncTask(
             TokenManagementService tokenManagementService,
@@ -39,7 +42,8 @@ public class ActivitiesSyncTask implements SyncTask {
             StravaDataSink stravaDataSink,
             ActivitiesSyncSettings settings,
             ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler,
-            StravaTokenRepository stravaTokenRepository
+            StravaTokenRepository stravaTokenRepository,
+            StravaActivitiesCursorService cursorService
     ) {
         this.tokenManagementService = tokenManagementService;
         this.stravaActivitiesService = stravaActivitiesService;
@@ -47,6 +51,7 @@ public class ActivitiesSyncTask implements SyncTask {
         this.settings = settings;
         this.activitiesSyncTaskStatusHandler = activitiesSyncTaskStatusHandler;
         this.stravaTokenRepository = stravaTokenRepository;
+        this.cursorService = cursorService;
     }
 
     @Override
@@ -76,32 +81,88 @@ public class ActivitiesSyncTask implements SyncTask {
         int days = status.getOverrideDays() != null ? status.getOverrideDays() : settings.defaultDays();
         boolean isUpdate = status.getOverrideIsUpdate() != null ? status.getOverrideIsUpdate() : settings.defaultIsUpdate();
 
-        var activityIds = stravaActivitiesService.getActivityIds(token, days, status.getFetchedUntil(), isUpdate);
-        var activities = stravaActivitiesService.fetchActivities(token, activityIds);
+        StravaActivitiesCursorEntity cursor = cursorService.getOrCreate(athleteId, days, isUpdate);
 
-        long savedCount = stravaDataSink.persistActivities(
-                new StravaActivityBatch(
-                        athleteId,
-                        activities,
-                        isUpdate
-                )
-        );
-
-        status.setFetchedUntil(computeLatestInstant(activities));
-        activitiesSyncTaskStatusHandler.save(status);
-
-        logger.info("Finished refreshing athlete {}, new activities: {}", athleteId, savedCount);
-    }
-
-    private Instant computeLatestInstant(List<StravaActivityDto> activities) {
-        if (activities == null || activities.isEmpty()) {
-            return null;
+        if (cursor.getPhase() == StravaActivitiesCursorPhase.LIST_IDS) {
+            fetchOneIdsPage(cursor, token, status.getFetchedUntil(), days, isUpdate);
+            return;
         }
 
-        return activities.stream()
-                .map(StravaActivityDto::startDate)
-                .filter(Objects::nonNull)
-                .max(Instant::compareTo)
-                .orElse(null);
+        fetchOneActivityDetail(cursor, athleteId, token, isUpdate);
+
+        if (cursorCompleted(cursor)) {
+            status.setFetchedUntil(cursor.getMaxStartDate());
+            activitiesSyncTaskStatusHandler.save(status);
+            cursorService.delete(athleteId);
+            return;
+        }
+
+        cursorService.save(cursor);
     }
+
+    private void fetchOneIdsPage(
+            StravaActivitiesCursorEntity cursor,
+            io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity token,
+            Instant fetchedUntil,
+            int days,
+            boolean isUpdate
+    ) {
+        ActivityIdPage pageResult = stravaActivitiesService.getActivityIds(
+                token,
+                cursor.getNextPage(),
+                days,
+                fetchedUntil,
+                isUpdate
+        );
+
+        cursor.setPendingIds(pageResult.ids());
+        cursor.setPendingIndex(0);
+        cursor.setLastPage(pageResult.lastPage());
+        cursor.setPhase(StravaActivitiesCursorPhase.FETCH_DETAILS);
+        cursorService.save(cursor);
+    }
+
+    private void fetchOneActivityDetail(
+            StravaActivitiesCursorEntity cursor,
+            Long athleteId,
+            io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity token,
+            boolean isUpdate
+    ) {
+        List<Long> pending = cursor.getPendingIds();
+        int idx = cursor.getPendingIndex();
+
+        if (pending == null || pending.isEmpty() || idx >= pending.size()) {
+            if (!cursor.isLastPage()) {
+                cursor.setNextPage(cursor.getNextPage() + 1);
+                cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+            }
+            return;
+        }
+
+        long activityId = pending.get(idx);
+        StravaActivityDto activity = stravaActivitiesService.fetchActivity(token, activityId);
+
+        stravaDataSink.persistActivity(athleteId, activity, isUpdate);
+
+        Instant startDate = activity != null ? activity.startDate() : null;
+        if (startDate != null && (cursor.getMaxStartDate() == null || startDate.isAfter(cursor.getMaxStartDate()))) {
+            cursor.setMaxStartDate(startDate);
+        }
+
+        cursor.setPendingIndex(idx + 1);
+    }
+
+    private boolean cursorCompleted(StravaActivitiesCursorEntity cursor) {
+        if (cursor.getPhase() == StravaActivitiesCursorPhase.LIST_IDS) {
+            return false;
+        }
+
+        List<Long> pending = cursor.getPendingIds();
+        if (pending == null) {
+            return cursor.isLastPage();
+        }
+
+        return cursor.isLastPage() && cursor.getPendingIndex() >= pending.size();
+    }
+
 }

@@ -11,10 +11,9 @@ import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenVa
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Arrays;
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Internal service responsible for Strava activities reads.
@@ -44,60 +43,49 @@ public class StravaActivitiesService {
     }
 
     /**
-     * Returns Strava activity IDs for the given athlete for the last {@code days} days.
+     * Returns a single page of Strava activity IDs for the given athlete.
+     * <p>
+     * This method performs exactly one Strava API call.
      */
-    public List<Long> getActivityIds(StravaTokenEntity stravaToken, int days, Instant fetchedUntil, boolean isUpdate) {
+    public ActivityIdPage getActivityIds(
+            StravaTokenEntity stravaToken,
+            int page,
+            int days,
+            Instant fetchedUntil,
+            boolean isUpdate
+    ) {
         stravaTokenValidator.validateTokenEntity(stravaToken);
+        stravaRequestValidator.validatePageNumber(page);
         stravaRequestValidator.validateDays(days);
-        // LinkedHashSet to keep stable order while removing duplicates.
-        var allIds = new LinkedHashSet<Long>();
 
-        for (int page = 1; page <= pagingProperties.maxPages(); page++) {
-            logger.info("Starting page {} for athlete {}, last {} days", page, stravaToken.getAthleteId(), days);
+        logger.info("Starting page {} for athlete {}, last {} days", page, stravaToken.getAthleteId(), days);
 
-            var responses = stravaApiClient.getActivitiesForAthlete(
-                    stravaToken.getAccessToken(),
-                    page,
-                    days,
-                    fetchedUntil,
-                    isUpdate
-            );
+        var responses = stravaApiClient.getActivitiesForAthlete(
+                stravaToken.getAccessToken(),
+                page,
+                days,
+                fetchedUntil,
+                isUpdate
+        );
 
-            Arrays.stream(responses)
-                    .map(StravaActivitiesResponse::id)
-                    .forEach(allIds::add);
+        List<Long> ids = Arrays.stream(responses)
+                .map(StravaActivitiesResponse::id)
+                .toList();
 
-            if (responses.length < pagingProperties.recordsPerPage()) {
-                break;
-            }
-        }
-
-        return List.copyOf(allIds);
+        boolean lastPage = responses.length < pagingProperties.recordsPerPage();
+        return new ActivityIdPage(ids, lastPage);
     }
 
     /**
-     * Fetches full details for all provided activity IDs and maps them to internal activity DTOs.
+     * Fetches full details for a single activity ID and maps it to an internal activity DTO.
+     * <p>
+     * This method performs exactly one Strava API call.
      */
-    public List<StravaActivityDto> fetchActivities(StravaTokenEntity stravaToken, List<Long> stravaActivityIds) {
+    public StravaActivityDto fetchActivity(StravaTokenEntity stravaToken, long stravaActivityId) {
         stravaTokenValidator.validateTokenEntity(stravaToken);
-        if (stravaActivityIds == null || stravaActivityIds.isEmpty()) {
-            return List.of();
-        }
-        return stravaActivityIds.stream()
-                .filter(this::hasValidActivityId)
-                .map((stravaActivityId) -> {
-                    var activityResponse = stravaApiClient.fetchActivity(stravaToken.getAccessToken(), stravaActivityId);
-                    return activityMapper.toDto(activityResponse);
-                })
-                .toList();
-    }
+        stravaRequestValidator.validateActivityId(stravaActivityId);
 
-    private boolean hasValidActivityId(Long activityId) {
-        try {
-            stravaRequestValidator.validateActivityId(activityId);
-            return true;
-        } catch (IllegalArgumentException ex) {
-            return false;
-        }
+        var activityResponse = stravaApiClient.fetchActivity(stravaToken.getAccessToken(), stravaActivityId);
+        return activityMapper.toDto(activityResponse);
     }
 }

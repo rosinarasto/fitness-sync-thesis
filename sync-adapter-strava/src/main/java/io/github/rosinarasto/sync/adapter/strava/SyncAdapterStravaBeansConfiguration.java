@@ -16,6 +16,7 @@ import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesService
 import io.github.rosinarasto.sync.adapter.strava.service.StravaAthleteService;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenLookupService;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenRefreshService;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesCursorService;
 import io.github.rosinarasto.sync.adapter.strava.service.SyncInitService;
 import io.github.rosinarasto.sync.adapter.strava.service.TokenManagementService;
 import io.github.rosinarasto.sync.adapter.strava.service.impl.ActivitiesSyncRequestServiceImpl;
@@ -30,6 +31,7 @@ import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenVa
 import io.github.rosinarasto.sync.adapter.strava.synctask.ActivitiesSyncTask;
 import io.github.rosinarasto.sync.adapter.strava.synctask.WeightSyncTask;
 import io.github.rosinarasto.sync.adapter.strava.util.RateLimitParser;
+import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaActivitiesCursorRepository;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
 import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
@@ -119,6 +121,15 @@ public class SyncAdapterStravaBeansConfiguration {
     @ConditionalOnMissingBean
     public RateLimitParser rateLimitParser(Clock clock) {
         return new RateLimitParser(clock);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public StravaActivitiesCursorService stravaActivitiesCursorService(
+            StravaActivitiesCursorRepository repository,
+            Clock clock
+    ) {
+        return new StravaActivitiesCursorService(repository, clock);
     }
 
     // -------------------------------------------------------------------------
@@ -287,7 +298,8 @@ public class SyncAdapterStravaBeansConfiguration {
             io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink dataSink,
             io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings settings,
             io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler statusHandler,
-            io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository tokenRepository
+            io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository tokenRepository,
+            StravaActivitiesCursorService cursorService
     ) {
         return new ActivitiesSyncTask(
                 tokenManagementService,
@@ -295,7 +307,8 @@ public class SyncAdapterStravaBeansConfiguration {
                 dataSink,
                 settings,
                 statusHandler,
-                tokenRepository
+                tokenRepository,
+                cursorService
         );
     }
 

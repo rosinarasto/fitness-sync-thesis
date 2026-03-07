@@ -3,16 +3,19 @@ package io.github.rosinarasto.sync.adapter.strava.synctask;
 import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
-import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityBatch;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesService;
 import io.github.rosinarasto.sync.adapter.strava.service.TokenManagementService;
+import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorEntity;
+import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorPhase;
+import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaActivitiesCursorRepository;
+import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesCursorService;
+import io.github.rosinarasto.sync.adapter.strava.service.ActivityIdPage;
 import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -22,9 +25,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ActivitiesSyncTaskTest {
@@ -44,6 +45,9 @@ class ActivitiesSyncTaskTest {
     @Mock
     StravaTokenRepository tokenRepository;
 
+    @Mock
+    StravaActivitiesCursorRepository cursorRepository;
+
     @Test
     void execute_usesOverridesWhenSet_andStoresLatestFetchedUntil() {
         var token = new StravaTokenEntity(123L, "access", "refresh", Instant.EPOCH);
@@ -54,17 +58,28 @@ class ActivitiesSyncTaskTest {
         status.setOverrideIsUpdate(true);
         when(statusHandler.getByAthleteIdOrThrow(123L)).thenReturn(status);
 
-        when(stravaActivitiesService.getActivityIds(token, 7, null, true)).thenReturn(List.of(1L, 2L));
+        var cursor = new StravaActivitiesCursorEntity();
+        cursor.setAthleteId(123L);
+        cursor.setDays(7);
+        cursor.setUpdate(true);
+        cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+        cursor.setNextPage(1);
+        cursor.setPendingIds(List.of());
+        cursor.setPendingIndex(0);
+        cursor.setLastPage(false);
+        cursor.setCreatedAt(Instant.EPOCH);
+        cursor.setUpdatedAt(Instant.EPOCH);
 
-        var activities = List.of(
-                new StravaActivityDto(1L, Instant.parse("2024-01-01T10:00:00Z"), null, 0.0, null, null, null, null, null, "Run"),
-                new StravaActivityDto(2L, Instant.parse("2024-01-02T10:00:00Z"), null, 0.0, null, null, null, null, null, "Ride"),
-                // null start date should be ignored when computing latest
-                new StravaActivityDto(3L, null, null, 0.0, null, null, null, null, null, "Walk")
-        );
-        when(stravaActivitiesService.fetchActivities(token, List.of(1L, 2L))).thenReturn(activities);
+        when(cursorRepository.findById(123L)).thenReturn(Optional.of(cursor));
 
-        when(stravaDataSink.persistActivities(any())).thenReturn(2L);
+        when(stravaActivitiesService.getActivityIds(token, 1, 7, null, true)).thenReturn(new ActivityIdPage(List.of(1L), true));
+        var activity = new StravaActivityDto(1L, Instant.parse("2024-01-02T10:00:00Z"), null, 0.0, null, null, null, null, null, "Ride");
+        when(stravaActivitiesService.fetchActivity(token, 1L)).thenReturn(activity);
+
+        when(cursorRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(stravaDataSink.persistActivity(123L, activity, true)).thenReturn(1L);
+
+        var cursorService = new StravaActivitiesCursorService(cursorRepository, java.time.Clock.systemUTC());
 
         var task = new ActivitiesSyncTask(
                 tokenManagementService,
@@ -72,21 +87,22 @@ class ActivitiesSyncTaskTest {
                 stravaDataSink,
                 new ActivitiesSyncSettings(15, false),
                 statusHandler,
-                tokenRepository
+                tokenRepository,
+                cursorService
         );
 
+        // 1st tick: fetch IDs page
+        task.execute(123L);
+        assertEquals(StravaActivitiesCursorPhase.FETCH_DETAILS, cursor.getPhase());
+        assertEquals(List.of(1L), cursor.getPendingIds());
+
+        // 2nd tick: fetch one detail and finish
         task.execute(123L);
 
-        verify(tokenManagementService).ensureValidToken(token);
+        verify(tokenManagementService, times(2)).ensureValidToken(token);
 
-        // Persist batch should use override isUpdate=true
-        ArgumentCaptor<StravaActivityBatch> batchCaptor = ArgumentCaptor.forClass(StravaActivityBatch.class);
-        verify(stravaDataSink).persistActivities(batchCaptor.capture());
-        assertEquals(123L, batchCaptor.getValue().athleteId());
-        assertEquals(activities, batchCaptor.getValue().activities());
-        assertEquals(true, batchCaptor.getValue().isUpdate());
+        verify(stravaDataSink).persistActivity(123L, activity, true);
 
-        // Latest instant should be 2024-01-02
         assertEquals(Instant.parse("2024-01-02T10:00:00Z"), status.getFetchedUntil());
         verify(statusHandler).save(status);
     }
@@ -99,9 +115,26 @@ class ActivitiesSyncTaskTest {
         var status = new ActivitiesSyncTaskStatusEntity(123L);
         when(statusHandler.getByAthleteIdOrThrow(123L)).thenReturn(status);
 
-        when(stravaActivitiesService.getActivityIds(token, 15, null, false)).thenReturn(List.of());
-        when(stravaActivitiesService.fetchActivities(token, List.of())).thenReturn(List.of());
-        when(stravaDataSink.persistActivities(any())).thenReturn(0L);
+        var cursor = new StravaActivitiesCursorEntity();
+        cursor.setAthleteId(123L);
+        cursor.setDays(15);
+        cursor.setUpdate(false);
+        cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+        cursor.setNextPage(1);
+        cursor.setPendingIds(List.of());
+        cursor.setPendingIndex(0);
+        cursor.setLastPage(false);
+        cursor.setCreatedAt(Instant.EPOCH);
+        cursor.setUpdatedAt(Instant.EPOCH);
+
+        when(cursorRepository.findById(123L)).thenReturn(Optional.of(cursor));
+
+        when(stravaActivitiesService.getActivityIds(token, 1, 15, null, false)).thenReturn(new ActivityIdPage(List.of(), true));
+
+        when(cursorRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        doNothing().when(cursorRepository).deleteById(123L);
+
+        var cursorService = new StravaActivitiesCursorService(cursorRepository, java.time.Clock.systemUTC());
 
         var task = new ActivitiesSyncTask(
                 tokenManagementService,
@@ -109,9 +142,13 @@ class ActivitiesSyncTaskTest {
                 stravaDataSink,
                 new ActivitiesSyncSettings(15, false),
                 statusHandler,
-                tokenRepository
+                tokenRepository,
+                cursorService
         );
 
+        // 1st tick: fetch empty IDs page
+        task.execute(123L);
+        // 2nd tick: no details, finish
         task.execute(123L);
 
         assertNull(status.getFetchedUntil());
