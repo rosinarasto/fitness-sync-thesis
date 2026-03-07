@@ -4,11 +4,13 @@ import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCurs
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+
 /**
  * Repository for persisting incremental activities cursor state.
  */
 @Repository
 public interface StravaActivitiesCursorRepository extends JpaRepository<StravaActivitiesCursorEntity, Long> {
 
-    void deleteAllByAthleteIdIn(Iterable<Long> athleteIds);
+    void deleteAllByAthleteIdIn(Collection<Long> athleteId);
 }

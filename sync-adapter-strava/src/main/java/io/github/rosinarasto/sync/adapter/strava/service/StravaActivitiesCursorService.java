@@ -6,6 +6,8 @@ import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaActivities
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -36,7 +38,7 @@ public class StravaActivitiesCursorService {
         repository.deleteById(athleteId);
     }
 
-    public void deleteAll(Iterable<Long> athleteIds) {
+    public void deleteAll(Collection<Long> athleteIds) {
         repository.deleteAllByAthleteIdIn(athleteIds);
     }
 
