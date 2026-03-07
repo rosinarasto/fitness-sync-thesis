@@ -1,27 +1,22 @@
 package io.github.rosinarasto.sync.core;
 
-import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
+import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.api.SyncEngine;
 import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
 import io.github.rosinarasto.sync.core.config.TimeConfiguration;
-import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
 import io.github.rosinarasto.sync.core.config.settings.SyncCoreSettingsConfiguration;
 import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
+import io.github.rosinarasto.sync.core.engine.SyncEngineImpl;
 import io.github.rosinarasto.sync.core.execution.SyncExecutor;
 import io.github.rosinarasto.sync.core.execution.registry.SyncTaskRegistry;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.WeightSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.registry.SyncTaskStatusHandlerRegistry;
-import io.github.rosinarasto.sync.core.engine.SyncEngineImpl;
 import io.github.rosinarasto.sync.core.orchestration.SyncOrchestrator;
 import io.github.rosinarasto.sync.core.orchestration.ratelimit.RateLimitServiceImpl;
-import io.github.rosinarasto.sync.core.orchestration.taskcomplexity.ActivitiesTaskComplexity;
-import io.github.rosinarasto.sync.core.orchestration.taskcomplexity.TaskComplexity;
-import io.github.rosinarasto.sync.core.orchestration.taskcomplexity.TaskComplexityCalculator;
-import io.github.rosinarasto.sync.core.orchestration.taskcomplexity.registry.TaskComplexityRegistry;
 import io.github.rosinarasto.sync.core.policy.BackoffPolicy;
 import io.github.rosinarasto.sync.core.policy.RetryPolicy;
 import io.github.rosinarasto.sync.core.service.SyncScoringService;
@@ -83,28 +78,6 @@ public class SyncCoreBeansConfiguration {
     }
 
     @Bean
-    @ConditionalOnMissingBean
-    public ActivitiesTaskComplexity activitiesTaskComplexity(
-            Clock clock,
-            ActivitiesSyncSettings settings,
-            io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository activitiesRepo
-    ) {
-        return new ActivitiesTaskComplexity(clock, settings, activitiesRepo);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public TaskComplexityRegistry taskComplexityRegistry(List<TaskComplexity> taskList) {
-        return new TaskComplexityRegistry(taskList);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public TaskComplexityCalculator taskComplexityCalculator(TaskComplexityRegistry registry) {
-        return new TaskComplexityCalculator(registry);
-    }
-
-    @Bean
     @ConditionalOnMissingBean(RateLimitService.class)
     public RateLimitService rateLimitService(Clock clock) {
         return new RateLimitServiceImpl(clock);
@@ -114,10 +87,9 @@ public class SyncCoreBeansConfiguration {
     @ConditionalOnMissingBean
     public SyncScoringService syncScoringService(
             Clock clock,
-            TaskComplexityCalculator calculator,
             SyncScoringSettings settings
     ) {
-        return new SyncScoringService(clock, calculator, settings);
+        return new SyncScoringService(clock, settings);
     }
 
     @Bean
