@@ -1,6 +1,7 @@
 package io.github.rosinarasto.sync.core.orchestration;
 
 import io.github.rosinarasto.sync.core.api.RateLimitService;
+import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
 import io.github.rosinarasto.sync.core.model.SyncCandidate;
 import io.github.rosinarasto.sync.core.service.SyncScoringService;
 import io.github.rosinarasto.sync.core.service.SyncTaskStatusService;
@@ -28,9 +29,13 @@ public class SyncOrchestrator {
     }
 
     public List<SyncCandidate> computeCandidates(Duration tickInterval) {
+        TickIntervalValidator.validate(tickInterval);
+
         var syncTaskStatuses = syncTaskStatusService.getAllNonBlockedTasks();
 
-        syncTaskStatuses.sort(Comparator.comparingInt(syncScoringService::score).reversed());
+        syncTaskStatuses.sort(Comparator
+                .<SyncTaskStatusBaseEntity>comparingInt(status -> syncScoringService.score(status, tickInterval))
+                .reversed());
 
         return syncTaskStatuses.stream()
                 .limit(rateLimitService.allowedFor(tickInterval))

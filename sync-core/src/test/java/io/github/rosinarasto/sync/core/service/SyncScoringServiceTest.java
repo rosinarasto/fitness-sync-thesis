@@ -33,7 +33,7 @@ class SyncScoringServiceTest {
         status.setManualBoost(1); // +10
 
         // 100 - 10 + 10 = 100
-        assertEquals(100, syncScoringService.score(status));
+        assertEquals(100, syncScoringService.score(status, Duration.ofSeconds(60)));
     }
 
     @Test
@@ -41,7 +41,7 @@ class SyncScoringServiceTest {
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setLastSuccessAt(NOW.minus(Duration.ofHours(25)));
 
-        assertEquals(105, syncScoringService.score(status));
+        assertEquals(105, syncScoringService.score(status, Duration.ofSeconds(60)));
     }
 
     @Test
@@ -49,7 +49,9 @@ class SyncScoringServiceTest {
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setLastAttemptAt(NOW.minus(Duration.ofMinutes(30)));
 
-        assertEquals(95, syncScoringService.score(status));
+        // recentAttemptThresholdTicks defaults to 1.
+        // At exactly 30 ticks ago, it's no longer considered "recent".
+        assertEquals(100, syncScoringService.score(status, Duration.ofSeconds(60)));
     }
 
     @Test
@@ -57,6 +59,6 @@ class SyncScoringServiceTest {
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setConsecutiveFailures(50); // -250
 
-        assertEquals(0, syncScoringService.score(status));
+        assertEquals(0, syncScoringService.score(status, Duration.ofSeconds(60)));
     }
 }

@@ -43,9 +43,9 @@ class SyncOrchestratorTest {
 
         when(syncTaskStatusService.getAllNonBlockedTasks()).thenReturn(new ArrayList<>(List.of(a1, a2, w1)));
 
-        when(syncScoringService.score(a1)).thenReturn(10);
-        when(syncScoringService.score(a2)).thenReturn(30);
-        when(syncScoringService.score(w1)).thenReturn(20);
+        when(syncScoringService.score(a1, Duration.ofSeconds(60))).thenReturn(10);
+        when(syncScoringService.score(a2, Duration.ofSeconds(60))).thenReturn(30);
+        when(syncScoringService.score(w1, Duration.ofSeconds(60))).thenReturn(20);
 
         when(rateLimitService.allowedFor(Duration.ofSeconds(60))).thenReturn(2);
 

@@ -9,9 +9,9 @@ public record SyncScoringSettings(
         int baseScore,
         int failurePenalty,
         int manualBoostMultiplier,
-        long staleSuccessThresholdHours,
+        long staleSuccessThresholdTicks,
         int staleSuccessReward,
-        long recentAttemptThresholdHours,
+        long recentAttemptThresholdTicks,
         int recentAttemptPenalty
 ) {
 
@@ -20,7 +20,7 @@ public record SyncScoringSettings(
                 100,
                 5,
                 10,
-                24,
+                24 * 60,
                 5,
                 1,
                 5

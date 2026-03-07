@@ -25,7 +25,7 @@ public class SyncScoringService {
         this.settings = settings;
     }
 
-    public int score(SyncTaskStatusBaseEntity status) {
+    public int score(SyncTaskStatusBaseEntity status, Duration tickInterval) {
         int baseScore = settings.baseScore();
         Instant now = clock.instant();
 
@@ -33,15 +33,17 @@ public class SyncScoringService {
         baseScore += status.getManualBoost() * settings.manualBoostMultiplier();
 
         if (status.getLastSuccessAt() != null) {
-            long hoursSinceSuccess = Duration.between(status.getLastSuccessAt(), now).toHours();
-            if (hoursSinceSuccess > settings.staleSuccessThresholdHours()) {
+            long ticksSinceSuccess = Duration.between(status.getLastSuccessAt(), now).toSeconds() /
+                    Math.max(1, tickInterval.toSeconds());
+            if (ticksSinceSuccess > settings.staleSuccessThresholdTicks()) {
                 baseScore += settings.staleSuccessReward();
             }
         }
 
         if (status.getLastAttemptAt() != null) {
-            long hoursSinceAttempt = Duration.between(status.getLastAttemptAt(), now).toHours();
-            if (hoursSinceAttempt < settings.recentAttemptThresholdHours()) {
+            long ticksSinceAttempt = Duration.between(status.getLastAttemptAt(), now).toSeconds() /
+                    Math.max(1, tickInterval.toSeconds());
+            if (ticksSinceAttempt < settings.recentAttemptThresholdTicks()) {
                 baseScore -= settings.recentAttemptPenalty();
             }
         }
