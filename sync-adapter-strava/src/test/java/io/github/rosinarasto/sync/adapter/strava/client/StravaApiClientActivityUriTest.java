@@ -13,10 +13,13 @@ import io.github.rosinarasto.sync.core.orchestration.ratelimit.RateLimitServiceI
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
+import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,8 +53,14 @@ class StravaApiClientActivityUriTest {
                 new StravaRequestValidator()
         );
 
-        when(httpService.sendRequestAndReturnRawResponse(any(HttpRequest.class))).thenReturn("[]");
-        when(jsonMapper.mapJsonToObject(eq("[]"), eq(StravaActivitiesResponse[].class))).thenReturn(new StravaActivitiesResponse[0]);
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(200);
+        when(response.body()).thenReturn("[]");
+        when(response.headers()).thenReturn(HttpHeaders.of(Map.of(), (k, v) -> true));
+
+        when(httpService.sendRequestAndReturnRawResponse(any(HttpRequest.class))).thenReturn(response);
+        when(jsonMapper.mapJsonToObject(eq("[]"), eq(StravaActivitiesResponse[].class)))
+                .thenReturn(new StravaActivitiesResponse[0]);
 
         var fetchedUntil = Instant.parse("2024-01-10T09:00:00Z");
 
@@ -90,8 +99,14 @@ class StravaApiClientActivityUriTest {
                 new StravaRequestValidator()
         );
 
-        when(httpService.sendRequestAndReturnRawResponse(any(HttpRequest.class))).thenReturn("[]");
-        when(jsonMapper.mapJsonToObject(eq("[]"), eq(StravaActivitiesResponse[].class))).thenReturn(new StravaActivitiesResponse[0]);
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(200);
+        when(response.body()).thenReturn("[]");
+        when(response.headers()).thenReturn(HttpHeaders.of(Map.of(), (k, v) -> true));
+
+        when(httpService.sendRequestAndReturnRawResponse(any(HttpRequest.class))).thenReturn(response);
+        when(jsonMapper.mapJsonToObject(eq("[]"), eq(StravaActivitiesResponse[].class)))
+                .thenReturn(new StravaActivitiesResponse[0]);
 
         client.getActivitiesForAthlete("access", 2, 2, Instant.EPOCH, true);
 
