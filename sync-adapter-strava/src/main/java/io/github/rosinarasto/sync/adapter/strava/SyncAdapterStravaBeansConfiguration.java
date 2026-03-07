@@ -271,10 +271,11 @@ public class SyncAdapterStravaBeansConfiguration {
     @ConditionalOnMissingBean(ActivitiesSyncRequestService.class)
     public ActivitiesSyncRequestService activitiesSyncRequestService(
             ActivitiesSyncTaskService activitiesSyncTaskService,
+            StravaActivitiesCursorService cursorService,
             StravaTokenLookupService lookupService,
             StravaRequestValidator requestValidator
     ) {
-        return new ActivitiesSyncRequestServiceImpl(activitiesSyncTaskService, lookupService, requestValidator);
+        return new ActivitiesSyncRequestServiceImpl(activitiesSyncTaskService, cursorService, lookupService, requestValidator);
     }
 
     @Bean

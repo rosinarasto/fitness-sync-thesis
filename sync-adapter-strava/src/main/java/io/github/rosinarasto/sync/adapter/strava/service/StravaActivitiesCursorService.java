@@ -36,6 +36,10 @@ public class StravaActivitiesCursorService {
         repository.deleteById(athleteId);
     }
 
+    public void deleteAll(Iterable<Long> athleteIds) {
+        repository.deleteAllByAthleteIdIn(athleteIds);
+    }
+
     public StravaActivitiesCursorEntity reset(StravaActivitiesCursorEntity cursor, int days, boolean isUpdate) {
         Instant now = clock.instant();
         cursor.setDays(days);

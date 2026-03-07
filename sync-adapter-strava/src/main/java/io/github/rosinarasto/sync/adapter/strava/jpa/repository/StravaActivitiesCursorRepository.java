@@ -9,4 +9,6 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface StravaActivitiesCursorRepository extends JpaRepository<StravaActivitiesCursorEntity, Long> {
+
+    void deleteAllByAthleteIdIn(Iterable<Long> athleteIds);
 }
