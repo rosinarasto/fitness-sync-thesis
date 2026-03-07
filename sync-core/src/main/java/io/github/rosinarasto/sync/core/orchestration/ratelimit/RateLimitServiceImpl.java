@@ -4,8 +4,8 @@ import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
 import io.github.rosinarasto.sync.core.model.RateLimitWindow;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import java.time.*;
+import java.time.Duration;
 import java.util.Optional;
 
 /**
@@ -13,7 +13,17 @@ import java.util.Optional;
  */
 public class RateLimitServiceImpl implements RateLimitService {
 
+    private static final long SHORT_WINDOW_SECONDS = 15L * 60L;
+
+    private static final RateLimitWindow DEFAULT_READ_WINDOW = new RateLimitWindow(100, 1000, 0, 0);
+
+    private static final RateLimitWindow DEFAULT_GENERAL_WINDOW = new RateLimitWindow(200, 2000, 0, 0);
+
     private volatile RateLimitSnapshot lastSnapshot;
+
+    private double shortBudgetCarry = 0.0;
+
+    private double dailyBudgetCarry = 0.0;
 
     private final Clock clock;
 
@@ -32,28 +42,40 @@ public class RateLimitServiceImpl implements RateLimitService {
         this.lastSnapshot = rateLimitSnapshot;
     }
 
-    public int allowedNow() {
-        return findActiveWindow()
-                .map(this::allowedNow)
-                .orElseGet(this::defaultQuota);
+    public int allowedFor(Duration horizon) {
+        RateLimitWindow window = findActiveWindow().orElse(DEFAULT_READ_WINDOW);
+
+        Duration effectiveHorizon = horizon == null ? Duration.ZERO : horizon;
+
+        return allowedFor(window, effectiveHorizon);
     }
 
-    private int allowedNow(RateLimitWindow window) {
+    private int allowedFor(RateLimitWindow window, Duration horizon) {
         Duration untilDailyReset = computeUntilEndOfUtcDay();
-        int ticksRemainingToday = Math.max(1, (int) (untilDailyReset.toMinutes() / 60));
+        long secondsUntilDailyReset = Math.max(1, untilDailyReset.getSeconds());
 
-        int shortTermRemaining = window.shortLimit() - window.shortUsage();
-        int maxNow = Math.max(0, shortTermRemaining - settings.safetyBuffer());
+        long horizonSeconds = Math.max(0, horizon.getSeconds());
 
-        int base = Math.min(
-                maxNow,
-                Math.max(0, (window.longLimit() - settings.dailyReserve()) / ticksRemainingToday)
-        );
+        int shortRemaining = Math.max(0, window.shortLimit() - window.shortUsage() - settings.safetyBuffer());
+        int dailyRemaining = Math.max(0, window.longLimit() - window.longUsage() - settings.dailyReserve());
 
-        double resetProximity = 1.0 - ((double) untilDailyReset.toMinutes() / (24 * 60));
-        int boost = (int) ((shortTermRemaining - base) * resetProximity);
+        if (horizonSeconds <= 0) {
+            return Math.max(0, Math.min(shortRemaining, dailyRemaining));
+        }
 
-        return Math.max(0, Math.min(base + boost, maxNow));
+        shortBudgetCarry = Math.min(shortBudgetCarry, shortRemaining);
+        dailyBudgetCarry = Math.min(dailyBudgetCarry, dailyRemaining);
+
+        shortBudgetCarry += ((double) shortRemaining) * ((double) horizonSeconds) / ((double) SHORT_WINDOW_SECONDS);
+        dailyBudgetCarry += ((double) dailyRemaining) * ((double) horizonSeconds) / ((double) secondsUntilDailyReset);
+
+        int allowed = (int) Math.floor(Math.min(shortBudgetCarry, dailyBudgetCarry));
+        allowed = Math.max(0, Math.min(allowed, Math.min(shortRemaining, dailyRemaining)));
+
+        shortBudgetCarry -= allowed;
+        dailyBudgetCarry -= allowed;
+
+        return allowed;
     }
 
     private Optional<RateLimitWindow> findActiveWindow() {

@@ -1,6 +1,7 @@
 package io.github.rosinarasto.sync.core.api;
 
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
+import java.time.Duration;
 
 /**
  * Stores and provides current rate limiting information for outbound calls performed by the sync subsystem.
@@ -15,9 +16,10 @@ public interface RateLimitService {
     void update(RateLimitSnapshot rateLimitSnapshot);
 
     /**
-     * Returns how many calls are allowed to be executed at the moment.
+     * Returns how many calls are allowed to be executed in the given time horizon.
      *
-     * @return number of calls allowed right now
+     * @param horizon planning horizon (usually the scheduler tick interval)
+     * @return number of calls allowed in the horizon
      */
-    int allowedNow();
+    int allowedFor(Duration horizon);
 }

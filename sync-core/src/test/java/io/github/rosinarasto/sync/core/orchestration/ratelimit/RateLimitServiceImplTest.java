@@ -15,10 +15,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class RateLimitServiceImplTest {
 
+    private static final Instant MIDNIGHT = Instant.parse("2026-02-23T00:00:00Z");
+
     @Test
-    void allowedNow_defaultsWhenNoSnapshot() {
-        var service = new RateLimitServiceImpl(Clock.systemUTC(), RateLimitSettings.defaults());
-        assertEquals(100, service.allowedNow());
+    void allowedFor_defaultsWhenNoSnapshot() {
+        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC), RateLimitSettings.defaults());
+        assertEquals(0, service.allowedFor(Duration.ofSeconds(60)));
+    }
+
+    @Test
+    void allowedFor_accumulatesFractionalBudgetAcrossTicks() {
+        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC), RateLimitSettings.defaults());
+
+        // Default read window: 100 / 15m, 1000 / day.
+        // Daily dominates at 1000/day => ~0.69 requests/min, so after 2 minutes we should allow 1.
+        assertEquals(0, service.allowedFor(Duration.ofSeconds(60)));
+        assertEquals(1, service.allowedFor(Duration.ofSeconds(60)));
     }
 
     @Test
@@ -43,7 +55,7 @@ class RateLimitServiceImplTest {
         service.update(newer);
         service.update(older);
 
-        assertEquals(0, service.allowedNow());
+        assertEquals(0, service.allowedFor(Duration.ofSeconds(60)));
     }
 
     @Test
@@ -58,13 +70,13 @@ class RateLimitServiceImplTest {
         );
         service.update(snapshot);
 
-        assertEquals(0, service.allowedNow());
+        assertEquals(0, service.allowedFor(Duration.ofSeconds(60)));
     }
 
     @Test
     void allowedNow_resetsToDefaultIfSnapshotIsFromDifferentUtcDay() {
         Instant now = Instant.parse("2026-02-23T10:00:00Z");
-        var service = new RateLimitServiceImpl(Clock.fixed(now, ZoneOffset.UTC), RateLimitSettings.defaults());
+        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC), RateLimitSettings.defaults());
 
         var snapshotYesterday = new RateLimitSnapshot(
                 Optional.of(new RateLimitWindow(100, 1000, 0, 0)),
@@ -73,16 +85,16 @@ class RateLimitServiceImplTest {
         );
         service.update(snapshotYesterday);
 
-        assertEquals(100, service.allowedNow());
+        assertEquals(0, service.allowedFor(Duration.ofSeconds(60)));
     }
 
     @Test
     void allowedNow_defaultsWhenSnapshotHasNoWindows() {
         Instant now = Instant.parse("2026-02-23T10:00:00Z");
-        var service = new RateLimitServiceImpl(Clock.fixed(now, ZoneOffset.UTC), RateLimitSettings.defaults());
+        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC), RateLimitSettings.defaults());
 
         service.update(new RateLimitSnapshot(Optional.empty(), Optional.empty(), now));
 
-        assertEquals(100, service.allowedNow());
+        assertEquals(0, service.allowedFor(Duration.ofSeconds(60)));
     }
 }

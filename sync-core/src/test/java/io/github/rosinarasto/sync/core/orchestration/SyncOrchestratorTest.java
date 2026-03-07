@@ -13,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,9 +47,9 @@ class SyncOrchestratorTest {
         when(syncScoringService.score(a2)).thenReturn(30);
         when(syncScoringService.score(w1)).thenReturn(20);
 
-        when(rateLimitService.allowedNow()).thenReturn(2);
+        when(rateLimitService.allowedFor(Duration.ofSeconds(60))).thenReturn(2);
 
-        List<SyncCandidate> candidates = orchestrator.computeCandidates();
+        List<SyncCandidate> candidates = orchestrator.computeCandidates(Duration.ofSeconds(60));
 
         assertEquals(
                 List.of(

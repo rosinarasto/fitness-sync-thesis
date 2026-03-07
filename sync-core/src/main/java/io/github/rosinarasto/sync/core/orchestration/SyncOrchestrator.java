@@ -4,6 +4,7 @@ import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.model.SyncCandidate;
 import io.github.rosinarasto.sync.core.service.SyncScoringService;
 import io.github.rosinarasto.sync.core.service.SyncTaskStatusService;
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 
@@ -26,13 +27,13 @@ public class SyncOrchestrator {
         this.rateLimitService = rateLimitService;
     }
 
-    public List<SyncCandidate> computeCandidates() {
+    public List<SyncCandidate> computeCandidates(Duration tickInterval) {
         var syncTaskStatuses = syncTaskStatusService.getAllNonBlockedTasks();
 
         syncTaskStatuses.sort(Comparator.comparingInt(syncScoringService::score).reversed());
 
         return syncTaskStatuses.stream()
-                .limit(rateLimitService.allowedNow())
+                .limit(rateLimitService.allowedFor(tickInterval))
                 .map(status -> new SyncCandidate(status.getId().getTaskType(), status.getId().getAthleteId()))
                 .toList();
     }
