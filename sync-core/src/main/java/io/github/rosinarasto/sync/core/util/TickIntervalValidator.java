@@ -11,7 +11,7 @@ public final class TickIntervalValidator {
     private TickIntervalValidator() {
     }
 
-    static void validate(Duration tickInterval) {
+    public static void validate(Duration tickInterval) {
         Objects.requireNonNull(tickInterval, "tickInterval must be provided");
         if (tickInterval.isZero() || tickInterval.isNegative()) {
             throw new IllegalArgumentException("tickInterval must be a positive duration");
