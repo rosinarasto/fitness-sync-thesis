@@ -7,7 +7,6 @@ import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
 import io.github.rosinarasto.sync.core.config.TimeConfiguration;
 import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
-import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.config.settings.SyncCoreSettingsConfiguration;
 import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
 import io.github.rosinarasto.sync.core.execution.SyncExecutor;
@@ -107,8 +106,8 @@ public class SyncCoreBeansConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(RateLimitService.class)
-    public RateLimitService rateLimitService(Clock clock, RateLimitSettings settings) {
-        return new RateLimitServiceImpl(clock, settings);
+    public RateLimitService rateLimitService(Clock clock) {
+        return new RateLimitServiceImpl(clock);
     }
 
     @Bean

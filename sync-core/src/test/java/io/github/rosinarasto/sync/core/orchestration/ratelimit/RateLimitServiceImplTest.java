@@ -1,6 +1,5 @@
 package io.github.rosinarasto.sync.core.orchestration.ratelimit;
 
-import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
 import io.github.rosinarasto.sync.core.model.RateLimitWindow;
 import org.junit.jupiter.api.Test;
@@ -19,13 +18,13 @@ class RateLimitServiceImplTest {
 
     @Test
     void allowedFor_defaultsWhenNoSnapshot() {
-        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC), RateLimitSettings.defaults());
+        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC));
         assertEquals(0, service.allowedFor(Duration.ofSeconds(60)));
     }
 
     @Test
     void allowedFor_accumulatesFractionalBudgetAcrossTicks() {
-        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC), RateLimitSettings.defaults());
+        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC));
 
         // Default read window: 100 / 15m, 1000 / day.
         // Daily dominates at 1000/day => ~0.69 requests/min, so after 2 minutes we should allow 1.
@@ -36,7 +35,7 @@ class RateLimitServiceImplTest {
     @Test
     void update_ignoresOlderSnapshot() {
         Instant now = Instant.parse("2026-02-23T10:00:00Z");
-        var service = new RateLimitServiceImpl(Clock.fixed(now, ZoneOffset.UTC), RateLimitSettings.defaults());
+        var service = new RateLimitServiceImpl(Clock.fixed(now, ZoneOffset.UTC));
 
         // newer snapshot: no remaining short-term quota => allowedNow should be 0
         var newer = new RateLimitSnapshot(
@@ -61,7 +60,7 @@ class RateLimitServiceImplTest {
     @Test
     void allowedNow_isNeverNegative_whenBelowSafetyBuffer() {
         Instant now = Instant.parse("2026-02-23T10:00:00Z");
-        var service = new RateLimitServiceImpl(Clock.fixed(now, ZoneOffset.UTC), RateLimitSettings.defaults());
+        var service = new RateLimitServiceImpl(Clock.fixed(now, ZoneOffset.UTC));
 
         var snapshot = new RateLimitSnapshot(
                 Optional.of(new RateLimitWindow(100, 1000, 0, 0)),
@@ -76,7 +75,7 @@ class RateLimitServiceImplTest {
     @Test
     void allowedNow_resetsToDefaultIfSnapshotIsFromDifferentUtcDay() {
         Instant now = Instant.parse("2026-02-23T10:00:00Z");
-        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC), RateLimitSettings.defaults());
+        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC));
 
         var snapshotYesterday = new RateLimitSnapshot(
                 Optional.of(new RateLimitWindow(100, 1000, 0, 0)),
@@ -91,7 +90,7 @@ class RateLimitServiceImplTest {
     @Test
     void allowedNow_defaultsWhenSnapshotHasNoWindows() {
         Instant now = Instant.parse("2026-02-23T10:00:00Z");
-        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC), RateLimitSettings.defaults());
+        var service = new RateLimitServiceImpl(Clock.fixed(MIDNIGHT, ZoneOffset.UTC));
 
         service.update(new RateLimitSnapshot(Optional.empty(), Optional.empty(), now));
 

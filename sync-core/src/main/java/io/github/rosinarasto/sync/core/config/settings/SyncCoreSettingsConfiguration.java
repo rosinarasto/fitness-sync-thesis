@@ -21,12 +21,6 @@ public class SyncCoreSettingsConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public RateLimitSettings rateLimitSettings() {
-        return RateLimitSettings.defaults();
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
     public SyncScoringSettings syncScoringSettings() {
         return SyncScoringSettings.defaults();
     }

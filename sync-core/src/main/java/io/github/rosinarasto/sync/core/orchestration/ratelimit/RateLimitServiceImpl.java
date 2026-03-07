@@ -1,7 +1,6 @@
 package io.github.rosinarasto.sync.core.orchestration.ratelimit;
 
 import io.github.rosinarasto.sync.core.api.RateLimitService;
-import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
 import io.github.rosinarasto.sync.core.model.RateLimitWindow;
 import java.time.*;
@@ -27,11 +26,8 @@ public class RateLimitServiceImpl implements RateLimitService {
 
     private final Clock clock;
 
-    private final RateLimitSettings settings;
-
-    public RateLimitServiceImpl(Clock clock, RateLimitSettings settings) {
+    public RateLimitServiceImpl(Clock clock) {
         this.clock = clock;
-        this.settings = settings;
     }
 
     public void update(RateLimitSnapshot rateLimitSnapshot) {
@@ -56,8 +52,8 @@ public class RateLimitServiceImpl implements RateLimitService {
 
         long horizonSeconds = Math.max(0, horizon.getSeconds());
 
-        int shortRemaining = Math.max(0, window.shortLimit() - window.shortUsage() - settings.safetyBuffer());
-        int dailyRemaining = Math.max(0, window.longLimit() - window.longUsage() - settings.dailyReserve());
+        int shortRemaining = Math.max(0, window.shortLimit() - window.shortUsage());
+        int dailyRemaining = Math.max(0, window.longLimit() - window.longUsage());
 
         if (horizonSeconds <= 0) {
             return Math.max(0, Math.min(shortRemaining, dailyRemaining));
@@ -94,10 +90,6 @@ public class RateLimitServiceImpl implements RateLimitService {
         LocalDate snapshotDayUtc = snapshot.receivedAt().atZone(ZoneOffset.UTC).toLocalDate();
         LocalDate todayUtc = clock.instant().atZone(ZoneOffset.UTC).toLocalDate();
         return snapshotDayUtc.equals(todayUtc);
-    }
-
-    private int defaultQuota() {
-        return Math.max(0, settings.defaultInitialQuota());
     }
 
     private Duration computeUntilEndOfUtcDay() {
