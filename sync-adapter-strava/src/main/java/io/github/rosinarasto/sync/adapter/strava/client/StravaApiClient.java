@@ -9,6 +9,8 @@ import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
+import io.github.rosinarasto.sync.adapter.strava.util.RateLimitParser;
+import io.github.rosinarasto.sync.core.api.RateLimitService;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -29,29 +31,35 @@ public class StravaApiClient {
 
     private final JsonMapper jsonMapper;
 
-    private final StravaRequestFactory requestFactory;
-
     private final Clock clock;
+
+    private final RateLimitParser rateLimitParser;
+    private final RateLimitService rateLimitService;
 
     private final StravaPagingProperties pagingProperties;
     private final StravaTokenValidator stravaTokenValidator;
+    private final StravaRequestFactory requestFactory;
     private final StravaRequestValidator stravaRequestValidator;
 
     public StravaApiClient(
             HttpService httpService,
             JsonMapper jsonMapper,
-            StravaRequestFactory requestFactory,
             Clock clock,
+            RateLimitParser rateLimitParser,
+            RateLimitService rateLimitService,
             StravaPagingProperties pagingProperties,
+            StravaRequestFactory requestFactory,
             StravaTokenValidator stravaTokenValidator,
             StravaRequestValidator stravaRequestValidator
     ) {
         this.httpService = httpService;
         this.jsonMapper = jsonMapper;
-        this.requestFactory = requestFactory;
         this.clock = clock;
+        this.rateLimitParser = rateLimitParser;
+        this.rateLimitService = rateLimitService;
         this.pagingProperties = pagingProperties;
         this.stravaTokenValidator = stravaTokenValidator;
+        this.requestFactory = requestFactory;
         this.stravaRequestValidator = stravaRequestValidator;
     }
 
@@ -80,8 +88,12 @@ public class StravaApiClient {
                 getStravaActivityRequestUri(pageNumber, days, fetchedUntil, isUpdate)
         );
 
+        var response = httpService.sendRequestAndReturnRawResponse(activitiesRequest);
+        rateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
+        httpService.resolveStatus(response);
+
         return jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(activitiesRequest),
+                response.body(),
                 StravaActivitiesResponse[].class
         );
     }
@@ -96,10 +108,14 @@ public class StravaApiClient {
     public StravaActivityResponse fetchActivity(String accessToken, Long id) {
         stravaTokenValidator.validateAccessToken(accessToken);
         stravaRequestValidator.validateActivityId(id);
-        HttpRequest activitiesRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ACTIVITIES_URL + "/" + id));
+        HttpRequest activityRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ACTIVITIES_URL + "/" + id));
+
+        var response = httpService.sendRequestAndReturnRawResponse(activityRequest);
+        rateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
+        httpService.resolveStatus(response);
 
         return jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(activitiesRequest),
+                response.body(),
                 StravaActivityResponse.class
         );
     }
@@ -112,10 +128,14 @@ public class StravaApiClient {
      */
     public StravaAthleteWeightResponse fetchAthleteWeight(String accessToken) {
         stravaTokenValidator.validateAccessToken(accessToken);
-        HttpRequest athleteRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ATHLETE_URL));
+        HttpRequest athleteWeightRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ATHLETE_URL));
+
+        var response = httpService.sendRequestAndReturnRawResponse(athleteWeightRequest);
+        rateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
+        httpService.resolveStatus(response);
 
         return jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(athleteRequest),
+                response.body(),
                 StravaAthleteWeightResponse.class
         );
 

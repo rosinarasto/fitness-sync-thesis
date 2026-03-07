@@ -26,18 +26,10 @@ public class HttpService {
 
     private final HttpClient client;
 
-    private final RateLimitService rateLimitService;
-
-    private final RateLimitParser rateLimitParser;
-
     public HttpService(
-            HttpClient httpClient,
-            RateLimitService rateLimitService,
-            RateLimitParser rateLimitParser
+            HttpClient httpClient
     ) {
         this.client = httpClient;
-        this.rateLimitService = rateLimitService;
-        this.rateLimitParser = rateLimitParser;
     }
 
     /**
@@ -52,26 +44,19 @@ public class HttpService {
      * @param request HTTP request to send
      * @return raw response body
      */
-    public String sendRequestAndParseRawResponse(HttpRequest request) {
+    public HttpResponse<String> sendRequestAndReturnRawResponse(HttpRequest request) {
         try {
-            HttpResponse<String> response = client.send(
+            return client.send(
                     request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );
-
-            // Always attempt to capture rate-limit info, even for non-2xx responses (e.g. 429).
-            rateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
-
-            resolveStatus(response);
-
-            return response.body();
         } catch (InterruptedException | IOException ex) {
             log.error("Exception during call: {}", ex.getMessage(), ex);
             throw new TransientApiException("Communication error with Strava", ex);
         }
     }
 
-    private void resolveStatus(HttpResponse<String> response) {
+    public void resolveStatus(HttpResponse<String> response) {
         HttpStatus status = HttpStatus.resolve(response.statusCode());
 
         if (status == null) {

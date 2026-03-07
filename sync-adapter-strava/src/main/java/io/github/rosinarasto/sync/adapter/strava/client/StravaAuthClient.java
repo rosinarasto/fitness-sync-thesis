@@ -55,9 +55,11 @@ public class StravaAuthClient {
         stravaTokenValidator.validateAuthorizationCode(code);
 
         HttpRequest request = buildTokenRequest(code);
+        var response = httpService.sendRequestAndReturnRawResponse(request);
+        httpService.resolveStatus(response);
 
         return jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(request),
+                response.body(),
                 StravaAuthTokenResponse.class
         );
     }
@@ -72,9 +74,11 @@ public class StravaAuthClient {
         stravaTokenValidator.validateRefreshToken(refreshToken);
 
         HttpRequest request = buildRefreshTokenRequest(refreshToken);
+        var response = httpService.sendRequestAndReturnRawResponse(request);
+        httpService.resolveStatus(response);
 
         return jsonMapper.mapJsonToObject(
-                httpService.sendRequestAndParseRawResponse(request),
+                response.body(),
                 StravaRefreshTokenResponse.class
         );
     }

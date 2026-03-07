@@ -7,6 +7,9 @@ import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
+import io.github.rosinarasto.sync.adapter.strava.util.RateLimitParser;
+import io.github.rosinarasto.sync.core.api.RateLimitService;
+import io.github.rosinarasto.sync.core.orchestration.ratelimit.RateLimitServiceImpl;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
@@ -32,18 +35,22 @@ class StravaApiClientActivityUriTest {
         var requestFactory = new StravaRequestFactory();
         var clock = Clock.fixed(Instant.parse("2024-01-10T10:00:00Z"), ZoneOffset.UTC);
         var paging = new StravaPagingProperties(10, 200);
+        var parser = new RateLimitParser(clock);
+        var service = new RateLimitServiceImpl(clock);
 
         var client = new StravaApiClient(
                 httpService,
                 jsonMapper,
-                requestFactory,
                 clock,
+                parser,
+                service,
                 paging,
+                requestFactory,
                 new StravaTokenValidator(),
                 new StravaRequestValidator()
         );
 
-        when(httpService.sendRequestAndParseRawResponse(any(HttpRequest.class))).thenReturn("[]");
+        when(httpService.sendRequestAndReturnRawResponse(any(HttpRequest.class))).thenReturn("[]");
         when(jsonMapper.mapJsonToObject(eq("[]"), eq(StravaActivitiesResponse[].class))).thenReturn(new StravaActivitiesResponse[0]);
 
         var fetchedUntil = Instant.parse("2024-01-10T09:00:00Z");
@@ -51,7 +58,7 @@ class StravaApiClientActivityUriTest {
         client.getActivitiesForAthlete("access", 1, 2, fetchedUntil, false);
 
         var requestCaptor = org.mockito.ArgumentCaptor.forClass(HttpRequest.class);
-        verify(httpService).sendRequestAndParseRawResponse(requestCaptor.capture());
+        verify(httpService).sendRequestAndReturnRawResponse(requestCaptor.capture());
 
         URI uri = requestCaptor.getValue().uri();
         assertEquals(
@@ -68,24 +75,28 @@ class StravaApiClientActivityUriTest {
         var requestFactory = new StravaRequestFactory();
         var clock = Clock.fixed(Instant.parse("2024-01-10T10:00:00Z"), ZoneOffset.UTC);
         var paging = new StravaPagingProperties(10, 200);
+        var parser = new RateLimitParser(clock);
+        var service = new RateLimitServiceImpl(clock);
 
         var client = new StravaApiClient(
                 httpService,
                 jsonMapper,
-                requestFactory,
                 clock,
+                parser,
+                service,
                 paging,
+                requestFactory,
                 new StravaTokenValidator(),
                 new StravaRequestValidator()
         );
 
-        when(httpService.sendRequestAndParseRawResponse(any(HttpRequest.class))).thenReturn("[]");
+        when(httpService.sendRequestAndReturnRawResponse(any(HttpRequest.class))).thenReturn("[]");
         when(jsonMapper.mapJsonToObject(eq("[]"), eq(StravaActivitiesResponse[].class))).thenReturn(new StravaActivitiesResponse[0]);
 
         client.getActivitiesForAthlete("access", 2, 2, Instant.EPOCH, true);
 
         var requestCaptor = org.mockito.ArgumentCaptor.forClass(HttpRequest.class);
-        verify(httpService).sendRequestAndParseRawResponse(requestCaptor.capture());
+        verify(httpService).sendRequestAndReturnRawResponse(requestCaptor.capture());
 
         URI uri = requestCaptor.getValue().uri();
         assertEquals(

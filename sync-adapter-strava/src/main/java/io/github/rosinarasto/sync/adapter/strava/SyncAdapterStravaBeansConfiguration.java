@@ -5,12 +5,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.github.rosinarasto.sync.adapter.strava.api.ActivitiesSyncRequestService;
+import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
 import io.github.rosinarasto.sync.adapter.strava.api.StravaOAuthService;
 import io.github.rosinarasto.sync.adapter.strava.api.WeightSyncRequestService;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaAuthClient;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
 import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
+import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesService;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaAthleteService;
@@ -33,8 +35,11 @@ import io.github.rosinarasto.sync.adapter.strava.synctask.WeightSyncTask;
 import io.github.rosinarasto.sync.adapter.strava.util.RateLimitParser;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaActivitiesCursorRepository;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
+import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
+import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
+import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -145,11 +150,9 @@ public class SyncAdapterStravaBeansConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public HttpService httpService(
-            @Qualifier("stravaHttpClient") HttpClient httpClient,
-            io.github.rosinarasto.sync.core.api.RateLimitService rateLimitService,
-            RateLimitParser rateLimitParser
+            @Qualifier("stravaHttpClient") HttpClient httpClient
     ) {
-        return new HttpService(httpClient, rateLimitService, rateLimitParser);
+        return new HttpService(httpClient);
     }
 
     @Bean
@@ -179,18 +182,22 @@ public class SyncAdapterStravaBeansConfiguration {
     public StravaApiClient stravaApiClient(
             HttpService httpService,
             JsonMapper jsonMapper,
-            StravaRequestFactory requestFactory,
             Clock clock,
+            RateLimitParser rateLimitParser,
+            RateLimitService rateLimitService,
             StravaPagingProperties pagingProperties,
             StravaTokenValidator stravaTokenValidator,
+            StravaRequestFactory requestFactory,
             StravaRequestValidator stravaRequestValidator
     ) {
         return new StravaApiClient(
                 httpService,
                 jsonMapper,
-                requestFactory,
                 clock,
+                rateLimitParser,
+                rateLimitService,
                 pagingProperties,
+                requestFactory,
                 stravaTokenValidator,
                 stravaRequestValidator
         );
@@ -208,7 +215,7 @@ public class SyncAdapterStravaBeansConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public TokenManagementService tokenManagementService(
-            io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository tokenRepository,
+            StravaTokenRepository tokenRepository,
             StravaTokenRefreshService refreshService,
             Clock clock
     ) {
@@ -240,7 +247,7 @@ public class SyncAdapterStravaBeansConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public StravaTokenLookupService stravaTokenLookupService(
-            io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository tokenRepository,
+            StravaTokenRepository tokenRepository,
             StravaTokenValidator tokenValidator
     ) {
         return new StravaTokenLookupService(tokenRepository, tokenValidator);
@@ -261,7 +268,7 @@ public class SyncAdapterStravaBeansConfiguration {
     public StravaOAuthService stravaOAuthService(
             StravaAuthClient authClient,
             StravaAthleteMapper athleteMapper,
-            io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository tokenRepository,
+            StravaTokenRepository tokenRepository,
             StravaTokenValidator tokenValidator
     ) {
         return new StravaOAuthServiceImpl(authClient, athleteMapper, tokenRepository, tokenValidator);
@@ -296,10 +303,10 @@ public class SyncAdapterStravaBeansConfiguration {
     public ActivitiesSyncTask activitiesSyncTask(
             TokenManagementService tokenManagementService,
             StravaActivitiesService activitiesService,
-            io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink dataSink,
-            io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings settings,
-            io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler statusHandler,
-            io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository tokenRepository,
+            StravaDataSink dataSink,
+            ActivitiesSyncSettings settings,
+            ActivitiesSyncTaskStatusHandler statusHandler,
+            StravaTokenRepository tokenRepository,
             StravaActivitiesCursorService cursorService
     ) {
         return new ActivitiesSyncTask(
@@ -318,8 +325,8 @@ public class SyncAdapterStravaBeansConfiguration {
     public WeightSyncTask weightSyncTask(
             TokenManagementService tokenManagementService,
             StravaAthleteService athleteService,
-            io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink dataSink,
-            io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository tokenRepository
+            StravaDataSink dataSink,
+            StravaTokenRepository tokenRepository
     ) {
         return new WeightSyncTask(tokenManagementService, athleteService, dataSink, tokenRepository);
     }
