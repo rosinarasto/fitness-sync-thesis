@@ -1,7 +1,5 @@
 package io.github.rosinarasto.sync.core.util;
 
-import java.util.Objects;
-
 public final class Validation {
 
     private Validation() {
@@ -13,7 +11,9 @@ public final class Validation {
         }
     }
 
-    public static <T> T requireNonNull(T value, String message) {
-        return Objects.requireNonNull(value, message);
+    public static <T> void requireNonNull(T value, String message) {
+        if (value == null) {
+            throw new IllegalArgumentException(message);
+        }
     }
 }
