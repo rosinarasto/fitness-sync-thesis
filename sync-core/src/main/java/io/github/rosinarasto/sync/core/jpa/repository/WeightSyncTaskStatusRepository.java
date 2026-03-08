@@ -26,12 +26,27 @@ public interface WeightSyncTaskStatusRepository extends JpaRepository<WeightSync
     @Query("""
                 select wsts
                 from WeightSyncTaskStatusEntity wsts
-                where wsts.taskState = "ACTIVE"
+                where wsts.taskState = io.github.rosinarasto.sync.core.model.TaskState.ACTIVE
                     and wsts.manualBoost > 0
                     and (wsts.blockedUntil is null
                         or wsts.blockedUntil < CURRENT_TIMESTAMP)
             """)
     List<WeightSyncTaskStatusEntity> findAllNonBlocked();
+
+    /**
+     * Finds all weight sync task statuses that are not blocked at the current time and have manual boost enabled.
+     * <p>
+     * NOTE: This method exists because weight sync is currently scheduled only when manually boosted.
+     */
+    @Query("""
+                select wsts
+                from WeightSyncTaskStatusEntity wsts
+                where wsts.taskState = io.github.rosinarasto.sync.core.model.TaskState.ACTIVE
+                    and wsts.manualBoost > 0
+                    and (wsts.blockedUntil is null
+                        or wsts.blockedUntil < CURRENT_TIMESTAMP)
+            """)
+    List<WeightSyncTaskStatusEntity> findAllNonBlockedBoosted();
 
     /**
      * Finds weight sync task status for a specific athlete.
@@ -42,7 +57,7 @@ public interface WeightSyncTaskStatusRepository extends JpaRepository<WeightSync
     @Query("""
                 select wsts
                 from WeightSyncTaskStatusEntity wsts
-                where wsts.taskState = "ACTIVE"
+                where wsts.taskState = io.github.rosinarasto.sync.core.model.TaskState.ACTIVE
                     and wsts.athleteId = :athleteId
                     and (wsts.blockedUntil is null
                         or wsts.blockedUntil < CURRENT_TIMESTAMP)

@@ -29,7 +29,7 @@ public class SyncTaskStatusService {
     public List<SyncTaskStatusBaseEntity> getAllNonBlockedTasks() {
         var all = new ArrayList<SyncTaskStatusBaseEntity>();
         var activities = activitiesSyncTaskStatusRepository.findAllNonBlocked();
-        var weights = weightSyncTaskStatusRepository.findAllNonBlocked();
+        var weights = weightSyncTaskStatusRepository.findAllNonBlockedBoosted();
 
         all.addAll(activities);
         all.addAll(weights);
