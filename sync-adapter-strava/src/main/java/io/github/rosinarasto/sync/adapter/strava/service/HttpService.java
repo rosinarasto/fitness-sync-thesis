@@ -8,7 +8,6 @@ import io.github.rosinarasto.sync.core.exception.TransientApiException;
 import io.github.rosinarasto.sync.core.exception.UnauthorizedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
@@ -49,29 +48,34 @@ public class HttpService {
                     request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );
-        } catch (InterruptedException | IOException ex) {
-            log.error("Exception during call: {}", ex.getMessage(), ex);
+        } catch (InterruptedException ex) {
+            // Preserve interrupt status so the caller (executor/thread pool) can handle shutdown/cancellation properly.
+            Thread.currentThread().interrupt();
+            log.warn("HTTP call interrupted: {}", ex.getMessage(), ex);
+            throw new TransientApiException("Communication error with Strava (interrupted)", ex);
+        } catch (IOException ex) {
+            log.error("I/O exception during call: {}", ex.getMessage(), ex);
             throw new TransientApiException("Communication error with Strava", ex);
         }
     }
 
     public void resolveStatus(HttpResponse<String> response) {
-        HttpStatus status = HttpStatus.resolve(response.statusCode());
+        int statusCode = response.statusCode();
 
-        if (status == null) {
+        if (!HttpStatusCode.isValidHttpStatusCode(statusCode)) {
             log.error(
                     "Request failed with unknown HTTP status: {} {} -> status={} body={}",
                     response.request().method(),
                     response.request().uri(),
-                    response.statusCode(),
+                    statusCode,
                     BodyTruncator.truncate(response.body())
             );
             throw new TransientApiException(
-                    "Unknown HTTP status from Strava: " + response.statusCode() + ", body: " + BodyTruncator.truncate(response.body())
+                    "Unknown HTTP status from Strava: " + statusCode + ", body: " + BodyTruncator.truncate(response.body())
             );
         }
 
-        if (status.is2xxSuccessful()) {
+        if (HttpStatusCode.is2xxSuccessful(statusCode)) {
             return;
         }
 
@@ -79,31 +83,31 @@ public class HttpService {
                 "Request failed: {} {} -> status={} body={}",
                 response.request().method(),
                 response.request().uri(),
-                response.statusCode(),
+                statusCode,
                 BodyTruncator.truncate(response.body())
         );
 
-        if (status == HttpStatus.TOO_MANY_REQUESTS) {
+        if (statusCode == HttpStatusCode.TOO_MANY_REQUESTS.code()) {
             throw new RateLimitExceededException(
-                    "Rate limit exceeded from Strava: " + BodyTruncator.truncate(response.body()) + ", status code: " + response.statusCode()
+                    "Rate limit exceeded from Strava: " + BodyTruncator.truncate(response.body()) + ", status code: " + statusCode
             );
         }
 
-        if (status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN) {
+        if (statusCode == HttpStatusCode.UNAUTHORIZED.code() || statusCode == HttpStatusCode.FORBIDDEN.code()) {
             throw new UnauthorizedException(
-                    "Unauthorized response from Strava: " + BodyTruncator.truncate(response.body()) + ", status code: " + response.statusCode()
+                    "Unauthorized response from Strava: " + BodyTruncator.truncate(response.body()) + ", status code: " + statusCode
             );
         }
 
-        if (status.is5xxServerError()) {
+        if (HttpStatusCode.is5xxServerError(statusCode)) {
             throw new TransientApiException(
-                    "Transient server error from Strava: " + BodyTruncator.truncate(response.body()) + ", status code: " + response.statusCode()
+                    "Transient server error from Strava: " + BodyTruncator.truncate(response.body()) + ", status code: " + statusCode
             );
         }
 
         // Non-2xx (e.g. 400/404/422) -> treat as non-retryable by default.
         throw new PermanentApiException(
-                "Permanent error from Strava: " + BodyTruncator.truncate(response.body()) + ", status code: " + response.statusCode()
+                "Permanent error from Strava: " + BodyTruncator.truncate(response.body()) + ", status code: " + statusCode
         );
     }
 }
