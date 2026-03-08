@@ -19,7 +19,7 @@ class SyncScoringServiceTest {
     private static final Instant NOW = Instant.parse("2026-02-23T10:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
-    SyncScoringService syncScoringService;
+    private SyncScoringService syncScoringService;
 
     @BeforeEach
     void setUp() {

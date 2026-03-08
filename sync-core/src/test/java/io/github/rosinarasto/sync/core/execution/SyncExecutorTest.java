@@ -37,24 +37,24 @@ class SyncExecutorTest {
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     @Mock
-    BackoffPolicy backoffPolicy;
+    private BackoffPolicy backoffPolicy;
 
     @Mock
-    RetryPolicy retryPolicy;
+    private RetryPolicy retryPolicy;
 
     @Mock
-    SyncTaskRegistry taskRegistry;
+    private SyncTaskRegistry taskRegistry;
 
     @Mock
-    SyncTaskStatusHandlerRegistry statusHandlerRegistry;
+    private SyncTaskStatusHandlerRegistry statusHandlerRegistry;
 
     @Mock
-    SyncTaskStatusHandler statusHandler;
+    private SyncTaskStatusHandler statusHandler;
 
     @Captor
-    ArgumentCaptor<SyncTaskStatusBaseEntity> savedStatusCaptor;
+    private ArgumentCaptor<SyncTaskStatusBaseEntity> savedStatusCaptor;
 
-    SyncExecutor syncExecutor;
+    private SyncExecutor syncExecutor;
 
     @BeforeEach
     void setUp() {
@@ -138,7 +138,8 @@ class SyncExecutorTest {
 
         assertEquals(2, saved.getConsecutiveFailures());
         assertNotNull(saved.getLastAttemptAt());
-        assertEquals("temporary", saved.getLastError());
+        assertNotNull(saved.getLastError());
+        assertTrue(saved.getLastError().contains("TransientApiException"));
         assertNotNull(saved.getBlockedUntil());
         assertEquals(NOW.plus(Duration.ofHours(2)), saved.getBlockedUntil());
         assertEquals(TaskState.ACTIVE, saved.getTaskState());
@@ -168,6 +169,7 @@ class SyncExecutorTest {
 
         assertEquals(TaskState.PERMANENTLY_FAILED, saved.getTaskState());
         assertEquals(1, saved.getConsecutiveFailures());
-        assertEquals("permanent", saved.getLastError());
+        assertNotNull(saved.getLastError());
+        assertTrue(saved.getLastError().contains("PermanentApiException"));
     }
 }

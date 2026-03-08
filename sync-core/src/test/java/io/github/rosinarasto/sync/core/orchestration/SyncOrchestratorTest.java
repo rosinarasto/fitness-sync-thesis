@@ -24,16 +24,16 @@ import static org.mockito.Mockito.when;
 class SyncOrchestratorTest {
 
     @Mock
-    SyncScoringService syncScoringService;
+    private SyncScoringService syncScoringService;
 
     @Mock
-    SyncTaskStatusService syncTaskStatusService;
+    private SyncTaskStatusService syncTaskStatusService;
 
     @Mock
-    RateLimitService rateLimitService;
+    private RateLimitService rateLimitService;
 
     @InjectMocks
-    SyncOrchestrator orchestrator;
+    private SyncOrchestrator orchestrator;
 
     @Test
     void computeCandidates_sortsByHighestScoreAndAppliesRateLimit() {
