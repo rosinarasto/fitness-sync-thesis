@@ -2,8 +2,8 @@ package io.github.rosinarasto.sync.adapter.strava.service.mapper;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.github.rosinarasto.sync.adapter.strava.util.BodyTruncator;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
+import io.github.rosinarasto.sync.core.util.BodyTruncator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

@@ -1,7 +1,7 @@
-package io.github.rosinarasto.sync.adapter.strava.util;
+package io.github.rosinarasto.sync.core.util;
 
 /**
- * Utility for truncating response bodies before logging.
+ * Utility for truncating large strings (HTTP bodies, stacktraces, etc.) before logging or persisting.
  */
 public final class BodyTruncator {
 

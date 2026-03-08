@@ -13,8 +13,12 @@ import io.github.rosinarasto.sync.core.model.SyncCandidate;
 import io.github.rosinarasto.sync.core.model.TaskState;
 import io.github.rosinarasto.sync.core.policy.BackoffPolicy;
 import io.github.rosinarasto.sync.core.policy.RetryPolicy;
+import io.github.rosinarasto.sync.core.util.BodyTruncator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -84,7 +88,7 @@ public class SyncExecutor {
     private void updateStatusFailure(SyncCandidate syncCandidate, SyncTaskStatusBaseEntity syncTaskStatus, Exception e, Instant now) {
         int consecutiveFailures = syncTaskStatus.getConsecutiveFailures() + 1;
         syncTaskStatus.setConsecutiveFailures(consecutiveFailures);
-        syncTaskStatus.setLastError(e.getMessage());
+        syncTaskStatus.setLastError(toPersistableError(e));
 
         if (retryPolicy.shouldRetry(e)) {
             Duration delay = backoffPolicy.nextDelay(consecutiveFailures);
@@ -112,5 +116,12 @@ public class SyncExecutor {
                     e
             );
         }
+    }
+
+    private static String toPersistableError(Throwable t) {
+        StringWriter sw = new StringWriter();
+        t.printStackTrace(new PrintWriter(sw));
+
+        return BodyTruncator.truncate(sw.toString(), 2000);
     }
 }

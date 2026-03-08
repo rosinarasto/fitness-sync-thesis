@@ -1,11 +1,11 @@
 package io.github.rosinarasto.sync.adapter.strava.service;
 
-import io.github.rosinarasto.sync.adapter.strava.util.BodyTruncator;
 import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import io.github.rosinarasto.sync.core.exception.RateLimitExceededException;
 import io.github.rosinarasto.sync.core.exception.TransientApiException;
 import io.github.rosinarasto.sync.core.exception.UnauthorizedException;
+import io.github.rosinarasto.sync.core.util.BodyTruncator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

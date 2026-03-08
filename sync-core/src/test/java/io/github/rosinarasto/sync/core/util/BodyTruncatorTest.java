@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.util;
+package io.github.rosinarasto.sync.core.util;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
