@@ -8,4 +8,6 @@
 /build/
 /sync-core/build/
 /sync-adapter-strava/build/
-/gradle/wrapper/gradle-wrapper.jar
+
+# Keep Gradle Wrapper jar committed for reproducible builds.
+# (Do not ignore gradle/wrapper/gradle-wrapper.jar)
