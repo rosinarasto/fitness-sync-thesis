@@ -14,6 +14,7 @@ import io.github.rosinarasto.sync.core.api.RateLimitService;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -88,14 +89,7 @@ public class StravaApiClient {
                 getStravaActivityRequestUri(pageNumber, days, fetchedUntil, isUpdate)
         );
 
-        var response = httpService.sendRequestAndReturnRawResponse(activitiesRequest);
-        rateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
-        httpService.resolveStatus(response);
-
-        return jsonMapper.mapJsonToObject(
-                response.body(),
-                StravaActivitiesResponse[].class
-        );
+        return sendAndParseJson(activitiesRequest, StravaActivitiesResponse[].class);
     }
 
     /**
@@ -110,14 +104,7 @@ public class StravaApiClient {
         stravaRequestValidator.validateActivityId(id);
         HttpRequest activityRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ACTIVITIES_URL + "/" + id));
 
-        var response = httpService.sendRequestAndReturnRawResponse(activityRequest);
-        rateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
-        httpService.resolveStatus(response);
-
-        return jsonMapper.mapJsonToObject(
-                response.body(),
-                StravaActivityResponse.class
-        );
+        return sendAndParseJson(activityRequest, StravaActivityResponse.class);
     }
 
     /**
@@ -130,15 +117,15 @@ public class StravaApiClient {
         stravaTokenValidator.validateAccessToken(accessToken);
         HttpRequest athleteWeightRequest = requestFactory.authorizedGet(accessToken, URI.create(STRAVA_ATHLETE_URL));
 
-        var response = httpService.sendRequestAndReturnRawResponse(athleteWeightRequest);
+        return sendAndParseJson(athleteWeightRequest, StravaAthleteWeightResponse.class);
+
+    }
+
+    private <T> T sendAndParseJson(HttpRequest request, Class<T> clazz) {
+        HttpResponse<String> response = httpService.sendRequestAndReturnRawResponse(request);
         rateLimitParser.parse(response.headers()).ifPresent(rateLimitService::update);
         httpService.resolveStatus(response);
-
-        return jsonMapper.mapJsonToObject(
-                response.body(),
-                StravaAthleteWeightResponse.class
-        );
-
+        return jsonMapper.mapJsonToObject(response.body(), clazz);
     }
 
     private URI getStravaActivityRequestUri(int pageNumber, int days, Instant fetchedUntil, boolean isUpdate) {
