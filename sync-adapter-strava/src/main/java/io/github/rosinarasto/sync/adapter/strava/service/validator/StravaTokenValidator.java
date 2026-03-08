@@ -1,6 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.service.validator;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
+import io.github.rosinarasto.sync.core.util.Validation;
 import org.springframework.util.StringUtils;
 
 public class StravaTokenValidator {
@@ -9,8 +10,8 @@ public class StravaTokenValidator {
     }
 
     public void validateAthleteId(Long athleteId) {
-        validateRequired(athleteId, "Athlete ID must be provided.");
-        validatePositive(athleteId, "Athlete ID must be a positive number.");
+        Validation.requireNonNull(athleteId, "Athlete ID must be provided.");
+        Validation.requirePositive(athleteId, "Athlete ID must be a positive number.");
     }
 
     public void validateAccessToken(String accessToken) {
@@ -26,20 +27,8 @@ public class StravaTokenValidator {
     }
 
     public void validateTokenEntity(StravaTokenEntity stravaToken) {
-        validateRequired(stravaToken, "Strava token must be provided.");
+        Validation.requireNonNull(stravaToken, "Strava token must be provided.");
         validateAccessToken(stravaToken.getAccessToken());
-    }
-
-    private void validateRequired(Object value, String message) {
-        if (value == null) {
-            throw new IllegalArgumentException(message);
-        }
-    }
-
-    private void validatePositive(long value, String message) {
-        if (value <= 0) {
-            throw new IllegalArgumentException(message);
-        }
     }
 
     private void validateHasText(String value, String message) {

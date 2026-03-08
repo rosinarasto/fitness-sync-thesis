@@ -52,7 +52,8 @@ public class WeightSyncTask implements SyncTask {
      */
     @Override
     public void execute(Long athleteId) {
-        var token = stravaTokenRepository.findById(athleteId).orElseThrow();
+        var token = stravaTokenRepository.findById(athleteId)
+                .orElseThrow(() -> new IllegalStateException("No Strava token found for athleteId=" + athleteId));
         tokenManagementService.ensureValidToken(token);
 
         var athleteWeight = stravaAthleteService.fetchAthleteWeight(token);

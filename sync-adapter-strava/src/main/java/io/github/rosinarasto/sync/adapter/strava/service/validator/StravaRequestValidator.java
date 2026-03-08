@@ -1,29 +1,19 @@
 package io.github.rosinarasto.sync.adapter.strava.service.validator;
 
+import io.github.rosinarasto.sync.core.util.Validation;
+
 public class StravaRequestValidator {
 
     public void validateDays(int days) {
-        validatePositive(days, "Days must be a positive number.");
+        Validation.requirePositive(days, "Days must be a positive number.");
     }
 
     public void validatePageNumber(int pageNumber) {
-        validatePositive(pageNumber, "Page number must be a positive number.");
+        Validation.requirePositive(pageNumber, "Page number must be a positive number.");
     }
 
     public void validateActivityId(Long activityId) {
-        validateRequired(activityId, "Activity ID must be provided.");
-        validatePositive(activityId, "Activity ID must be a positive number.");
-    }
-
-    private void validateRequired(Object value, String message) {
-        if (value == null) {
-            throw new IllegalArgumentException(message);
-        }
-    }
-
-    private void validatePositive(long value, String message) {
-        if (value <= 0) {
-            throw new IllegalArgumentException(message);
-        }
+        Validation.requireNonNull(activityId, "Activity ID must be provided.");
+        Validation.requirePositive(activityId, "Activity ID must be a positive number.");
     }
 }

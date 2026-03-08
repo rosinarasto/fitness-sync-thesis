@@ -3,8 +3,8 @@ package io.github.rosinarasto.sync.core.service.impl;
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
 import io.github.rosinarasto.sync.core.jpa.entity.WeightSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
+import io.github.rosinarasto.sync.core.util.Validation;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Default {@link WeightSyncTaskService} implementation.
@@ -38,16 +38,15 @@ public class WeightSyncTaskServiceImpl implements WeightSyncTaskService {
     @Override
     public void setManualBoostForAthlete(Long athleteId) {
         validateAthleteId(athleteId);
-        var task = weightSyncTaskStatusRepository.findByAthleteId(athleteId).orElseThrow();
+        var task = weightSyncTaskStatusRepository.findByAthleteId(athleteId)
+                .orElseThrow(() -> new IllegalArgumentException("Weight sync task does not exist for athleteId=" + athleteId));
         task.setManualBoost(task.getManualBoost() + 1);
 
         weightSyncTaskStatusRepository.save(task);
     }
 
     private void validateAthleteId(Long athleteId) {
-        Objects.requireNonNull(athleteId, "Athlete ID must be provided.");
-        if (athleteId <= 0) {
-            throw new IllegalArgumentException("Athlete ID must be a positive number.");
-        }
+        Validation.requireNonNull(athleteId, "Athlete ID must be provided.");
+        Validation.requirePositive(athleteId, "Athlete ID must be a positive number.");
     }
 }

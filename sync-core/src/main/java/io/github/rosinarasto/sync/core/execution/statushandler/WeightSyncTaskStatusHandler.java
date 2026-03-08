@@ -24,7 +24,8 @@ public class WeightSyncTaskStatusHandler implements SyncTaskStatusHandler {
 
     @Override
     public WeightSyncTaskStatusEntity getByAthleteIdOrThrow(Long athleteId) {
-        return repository.findByAthleteId(athleteId).orElseThrow();
+        return repository.findByAthleteId(athleteId)
+                .orElseThrow(() -> new IllegalStateException("Weight sync status does not exist for athleteId=" + athleteId));
     }
 
     @Override
