@@ -4,6 +4,10 @@ import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.execution.registry.SyncTaskRegistry;
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.registry.SyncTaskStatusHandlerRegistry;
+import io.github.rosinarasto.sync.core.exception.PermanentApiException;
+import io.github.rosinarasto.sync.core.exception.RateLimitExceededException;
+import io.github.rosinarasto.sync.core.exception.TransientApiException;
+import io.github.rosinarasto.sync.core.exception.UnauthorizedException;
 import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
 import io.github.rosinarasto.sync.core.model.SyncCandidate;
 import io.github.rosinarasto.sync.core.model.TaskState;
@@ -59,16 +63,12 @@ public class SyncExecutor {
             task.execute(syncCandidate.athleteId());
             updateStatusSuccess(status, now);
             statusHandler.onSuccess(status);
-        } catch (Exception e) {
-            log.warn(
-                    "Sync task failed task={} athleteId={} consecutiveFailures={} error={}",
-                    syncCandidate.syncTaskType(),
-                    syncCandidate.athleteId(),
-                    status.getConsecutiveFailures() + 1,
-                    e.getMessage(),
-                    e
-            );
-            updateStatusFailure(status, e, now);
+        } catch (PermanentApiException e) {
+            updateStatusFailure(syncCandidate, status, e, now);
+        } catch (TransientApiException | RateLimitExceededException | UnauthorizedException e) {
+            updateStatusFailure(syncCandidate, status, e, now);
+        } catch (RuntimeException e) {
+            updateStatusFailure(syncCandidate, status, new TransientApiException("Unexpected sync task failure", e), now);
         } finally {
             statusHandler.save(status);
         }
@@ -83,7 +83,7 @@ public class SyncExecutor {
         syncTaskStatus.setLastError(null);
     }
 
-    private void updateStatusFailure(SyncTaskStatusBaseEntity syncTaskStatus, Exception e, Instant now) {
+    private void updateStatusFailure(SyncCandidate syncCandidate, SyncTaskStatusBaseEntity syncTaskStatus, Exception e, Instant now) {
         int consecutiveFailures = syncTaskStatus.getConsecutiveFailures() + 1;
         syncTaskStatus.setConsecutiveFailures(consecutiveFailures);
         syncTaskStatus.setLastError(e.getMessage());
@@ -91,10 +91,28 @@ public class SyncExecutor {
         if (retryPolicy.shouldRetry(e)) {
             Duration delay = backoffPolicy.nextDelay(consecutiveFailures);
             syncTaskStatus.setBlockedUntil(now.plus(delay));
-            log.debug("Task scheduled for retry in {} (blockedUntil={})", delay, syncTaskStatus.getBlockedUntil());
+            log.warn(
+                    "Sync task failed (retry scheduled) task={} athleteId={} consecutiveFailures={} delay={} blockedUntil={} errorType={} error={}",
+                    syncCandidate.syncTaskType(),
+                    syncCandidate.athleteId(),
+                    consecutiveFailures,
+                    delay,
+                    syncTaskStatus.getBlockedUntil(),
+                    e.getClass().getSimpleName(),
+                    e.getMessage(),
+                    e
+            );
         } else {
             syncTaskStatus.setTaskState(TaskState.PERMANENTLY_FAILED);
-            log.error("Task marked as permanently failed (no retry). lastError={}", e.getMessage());
+            log.error(
+                    "Sync task marked as permanently failed (no retry) task={} athleteId={} consecutiveFailures={} errorType={} error={}",
+                    syncCandidate.syncTaskType(),
+                    syncCandidate.athleteId(),
+                    consecutiveFailures,
+                    e.getClass().getSimpleName(),
+                    e.getMessage(),
+                    e
+            );
         }
     }
 }
