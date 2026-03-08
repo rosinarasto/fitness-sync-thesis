@@ -1,5 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.service.validator;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -14,16 +16,16 @@ class StravaRequestValidatorTest {
         assertDoesNotThrow(() -> validator.validateDays(1));
     }
 
-    @Test
-    void validateDays_rejectsNonPositive() {
-        assertThrows(IllegalArgumentException.class, () -> validator.validateDays(0));
-        assertThrows(IllegalArgumentException.class, () -> validator.validateDays(-1));
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void validateDays_rejectsNonPositive(int days) {
+        assertThrows(IllegalArgumentException.class, () -> validator.validateDays(days));
     }
 
-    @Test
-    void validatePageNumber_rejectsNonPositive() {
-        assertThrows(IllegalArgumentException.class, () -> validator.validatePageNumber(0));
-        assertThrows(IllegalArgumentException.class, () -> validator.validatePageNumber(-1));
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void validatePageNumber_rejectsNonPositive(int page) {
+        assertThrows(IllegalArgumentException.class, () -> validator.validatePageNumber(page));
     }
 
     @Test

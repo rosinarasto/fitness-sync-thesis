@@ -1,6 +1,8 @@
 package io.github.rosinarasto.sync.adapter.strava.util;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -13,10 +15,10 @@ class BodyTruncatorTest {
         assertNull(BodyTruncator.truncate(null, 10));
     }
 
-    @Test
-    void truncate_returnsEmptyStringWhenMaxCharsIsNonPositive() {
-        assertEquals("", BodyTruncator.truncate("abc", 0));
-        assertEquals("", BodyTruncator.truncate("abc", -1));
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void truncate_returnsEmptyStringWhenMaxCharsIsNonPositive(int maxChars) {
+        assertEquals("", BodyTruncator.truncate("abc", maxChars));
     }
 
     @Test

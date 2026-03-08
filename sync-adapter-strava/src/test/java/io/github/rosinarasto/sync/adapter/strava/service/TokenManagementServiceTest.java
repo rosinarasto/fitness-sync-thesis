@@ -2,6 +2,7 @@ package io.github.rosinarasto.sync.adapter.strava.service;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -18,17 +19,23 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class TokenManagementServiceTest {
 
-    @Mock
-    StravaTokenRepository repository;
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2024-01-01T00:00:00Z"), ZoneOffset.UTC);
 
     @Mock
-    StravaTokenRefreshService refreshService;
+    private StravaTokenRepository repository;
 
-    private final Clock clock = Clock.fixed(Instant.parse("2024-01-01T00:00:00Z"), ZoneOffset.UTC);
+    @Mock
+    private StravaTokenRefreshService refreshService;
+
+    private TokenManagementService tokenManagementService;
+
+    @BeforeEach
+    void setUp() {
+        tokenManagementService = new TokenManagementService(repository, refreshService, CLOCK);
+    }
 
     @Test
     void ensureValidToken_doesNothingWhenTokenNotExpired() {
-        var service = new TokenManagementService(repository, refreshService, clock);
         var token = new StravaTokenEntity(
                 1L,
                 "access",
@@ -36,7 +43,7 @@ class TokenManagementServiceTest {
                 Instant.parse("2024-01-02T00:00:00Z")
         );
 
-        service.ensureValidToken(token);
+        tokenManagementService.ensureValidToken(token);
 
         verify(refreshService, never()).refreshAccessToken(token);
         verify(repository, never()).save(token);
@@ -44,7 +51,6 @@ class TokenManagementServiceTest {
 
     @Test
     void ensureValidToken_refreshesAndPersistsWhenExpiredAndRefreshPopulatesFields() {
-        var service = new TokenManagementService(repository, refreshService, clock);
         var token = new StravaTokenEntity(
                 1L,
                 "old-access",
@@ -59,7 +65,7 @@ class TokenManagementServiceTest {
             return null;
         }).when(refreshService).refreshAccessToken(token);
 
-        service.ensureValidToken(token);
+        tokenManagementService.ensureValidToken(token);
 
         verify(refreshService).refreshAccessToken(token);
         verify(repository).save(token);
@@ -67,7 +73,6 @@ class TokenManagementServiceTest {
 
     @Test
     void ensureValidToken_refreshesButDoesNotPersistWhenRefreshLeavesMissingFields() {
-        var service = new TokenManagementService(repository, refreshService, clock);
         var token = new StravaTokenEntity(
                 1L,
                 "old-access",
@@ -83,7 +88,7 @@ class TokenManagementServiceTest {
             return null;
         }).when(refreshService).refreshAccessToken(token);
 
-        service.ensureValidToken(token);
+        tokenManagementService.ensureValidToken(token);
 
         verify(refreshService).refreshAccessToken(token);
         verify(repository, never()).save(token);

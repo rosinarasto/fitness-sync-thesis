@@ -1,7 +1,6 @@
 package io.github.rosinarasto.sync.adapter.strava.service;
 
 import io.github.rosinarasto.sync.adapter.strava.util.BodyTruncator;
-import io.github.rosinarasto.sync.adapter.strava.util.RateLimitParser;
 import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import io.github.rosinarasto.sync.core.exception.RateLimitExceededException;

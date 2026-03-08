@@ -6,6 +6,7 @@ import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepos
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaAthleteWeightDto;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaAthleteService;
 import io.github.rosinarasto.sync.adapter.strava.service.TokenManagementService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -22,33 +23,38 @@ import static org.mockito.Mockito.when;
 class WeightSyncTaskTest {
 
     @Mock
-    TokenManagementService tokenManagementService;
+    private TokenManagementService tokenManagementService;
 
     @Mock
-    StravaAthleteService stravaAthleteService;
+    private StravaAthleteService stravaAthleteService;
 
     @Mock
-    StravaDataSink stravaDataSink;
+    private StravaDataSink stravaDataSink;
 
     @Mock
-    StravaTokenRepository tokenRepository;
+    private StravaTokenRepository tokenRepository;
 
-    @Test
-    void execute_refreshesToken_fetchesWeight_andPersists() {
-        var token = new StravaTokenEntity(123L, "access", "refresh", Instant.EPOCH);
-        when(tokenRepository.findById(123L)).thenReturn(Optional.of(token));
+    private WeightSyncTask weightSyncTask;
 
-        var weight = new StravaAthleteWeightDto(123L, 75.5, LocalDate.of(2024, 1, 1));
-        when(stravaAthleteService.fetchAthleteWeight(token)).thenReturn(weight);
-
-        var task = new WeightSyncTask(
+    @BeforeEach
+    void setUp() {
+        weightSyncTask = new WeightSyncTask(
                 tokenManagementService,
                 stravaAthleteService,
                 stravaDataSink,
                 tokenRepository
         );
+    }
 
-        task.execute(123L);
+    @Test
+    void execute_refreshesToken_fetchesWeight_andPersists() {
+        var token = new StravaTokenEntity(123L, "access", "refresh", Instant.EPOCH);
+        var weight = new StravaAthleteWeightDto(123L, 75.5, LocalDate.of(2024, 1, 1));
+
+        when(tokenRepository.findById(123L)).thenReturn(Optional.of(token));
+        when(stravaAthleteService.fetchAthleteWeight(token)).thenReturn(weight);
+
+        weightSyncTask.execute(123L);
 
         verify(tokenManagementService).ensureValidToken(token);
         verify(stravaAthleteService).fetchAthleteWeight(token);

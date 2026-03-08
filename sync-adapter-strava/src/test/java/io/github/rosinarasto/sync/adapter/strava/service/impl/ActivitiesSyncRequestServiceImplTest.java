@@ -4,6 +4,7 @@ import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesCursorS
 import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenLookupService;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -17,26 +18,32 @@ import static org.mockito.Mockito.*;
 class ActivitiesSyncRequestServiceImplTest {
 
     @Mock
-    ActivitiesSyncTaskService activitiesSyncTaskService;
+    private ActivitiesSyncTaskService activitiesSyncTaskService;
 
     @Mock
-    StravaActivitiesCursorService cursorService;
+    private StravaActivitiesCursorService cursorService;
 
     @Mock
-    StravaTokenLookupService tokenLookupService;
+    private StravaTokenLookupService tokenLookupService;
 
-    private final StravaRequestValidator requestValidator = new StravaRequestValidator();
+    @Mock
+    private StravaRequestValidator requestValidator;
 
-    @Test
-    void refreshActivities_clearsCursorsForBoostedAthletes() {
-        when(activitiesSyncTaskService.setManualBoost(7, false)).thenReturn(List.of(1L, 2L, 3L));
+    private ActivitiesSyncRequestServiceImpl service;
 
-        var service = new ActivitiesSyncRequestServiceImpl(
+    @BeforeEach
+    void setUp() {
+        service = new ActivitiesSyncRequestServiceImpl(
                 activitiesSyncTaskService,
                 cursorService,
                 tokenLookupService,
                 requestValidator
         );
+    }
+
+    @Test
+    void refreshActivities_clearsCursorsForBoostedAthletes() {
+        when(activitiesSyncTaskService.setManualBoost(7, false)).thenReturn(List.of(1L, 2L, 3L));
 
         service.refreshActivities(7, false);
 
@@ -45,13 +52,6 @@ class ActivitiesSyncRequestServiceImplTest {
 
     @Test
     void refreshAthleteActivities_clearsCursorForThatAthlete() {
-        var service = new ActivitiesSyncRequestServiceImpl(
-                activitiesSyncTaskService,
-                cursorService,
-                tokenLookupService,
-                requestValidator
-        );
-
         service.refreshAthleteActivities(10L, 7, true);
 
         verify(tokenLookupService).assertAthleteExists(10L);
@@ -63,16 +63,9 @@ class ActivitiesSyncRequestServiceImplTest {
     void refreshActivities_doesNotDeleteAllWhenNoAthletesBoosted() {
         when(activitiesSyncTaskService.setManualBoost(7, false)).thenReturn(List.of());
 
-        var service = new ActivitiesSyncRequestServiceImpl(
-                activitiesSyncTaskService,
-                cursorService,
-                tokenLookupService,
-                requestValidator
-        );
-
         service.refreshActivities(7, false);
 
         verify(cursorService).deleteAll(List.of());
-        verify(cursorService, never()).delete(anyLong());
+        verifyNoMoreInteractions(cursorService);
     }
 }

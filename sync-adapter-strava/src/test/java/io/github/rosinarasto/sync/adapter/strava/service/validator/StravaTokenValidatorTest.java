@@ -2,6 +2,9 @@ package io.github.rosinarasto.sync.adapter.strava.service.validator;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Instant;
 
@@ -19,11 +22,15 @@ class StravaTokenValidatorTest {
         assertThrows(IllegalArgumentException.class, () -> validator.validateAthleteId(-1L));
     }
 
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void validateAccessToken_rejectsBlank(String token) {
+        assertThrows(IllegalArgumentException.class, () -> validator.validateAccessToken(token));
+    }
+
     @Test
-    void validateAccessToken_requiresText() {
-        assertThrows(IllegalArgumentException.class, () -> validator.validateAccessToken(null));
-        assertThrows(IllegalArgumentException.class, () -> validator.validateAccessToken(""));
-        assertThrows(IllegalArgumentException.class, () -> validator.validateAccessToken("   "));
+    void validateAccessToken_acceptsText() {
         assertDoesNotThrow(() -> validator.validateAccessToken("token"));
     }
 
