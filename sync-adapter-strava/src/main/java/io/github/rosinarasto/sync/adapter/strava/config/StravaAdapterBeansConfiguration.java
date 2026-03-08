@@ -22,6 +22,7 @@ import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaAthleteMap
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaWeightMapper;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
+import io.github.rosinarasto.sync.adapter.strava.synctask.ActivitiesSyncRunner;
 import io.github.rosinarasto.sync.adapter.strava.synctask.ActivitiesSyncTask;
 import io.github.rosinarasto.sync.adapter.strava.synctask.WeightSyncTask;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
@@ -43,6 +44,17 @@ public class StravaAdapterBeansConfiguration {
     // -------------------------------------------------------------------------
     // Internal services
     // -------------------------------------------------------------------------
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ActivitiesSyncRunner activitiesSyncRunner(
+            StravaActivitiesService stravaActivitiesService,
+            StravaDataSink stravaDataSink,
+            ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler,
+            StravaActivitiesCursorService cursorService
+    ) {
+        return new ActivitiesSyncRunner(stravaActivitiesService, stravaDataSink, activitiesSyncTaskStatusHandler, cursorService);
+    }
 
     @Bean
     @ConditionalOnMissingBean
@@ -143,21 +155,19 @@ public class StravaAdapterBeansConfiguration {
     @ConditionalOnMissingBean
     public ActivitiesSyncTask activitiesSyncTask(
             TokenManagementService tokenManagementService,
-            StravaActivitiesService activitiesService,
-            StravaDataSink dataSink,
             ActivitiesSyncSettings settings,
             ActivitiesSyncTaskStatusHandler statusHandler,
             StravaTokenRepository tokenRepository,
-            StravaActivitiesCursorService cursorService
+            StravaActivitiesCursorService cursorService,
+            ActivitiesSyncRunner runner
     ) {
         return new ActivitiesSyncTask(
                 tokenManagementService,
-                activitiesService,
-                dataSink,
                 settings,
                 statusHandler,
                 tokenRepository,
-                cursorService
+                cursorService,
+                runner
         );
     }
 
