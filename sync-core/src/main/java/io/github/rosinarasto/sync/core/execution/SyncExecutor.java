@@ -63,9 +63,7 @@ public class SyncExecutor {
             task.execute(syncCandidate.athleteId());
             updateStatusSuccess(status, now);
             statusHandler.onSuccess(status);
-        } catch (PermanentApiException e) {
-            updateStatusFailure(syncCandidate, status, e, now);
-        } catch (TransientApiException | RateLimitExceededException | UnauthorizedException e) {
+        } catch (PermanentApiException | TransientApiException | RateLimitExceededException | UnauthorizedException e) {
             updateStatusFailure(syncCandidate, status, e, now);
         } catch (RuntimeException e) {
             updateStatusFailure(syncCandidate, status, new TransientApiException("Unexpected sync task failure", e), now);
