@@ -32,7 +32,7 @@ public class RateLimitServiceImpl implements RateLimitService {
         this.clock = clock;
     }
 
-    public void update(RateLimitSnapshot rateLimitSnapshot) {
+    public synchronized void update(RateLimitSnapshot rateLimitSnapshot) {
         if (lastSnapshot != null && lastSnapshot.receivedAt().isAfter(rateLimitSnapshot.receivedAt())) {
             log.debug(
                     "Ignoring stale rate limit snapshot receivedAt={} (current receivedAt={})",
@@ -46,7 +46,7 @@ public class RateLimitServiceImpl implements RateLimitService {
         log.debug("Rate limit snapshot updated: {}", rateLimitSnapshot);
     }
 
-    public int allowedFor(Duration horizon) {
+    public synchronized int allowedFor(Duration horizon) {
         RateLimitWindow window = findActiveWindow().orElseGet(this::computeDefaultReadWindow);
 
         Duration effectiveHorizon = horizon == null ? Duration.ZERO : horizon;
