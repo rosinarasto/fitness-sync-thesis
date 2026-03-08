@@ -73,7 +73,8 @@ public class StravaActivitiesService {
                 .toList();
 
         boolean lastPage = responses.length < pagingProperties.recordsPerPage();
-        return new ActivityIdPage(ids, lastPage);
+        boolean maxPageReached = page >= pagingProperties.maxPages();
+        return new ActivityIdPage(ids, lastPage || maxPageReached);
     }
 
     /**

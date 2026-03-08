@@ -3,6 +3,7 @@ package io.github.rosinarasto.sync.adapter.strava.synctask;
 import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorPhase;
+import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.service.ActivityIdPage;
@@ -15,6 +16,7 @@ import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTas
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -99,7 +101,7 @@ public class ActivitiesSyncTask implements SyncTask {
 
     private void fetchOneIdsPage(
             StravaActivitiesCursorEntity cursor,
-            io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity token,
+            StravaTokenEntity token,
             Instant fetchedUntil,
             int days,
             boolean isUpdate
@@ -112,7 +114,7 @@ public class ActivitiesSyncTask implements SyncTask {
                 isUpdate
         );
 
-        cursor.setPendingIds(pageResult.ids());
+        cursor.setPendingIds(new ArrayList<>(pageResult.ids()));
         cursor.setPendingIndex(0);
         cursor.setLastPage(pageResult.lastPage());
         cursor.setPhase(StravaActivitiesCursorPhase.FETCH_DETAILS);
@@ -122,7 +124,7 @@ public class ActivitiesSyncTask implements SyncTask {
     private void fetchOneActivityDetail(
             StravaActivitiesCursorEntity cursor,
             Long athleteId,
-            io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity token,
+            StravaTokenEntity token,
             boolean isUpdate
     ) {
         List<Long> pending = cursor.getPendingIds();
@@ -161,5 +163,4 @@ public class ActivitiesSyncTask implements SyncTask {
 
         return cursor.isLastPage() && cursor.getPendingIndex() >= pending.size();
     }
-
 }
