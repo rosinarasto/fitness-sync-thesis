@@ -6,9 +6,8 @@ import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaActivities
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * Encapsulates lifecycle operations for {@link StravaActivitiesCursorEntity}.
@@ -42,20 +41,6 @@ public class StravaActivitiesCursorService {
         repository.deleteAllByAthleteIdIn(athleteIds);
     }
 
-    public StravaActivitiesCursorEntity reset(StravaActivitiesCursorEntity cursor, int days, boolean isUpdate) {
-        Instant now = clock.instant();
-        cursor.setDays(days);
-        cursor.setUpdate(isUpdate);
-        cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
-        cursor.setNextPage(1);
-        cursor.setPendingIds(List.of());
-        cursor.setPendingIndex(0);
-        cursor.setLastPage(false);
-        cursor.setMaxStartDate(null);
-        cursor.setUpdatedAt(now);
-        return repository.save(cursor);
-    }
-
     private StravaActivitiesCursorEntity ensureCompatible(StravaActivitiesCursorEntity cursor, int days, boolean isUpdate) {
         if (cursor.getDays() == days && cursor.isUpdate() == isUpdate) {
             return cursor;
@@ -67,16 +52,27 @@ public class StravaActivitiesCursorService {
         Instant now = clock.instant();
         StravaActivitiesCursorEntity cursor = new StravaActivitiesCursorEntity();
         cursor.setAthleteId(athleteId);
+        setToDefaultState(cursor, days, isUpdate);
+        cursor.setCreatedAt(now);
+        cursor.setUpdatedAt(now);
+        return cursor;
+    }
+
+    public StravaActivitiesCursorEntity reset(StravaActivitiesCursorEntity cursor, int days, boolean isUpdate) {
+        Instant now = clock.instant();
+        setToDefaultState(cursor, days, isUpdate);
+        cursor.setUpdatedAt(now);
+        return repository.save(cursor);
+    }
+
+    private void setToDefaultState(StravaActivitiesCursorEntity cursor, int days, boolean isUpdate) {
         cursor.setDays(days);
         cursor.setUpdate(isUpdate);
         cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
         cursor.setNextPage(1);
-        cursor.setPendingIds(List.of());
+        cursor.setPendingIds(new ArrayList<>());
         cursor.setPendingIndex(0);
         cursor.setLastPage(false);
         cursor.setMaxStartDate(null);
-        cursor.setCreatedAt(now);
-        cursor.setUpdatedAt(now);
-        return cursor;
     }
 }

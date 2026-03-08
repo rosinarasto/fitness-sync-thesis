@@ -1,6 +1,5 @@
 package io.github.rosinarasto.sync.adapter.strava.jpa.entity;
 
-import io.github.rosinarasto.sync.adapter.strava.jpa.converter.PendingActivityIdsConverter;
 import jakarta.persistence.*;
 
 import java.time.Instant;
@@ -28,8 +27,12 @@ public class StravaActivitiesCursorEntity {
     @Column(name = "next_page", nullable = false)
     private int nextPage;
 
-    @Convert(converter = PendingActivityIdsConverter.class)
-    @Column(name = "pending_ids", length = 10000)
+    @ElementCollection
+    @CollectionTable(
+            name = "strava_activities_cursor_pending_ids",
+            joinColumns = @JoinColumn(name = "athlete_id", referencedColumnName = "athlete_id")
+    )
+    @Column(name = "activity_id", nullable = false)
     private List<Long> pendingIds;
 
     @Column(name = "pending_index", nullable = false)
