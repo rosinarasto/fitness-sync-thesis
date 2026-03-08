@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpRequest;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -14,18 +15,29 @@ import java.util.stream.Collectors;
  */
 public class StravaRequestFactory {
 
+    /**
+     * Conservative default request timeout so sync ticks cannot hang indefinitely.
+     */
+    private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
+
+    private static final String USER_AGENT = "fitness-sync-sync-adapter-strava";
+
     public HttpRequest authorizedGet(String accessToken, URI uri) {
         return HttpRequest.newBuilder(uri)
+                .timeout(DEFAULT_TIMEOUT)
                 .header("Authorization", "Bearer " + accessToken)
                 .header("Accept", "application/json")
+                .header("User-Agent", USER_AGENT)
                 .build();
     }
 
     public HttpRequest formPost(URI uri, String formBody) {
         return HttpRequest.newBuilder(uri)
                 .POST(HttpRequest.BodyPublishers.ofString(formBody))
+                .timeout(DEFAULT_TIMEOUT)
                 .header("Accept", "application/json")
                 .header("Content-Type", "application/x-www-form-urlencoded")
+                .header("User-Agent", USER_AGENT)
                 .build();
     }
 
