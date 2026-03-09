@@ -1,0 +1,272 @@
+# fitness-sync
+
+Library (Spring Boot *starter-style*) for synchronizing fitness data with a focus on **bounded / incremental sync**.
+
+This repository is split into:
+
+- **`sync-core`** – generic sync engine (candidate selection, scoring, retry/backoff, rate-limit-aware scheduling, persisted task statuses)
+- **`sync-adapter-strava`** – Strava integration (OAuth, HTTP clients, DTO mapping, JPA entities for tokens & cursors, `SyncTask` implementations)
+
+> This project is **not** a standalone Spring Boot app (no `bootRun`). It is meant to be **embedded** into an existing Spring Boot application which provides a database (JPA) and a “data sink” implementation (where activities/weight should be stored).
+
+---
+
+## Architecture
+
+### Modules and responsibilities
+
+```text
+fitness-sync
+├─ sync-core
+│  ├─ SyncEngine (tick)
+│  ├─ SyncOrchestrator (candidate selection)
+│  ├─ SyncExecutor (execute + update status)
+│  ├─ JPA: sync_task_status (SINGLE_TABLE inheritance) + repositories
+│  ├─ RetryPolicy + BackoffPolicy
+│  └─ RateLimitService (budget per tick)
+└─ sync-adapter-strava
+   ├─ StravaOAuthService (authorization_code -> tokens)
+   ├─ StravaApiClient + StravaAuthClient (HTTP)
+   ├─ SyncTask: ActivitiesSyncTask, WeightSyncTask
+   ├─ Cursor: strava_activities_cursor (+ pending ids)
+   ├─ Public API: ActivitiesSyncRequestService, WeightSyncRequestService
+   └─ StravaDataSink (SPI implemented by the embedding app)
+```
+
+### Spring Boot auto-configuration
+
+- `sync-core` auto-config: `SyncCoreAutoConfig` → `SyncCoreBeansConfiguration`
+- `sync-adapter-strava` auto-config: `SyncAdapterStravaAutoConfig` → `SyncAdapterStravaBeansConfiguration`
+
+Both modules use **explicit bean registration** (no broad component scanning) to reduce collisions with application-wide beans.
+
+---
+
+## Synchronization algorithm (high-level)
+
+### 1) Tick
+
+The entry point is `SyncEngine.tick(Duration tickInterval)`.
+
+```text
+tick()
+  -> orchestrator.computeCandidates(tickInterval)
+  -> for each candidate: executor.execute(candidate)
+```
+
+`tickInterval` is the expected time between ticks (e.g. 1s, 10s, 1min) and is used for:
+
+- validation (`TickIntervalValidator`)
+- rate-limit budgeting (how many tasks should be allowed per tick)
+- scoring (defining what is “stale” / “too recent”)
+
+### 2) Candidate selection (orchestration)
+
+`SyncOrchestrator.computeCandidates(...)`:
+
+1. loads all non-blocked tasks (`SyncTaskStatusService.getAllNonBlockedTasks()`)
+2. computes a **score** for each status (`SyncScoringService.score(...)`)
+3. sorts by score (descending)
+4. applies a limit from `RateLimitService.allowedFor(tickInterval)`
+5. returns `List<SyncCandidate(taskType, athleteId)>`
+
+### 3) Executing a candidate (retry/backoff + status)
+
+`SyncExecutor.execute(candidate)`:
+
+- finds a `SyncTask` implementation by `taskType` (via `SyncTaskRegistry`)
+- loads the persisted status (via `SyncTaskStatusHandler`)
+- sets `lastAttemptAt`
+- calls `task.execute(athleteId)`
+
+On success:
+
+- `taskState=ACTIVE`, `blockedUntil=null`, `lastSuccessAt=now`, `manualBoost=0`, `consecutiveFailures=0`, `lastError=null`
+
+On failure:
+
+- `consecutiveFailures++`
+- `lastError` = stack trace (truncated)
+- if `RetryPolicy.shouldRetry(e)` → set `blockedUntil = now + BackoffPolicy.nextDelay(...)`
+- else set `taskState=PERMANENTLY_FAILED`
+
+**RetryPolicy** treats these exceptions as retryable:
+
+- `TransientApiException` (I/O, 5xx, unknown status, ...)
+- `RateLimitExceededException` (429)
+- `UnauthorizedException` (401/403)
+
+**BackoffPolicy** is exponential (hours) capped at 24h: 1h, 2h, 4h, ... max 24h.
+
+---
+
+## Strava adapter – incremental sync and cursor
+
+### Activities sync as a state machine
+
+Activities sync is designed so that *one task execution does at most 1 HTTP request*, keeping runtime bounded.
+
+`ActivitiesSyncTask.execute(athleteId)`:
+
+1. loads `StravaTokenEntity` from DB and refreshes it if expired (`TokenManagementService.ensureValidToken`)
+2. determines sync parameters (`days`, `isUpdate`) from status overrides or `ActivitiesSyncSettings` defaults
+3. gets/creates a per-athlete cursor `StravaActivitiesCursorEntity` (`StravaActivitiesCursorService`)
+4. executes **one step** via `ActivitiesSyncRunner.runOneStep(...)`
+
+Cursor phases (`StravaActivitiesCursorPhase`):
+
+- `LIST_IDS` – calls Strava API to fetch one page of activity stubs and stores their IDs
+- `FETCH_DETAILS` – iterates through pending IDs and fetches one activity detail per tick, passing it to `StravaDataSink.persistActivity(...)`
+
+When the cursor is completed:
+
+- status is updated with `fetchedUntil = cursor.maxStartDate`
+- cursor is deleted (`cursorService.delete(athleteId)`) so the next run starts with a fresh cursor/window
+
+### Weight sync
+
+`WeightSyncTask`:
+
+1. validates/refreshes the token
+2. fetches athlete profile (currently only weight) via `StravaAthleteService.fetchAthleteWeight(...)`
+3. persists it via `StravaDataSink.persistWeight(...)`
+
+Note: in `sync-core`, weight sync is currently scheduled primarily via **manual boost** (repository query filters `manualBoost > 0`).
+
+---
+
+## Data flows
+
+### OAuth (authorization code exchange)
+
+1. The application receives `code` from the Strava OAuth redirect.
+2. It calls `StravaOAuthService.exchangeAuthorizationCode(code)`.
+3. The adapter:
+   - calls Strava `/oauth/token` via `StravaAuthClient.exchangeAuthorizationCode(...)`
+   - stores `StravaTokenEntity(athleteId, accessToken, refreshToken, accessExpiration)` in DB (`strava_token`)
+4. The application typically then calls `SyncInitService.initSyncTaskStatuses(athleteId)` to create records in `sync_task_status`.
+
+### Activities (incremental)
+
+```text
+tick
+ -> SyncOrchestrator
+ -> SyncExecutor
+ -> ActivitiesSyncTask
+    -> TokenManagementService (refresh if needed)
+    -> StravaActivitiesCursorService (getOrCreate)
+    -> ActivitiesSyncRunner
+       (LIST_IDS) -> StravaActivitiesService.getActivityIds -> StravaApiClient.getActivitiesForAthlete
+       (DETAIL)   -> StravaActivitiesService.fetchActivity  -> StravaApiClient.fetchActivity
+       -> StravaDataSink.persistActivity (implemented by the app)
+```
+
+### Rate limit snapshots
+
+After every Strava API call, `StravaApiClient`:
+
+- parses rate-limit headers (`RateLimitParser`)
+- publishes them to `RateLimitService.update(snapshot)`
+
+Then `sync-core` uses `RateLimitService.allowedFor(tickInterval)` to compute how many tasks can run per tick.
+
+---
+
+## Limitations and assumptions
+
+- This is a library. The embedding application must:
+  - use Spring Boot + Spring Data JPA
+  - configure a datasource (DB) and entity scanning
+  - provide an implementation of `StravaDataSink`
+  - run `SyncEngine.tick(...)` periodically (scheduler)
+- Strava API has rate limits — the engine adapts via snapshots, but:
+  - the first run without a snapshot uses a default fallback window (100 / 15min, 1000 / day)
+  - HTTP 429 results in `RateLimitExceededException` → retry with backoff
+- `ActivitiesSyncRunner` does max 1 HTTP call per step; end-to-end completion depends on the number of activities (spread across ticks).
+- `WeightSyncTask` is currently scheduled only when manually boosted (`manualBoost > 0`).
+
+---
+
+## How to run / use
+
+### Build and tests
+
+```bash
+./gradlew build
+./gradlew test
+```
+
+### Using it from a Spring Boot application
+
+1) Add dependencies (publishing is configured to a local Gradle build repo for testing, or include as a multi-module/composite build):
+
+```kotlin
+dependencies {
+  implementation("io.github.rosinarasto:sync-core:<version>")
+  implementation("io.github.rosinarasto:sync-adapter-strava:<version>")
+}
+```
+
+2) Configure required properties (at minimum OAuth):
+
+```properties
+strava.clientId=...      # required
+strava.clientSecret=...  # required
+strava.tokenUrl=https://www.strava.com/oauth/token
+
+# optional tuning
+strava.paging.maxPages=6
+strava.paging.recordsPerPage=200
+```
+
+3) Implement `StravaDataSink` (where the synchronized data should be written):
+
+```java
+@Component
+class MyStravaDataSink implements StravaDataSink {
+  @Override
+  public long persistActivity(Long athleteId, StravaActivityDto activity, boolean isUpdate) {
+    // write to your DB
+    return 1;
+  }
+
+  @Override
+  public void persistWeight(StravaAthleteWeightDto weight) {
+    // write to your DB
+  }
+}
+```
+
+4) After an athlete connects via OAuth:
+
+- call `StravaOAuthService.exchangeAuthorizationCode(code)`
+- then `SyncInitService.initSyncTaskStatuses(athleteId)`
+
+5) Schedule periodic ticks (example: every 10 seconds):
+
+```java
+@Component
+class SyncScheduler {
+  private final SyncEngine syncEngine;
+
+  SyncScheduler(SyncEngine syncEngine) { this.syncEngine = syncEngine; }
+
+  @Scheduled(fixedDelayString = "PT10S")
+  void tick() {
+    syncEngine.tick(java.time.Duration.ofSeconds(10));
+  }
+}
+```
+
+### Manually triggering sync
+
+- activities: `ActivitiesSyncRequestService.refreshActivities(days, isUpdate)` or `refreshAthleteActivities(...)`
+- weight: `WeightSyncRequestService.refreshWeights()` or `refreshAthleteWeight(...)`
+
+These API methods set `manualBoost` on task statuses and (for activities) reset/delete the cursor so the sync restarts with the new parameters.
+
+---
+
+## Notes
+
+- `sync-core` keeps its settings as plain types and provides defaults via Spring beans, so applications can override them as needed.
