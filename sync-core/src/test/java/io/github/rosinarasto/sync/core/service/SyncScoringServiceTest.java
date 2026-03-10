@@ -49,9 +49,8 @@ class SyncScoringServiceTest {
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setLastAttemptAt(NOW.minus(Duration.ofMinutes(30)));
 
-        // recentAttemptThresholdTicks defaults to 1.
-        // At exactly 30 ticks ago, it's no longer considered "recent".
-        assertEquals(100, syncScoringService.score(status, Duration.ofSeconds(60)));
+        // recentAttemptThreshold defaults to 1 hour.
+        assertEquals(95, syncScoringService.score(status, Duration.ofSeconds(60)));
     }
 
     @Test

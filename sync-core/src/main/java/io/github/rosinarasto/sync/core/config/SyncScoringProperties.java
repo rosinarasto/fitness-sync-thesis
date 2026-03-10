@@ -1,6 +1,7 @@
 package io.github.rosinarasto.sync.core.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 
 import java.time.Duration;
 
@@ -9,24 +10,12 @@ import java.time.Duration;
  */
 @ConfigurationProperties(prefix = "sync.scoring")
 public record SyncScoringProperties(
-        Integer baseScore,
-        Integer failurePenalty,
-        Integer manualBoostMultiplier,
-        Duration staleSuccessThreshold,
-        Integer staleSuccessReward,
-        Duration recentAttemptThreshold,
-        Integer recentAttemptPenalty
+        @DefaultValue("100") Integer baseScore,
+        @DefaultValue("5") Integer failurePenalty,
+        @DefaultValue("10") Integer manualBoostMultiplier,
+        @DefaultValue("24h") Duration staleSuccessThreshold,
+        @DefaultValue("5") Integer staleSuccessReward,
+        @DefaultValue("1h") Duration recentAttemptThreshold,
+        @DefaultValue("5") Integer recentAttemptPenalty
 ) {
-
-    public SyncScoringProperties() {
-        this(
-                100,
-                5,
-                10,
-                Duration.ofHours(24),
-                5,
-                Duration.ofHours(1),
-                5
-        );
-    }
 }
