@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.service;
+package io.github.rosinarasto.sync.adapter.strava.model;
 
 import java.util.List;
 

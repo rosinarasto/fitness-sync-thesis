@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.jpa.entity;
+package io.github.rosinarasto.sync.adapter.strava.model;
 
 /**
  * Phase of incremental Strava activities synchronization.

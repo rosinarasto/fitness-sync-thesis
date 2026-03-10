@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.service;
+package io.github.rosinarasto.sync.adapter.strava.model;
 
 /**
  * Lightweight HTTP status constants & helpers for the Strava adapter.

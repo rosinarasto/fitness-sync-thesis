@@ -1,7 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.synctask;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorEntity;
-import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorPhase;
+import io.github.rosinarasto.sync.adapter.strava.model.StravaActivitiesCursorPhase;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesCursorService;

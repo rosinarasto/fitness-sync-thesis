@@ -1,7 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.service;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorEntity;
-import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorPhase;
+import io.github.rosinarasto.sync.adapter.strava.model.StravaActivitiesCursorPhase;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaActivitiesCursorRepository;
 
 import java.time.Clock;

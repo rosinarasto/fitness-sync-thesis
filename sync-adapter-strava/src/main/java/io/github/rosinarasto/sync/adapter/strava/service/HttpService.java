@@ -1,5 +1,6 @@
 package io.github.rosinarasto.sync.adapter.strava.service;
 
+import io.github.rosinarasto.sync.adapter.strava.model.HttpStatusCode;
 import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import io.github.rosinarasto.sync.core.exception.RateLimitExceededException;

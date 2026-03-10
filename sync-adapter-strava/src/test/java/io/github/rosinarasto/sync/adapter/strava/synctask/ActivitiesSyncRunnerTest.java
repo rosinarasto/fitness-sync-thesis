@@ -2,10 +2,10 @@ package io.github.rosinarasto.sync.adapter.strava.synctask;
 
 import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorEntity;
-import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorPhase;
+import io.github.rosinarasto.sync.adapter.strava.model.StravaActivitiesCursorPhase;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
-import io.github.rosinarasto.sync.adapter.strava.service.ActivityIdPage;
+import io.github.rosinarasto.sync.adapter.strava.model.ActivityIdPage;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesCursorService;
 import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesService;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;

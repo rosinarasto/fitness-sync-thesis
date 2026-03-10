@@ -1,5 +1,6 @@
 package io.github.rosinarasto.sync.adapter.strava.jpa.entity;
 
+import io.github.rosinarasto.sync.adapter.strava.model.StravaActivitiesCursorPhase;
 import jakarta.persistence.*;
 
 import java.time.Instant;

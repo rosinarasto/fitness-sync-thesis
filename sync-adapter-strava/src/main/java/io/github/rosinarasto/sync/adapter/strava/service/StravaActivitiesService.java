@@ -3,6 +3,7 @@ package io.github.rosinarasto.sync.adapter.strava.service;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;
 import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
+import io.github.rosinarasto.sync.adapter.strava.model.ActivityIdPage;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaActivityMapper;
