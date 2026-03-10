@@ -120,7 +120,7 @@ public class ActivitiesSyncRunner {
                 pageResult.lastPage()
         );
 
-        if (cursor.getPendingIds().isEmpty() && pageResult.ids().isEmpty()) {
+        if ((cursor.getPendingIds() == null || cursor.getPendingIds().isEmpty()) && pageResult.ids().isEmpty()) {
             cursorService.delete(cursor.getAthleteId());
             return;
         }
