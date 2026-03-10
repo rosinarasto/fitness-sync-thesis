@@ -217,6 +217,15 @@ strava.tokenUrl=https://www.strava.com/oauth/token
 # optional tuning
 strava.paging.maxPages=6
 strava.paging.recordsPerPage=200
+
+# sync-core scoring tuning
+sync.scoring.baseScore=100
+sync.scoring.failurePenalty=5
+sync.scoring.manualBoostMultiplier=10
+sync.scoring.staleSuccessThresholdTicks=1440
+sync.scoring.staleSuccessReward=5
+sync.scoring.recentAttemptThresholdTicks=1
+sync.scoring.recentAttemptPenalty=5
 ```
 
 3) Implement `StravaDataSink` (where the synchronized data should be written):

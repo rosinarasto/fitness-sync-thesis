@@ -1,5 +1,6 @@
 package io.github.rosinarasto.sync.core.config.settings;
 
+import io.github.rosinarasto.sync.core.config.SyncScoringProperties;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,7 +22,15 @@ public class SyncCoreSettingsConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public SyncScoringSettings syncScoringSettings() {
-        return SyncScoringSettings.defaults();
+    public SyncScoringSettings syncScoringSettings(SyncScoringProperties props) {
+        return new SyncScoringSettings(
+                props.baseScore(),
+                props.failurePenalty(),
+                props.manualBoostMultiplier(),
+                props.staleSuccessThresholdTicks(),
+                props.staleSuccessReward(),
+                props.recentAttemptThresholdTicks(),
+                props.recentAttemptPenalty()
+        );
     }
 }
