@@ -10,6 +10,8 @@ import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesCursorS
 import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesService;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,6 +23,8 @@ import java.util.List;
  * One call performs at most one Strava list-IDs call OR one Strava activity-detail call.
  */
 public class ActivitiesSyncRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(ActivitiesSyncRunner.class);
 
     private final StravaActivitiesService stravaActivitiesService;
     private final StravaDataSink stravaDataSink;
@@ -48,6 +52,19 @@ public class ActivitiesSyncRunner {
             int days,
             boolean isUpdate
     ) {
+        log.debug(
+                "Activities sync step athleteId={} phase={} nextPage={} pendingIndex={} lastPage={} fetchedUntil={} days={} isUpdate={} maxStartDate={}",
+                athleteId,
+                cursor.getPhase(),
+                cursor.getNextPage(),
+                cursor.getPendingIndex(),
+                cursor.isLastPage(),
+                fetchedUntil,
+                days,
+                isUpdate,
+                cursor.getMaxStartDate()
+        );
+
         if (cursor.getPhase() == StravaActivitiesCursorPhase.LIST_IDS) {
             fetchOneIdsPage(cursor, token, fetchedUntil, days, isUpdate);
             return;
@@ -56,6 +73,13 @@ public class ActivitiesSyncRunner {
         fetchOneActivityDetail(cursor, athleteId, token, isUpdate);
 
         if (cursorCompleted(cursor)) {
+            log.info(
+                    "Activities sync completed athleteId={} maxStartDate={} lastPage={} nextPage={}",
+                    athleteId,
+                    cursor.getMaxStartDate(),
+                    cursor.isLastPage(),
+                    cursor.getNextPage()
+            );
             status.setFetchedUntil(cursor.getMaxStartDate());
             activitiesSyncTaskStatusHandler.save(status);
             cursorService.delete(athleteId);
@@ -72,12 +96,28 @@ public class ActivitiesSyncRunner {
             int days,
             boolean isUpdate
     ) {
+        log.debug(
+                "Listing activity IDs athleteId={} page={} days={} fetchedUntil={} isUpdate={}",
+                cursor.getAthleteId(),
+                cursor.getNextPage(),
+                days,
+                fetchedUntil,
+                isUpdate
+        );
         ActivityIdPage pageResult = stravaActivitiesService.getActivityIds(
                 token,
                 cursor.getNextPage(),
                 days,
                 fetchedUntil,
                 isUpdate
+        );
+
+        log.debug(
+                "Listed activity IDs athleteId={} page={} ids={} lastPage={}",
+                cursor.getAthleteId(),
+                cursor.getNextPage(),
+                pageResult.ids().size(),
+                pageResult.lastPage()
         );
 
         cursor.setPendingIds(new ArrayList<>(pageResult.ids()));
@@ -98,6 +138,13 @@ public class ActivitiesSyncRunner {
 
         if (pending == null || pending.isEmpty() || idx >= pending.size()) {
             if (!cursor.isLastPage()) {
+                log.debug(
+                        "No pending IDs left for page athleteId={} page={} pendingIndex={} pendingSize={} -> switching to LIST_IDS", 
+                        athleteId,
+                        cursor.getNextPage(),
+                        idx,
+                        pending == null ? null : pending.size()
+                );
                 cursor.setNextPage(cursor.getNextPage() + 1);
                 cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
             }
@@ -105,6 +152,14 @@ public class ActivitiesSyncRunner {
         }
 
         long activityId = pending.get(idx);
+        log.debug(
+                "Fetching activity detail athleteId={} activityId={} pendingIndex={}/{} isUpdate={}",
+                athleteId,
+                activityId,
+                idx,
+                pending.size(),
+                isUpdate
+        );
         StravaActivityDto activity = stravaActivitiesService.fetchActivity(token, activityId);
 
         stravaDataSink.persistActivity(athleteId, activity, isUpdate);
