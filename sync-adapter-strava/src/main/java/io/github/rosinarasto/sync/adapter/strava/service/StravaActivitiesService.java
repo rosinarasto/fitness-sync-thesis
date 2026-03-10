@@ -58,8 +58,6 @@ public class StravaActivitiesService {
         stravaRequestValidator.validatePageNumber(page);
         stravaRequestValidator.validateDays(days);
 
-        log.info("Starting page {} for athlete {}, last {} days", page, stravaToken.getAthleteId(), days);
-
         var responses = stravaApiClient.getActivitiesForAthlete(
                 stravaToken.getAccessToken(),
                 page,
