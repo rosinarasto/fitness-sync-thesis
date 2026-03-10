@@ -33,17 +33,15 @@ public class SyncScoringService {
         baseScore += status.getManualBoost() * settings.manualBoostMultiplier();
 
         if (status.getLastSuccessAt() != null) {
-            long ticksSinceSuccess = Duration.between(status.getLastSuccessAt(), now).toSeconds() /
-                    Math.max(1, tickInterval.toSeconds());
-            if (ticksSinceSuccess > settings.staleSuccessThresholdTicks()) {
+            Duration sinceSuccess = Duration.between(status.getLastSuccessAt(), now);
+            if (sinceSuccess.compareTo(settings.staleSuccessThreshold()) > 0) {
                 baseScore += settings.staleSuccessReward();
             }
         }
 
         if (status.getLastAttemptAt() != null) {
-            long ticksSinceAttempt = Duration.between(status.getLastAttemptAt(), now).toSeconds() /
-                    Math.max(1, tickInterval.toSeconds());
-            if (ticksSinceAttempt < settings.recentAttemptThresholdTicks()) {
+            Duration sinceAttempt = Duration.between(status.getLastAttemptAt(), now);
+            if (sinceAttempt.compareTo(settings.recentAttemptThreshold()) < 0) {
                 baseScore -= settings.recentAttemptPenalty();
             }
         }

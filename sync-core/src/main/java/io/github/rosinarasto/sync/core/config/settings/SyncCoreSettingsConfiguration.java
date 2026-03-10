@@ -27,9 +27,9 @@ public class SyncCoreSettingsConfiguration {
                 props.baseScore(),
                 props.failurePenalty(),
                 props.manualBoostMultiplier(),
-                props.staleSuccessThresholdTicks(),
+                props.staleSuccessThreshold(),
                 props.staleSuccessReward(),
-                props.recentAttemptThresholdTicks(),
+                props.recentAttemptThreshold(),
                 props.recentAttemptPenalty()
         );
     }

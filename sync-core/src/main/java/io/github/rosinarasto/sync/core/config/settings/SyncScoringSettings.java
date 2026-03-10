@@ -1,5 +1,7 @@
 package io.github.rosinarasto.sync.core.config.settings;
 
+import java.time.Duration;
+
 /**
  * Tuning knobs for {@code SyncScoringService}.
  * <p>
@@ -9,9 +11,9 @@ public record SyncScoringSettings(
         int baseScore,
         int failurePenalty,
         int manualBoostMultiplier,
-        long staleSuccessThresholdTicks,
+        Duration staleSuccessThreshold,
         int staleSuccessReward,
-        long recentAttemptThresholdTicks,
+        Duration recentAttemptThreshold,
         int recentAttemptPenalty
 ) {
 
@@ -20,9 +22,9 @@ public record SyncScoringSettings(
                 100,
                 5,
                 10,
-                24 * 60,
+                Duration.ofHours(24),
                 5,
-                1,
+                Duration.ofHours(1),
                 5
         );
     }

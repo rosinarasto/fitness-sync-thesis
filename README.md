@@ -60,6 +60,12 @@ tick()
 - rate-limit budgeting (how many tasks should be allowed per tick)
 - scoring (defining what is “stale” / “too recent”)
 
+#### Duration-based scoring thresholds
+
+Scoring thresholds are expressed as **durations** (wall-clock time), independent of the engine tick interval.
+
+Spring Boot accepts both ISO-8601 (`PT24H`) and simplified units (`24h`, `60m`, ...).
+
 ### 2) Candidate selection (orchestration)
 
 `SyncOrchestrator.computeCandidates(...)`:
@@ -222,9 +228,9 @@ strava.paging.recordsPerPage=200
 sync.scoring.baseScore=100
 sync.scoring.failurePenalty=5
 sync.scoring.manualBoostMultiplier=10
-sync.scoring.staleSuccessThresholdTicks=1440
+sync.scoring.staleSuccessThreshold=24h
 sync.scoring.staleSuccessReward=5
-sync.scoring.recentAttemptThresholdTicks=1
+sync.scoring.recentAttemptThreshold=1h
 sync.scoring.recentAttemptPenalty=5
 ```
 
@@ -251,7 +257,7 @@ class MyStravaDataSink implements StravaDataSink {
 - call `StravaOAuthService.exchangeAuthorizationCode(code)`
 - then `SyncInitService.initSyncTaskStatuses(athleteId)`
 
-5) Schedule periodic ticks (example: every 10 seconds):
+5) Schedule periodic ticks (example: every 60 seconds):
 
 ```java
 @Component
@@ -260,11 +266,17 @@ class SyncScheduler {
 
   SyncScheduler(SyncEngine syncEngine) { this.syncEngine = syncEngine; }
 
-  @Scheduled(fixedDelayString = "PT10S")
+  @Scheduled(fixedDelayString = "PT60S")
   void tick() {
-    syncEngine.tick(java.time.Duration.ofSeconds(10));
+    syncEngine.tick(java.time.Duration.ofSeconds(60));
   }
 }
+
+// Alternative (every 10 seconds):
+// @Scheduled(fixedDelayString = "PT10S")
+// void tick() {
+//   syncEngine.tick(java.time.Duration.ofSeconds(10));
+// }
 ```
 
 ### Manually triggering sync
