@@ -40,7 +40,7 @@ class StravaActivitiesCursorServiceTest {
 
     @Test
     void getOrCreate_createsNewCursorWhenMissing() {
-        when(repository.findById(DEFAULT_ATHLETE_ID)).thenReturn(Optional.empty());
+        when(repository.findWithPendingIdsByAthleteId(DEFAULT_ATHLETE_ID)).thenReturn(Optional.empty());
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         StravaActivitiesCursorEntity created = service.getOrCreate(DEFAULT_ATHLETE_ID, 7, true);
@@ -62,7 +62,7 @@ class StravaActivitiesCursorServiceTest {
     void getOrCreate_resetsExistingCursorWhenDaysOrUpdateChange() {
         StravaActivitiesCursorEntity existing = getStravaActivitiesCursorEntity();
 
-        when(repository.findById(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(existing));
+        when(repository.findWithPendingIdsByAthleteId(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(existing));
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         StravaActivitiesCursorEntity result = service.getOrCreate(DEFAULT_ATHLETE_ID, 7, true);

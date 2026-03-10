@@ -23,7 +23,7 @@ public class StravaActivitiesCursorService {
     }
 
     public StravaActivitiesCursorEntity getOrCreate(Long athleteId, int days, boolean isUpdate) {
-        return repository.findById(athleteId)
+        return repository.findWithPendingIdsByAthleteId(athleteId)
                 .map(existing -> ensureCompatible(existing, days, isUpdate))
                 .orElseGet(() -> repository.save(newCursor(athleteId, days, isUpdate)));
     }
