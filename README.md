@@ -228,8 +228,9 @@ strava.paging.recordsPerPage=200
 sync.scoring.baseScore=100
 sync.scoring.failurePenalty=5
 sync.scoring.manualBoostMultiplier=10
-sync.scoring.staleSuccessThreshold=24h
-sync.scoring.staleSuccessReward=5
+sync.scoring.staleSuccessStep=8h
+sync.scoring.staleSuccessCap=72h
+sync.scoring.staleSuccessRewardPerStep=2
 sync.scoring.recentAttemptThreshold=1h
 sync.scoring.recentAttemptPenalty=5
 ```
