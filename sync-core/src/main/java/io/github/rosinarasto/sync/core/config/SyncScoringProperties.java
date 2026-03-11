@@ -13,8 +13,9 @@ public record SyncScoringProperties(
         @DefaultValue("100") Integer baseScore,
         @DefaultValue("5") Integer failurePenalty,
         @DefaultValue("10") Integer manualBoostMultiplier,
-        @DefaultValue("24h") Duration staleSuccessThreshold,
-        @DefaultValue("5") Integer staleSuccessReward,
+        @DefaultValue("8h") Duration staleSuccessStep,
+        @DefaultValue("72h") Duration staleSuccessCap,
+        @DefaultValue("2") Integer staleSuccessRewardPerStep,
         @DefaultValue("1h") Duration recentAttemptThreshold,
         @DefaultValue("5") Integer recentAttemptPenalty
 ) {

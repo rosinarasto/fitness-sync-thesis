@@ -11,8 +11,9 @@ public record SyncScoringSettings(
         int baseScore,
         int failurePenalty,
         int manualBoostMultiplier,
-        Duration staleSuccessThreshold,
-        int staleSuccessReward,
+        Duration staleSuccessStep,
+        Duration staleSuccessCap,
+        int staleSuccessRewardPerStep,
         Duration recentAttemptThreshold,
         int recentAttemptPenalty
 ) {
@@ -22,8 +23,9 @@ public record SyncScoringSettings(
                 100,
                 5,
                 10,
-                Duration.ofHours(24),
-                5,
+                Duration.ofHours(8),
+                Duration.ofHours(72),
+                2,
                 Duration.ofHours(1),
                 5
         );

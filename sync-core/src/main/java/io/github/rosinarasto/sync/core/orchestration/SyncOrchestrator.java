@@ -42,7 +42,7 @@ public class SyncOrchestrator {
         log.debug("Computing sync candidates for tickInterval={}, nonBlockedTasks={}", tickInterval, syncTaskStatuses.size());
 
         syncTaskStatuses.sort(Comparator
-                .<SyncTaskStatusBaseEntity>comparingInt(status -> syncScoringService.score(status, tickInterval))
+                .<SyncTaskStatusBaseEntity>comparingInt(syncScoringService::score)
                 .reversed());
 
         int allowed = rateLimitService.allowedFor(tickInterval);

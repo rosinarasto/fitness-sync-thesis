@@ -33,15 +33,26 @@ class SyncScoringServiceTest {
         status.setManualBoost(1); // +10
 
         // 100 - 10 + 10 = 100
-        assertEquals(100, syncScoringService.score(status, Duration.ofSeconds(60)));
+        assertEquals(100, syncScoringService.score(status));
     }
 
     @Test
-    void score_addsPriorityWhenLastSuccessIsOlderThan24Hours() {
+    void score_addsPriorityBasedOnTimeSinceLastSuccessInSteps() {
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setLastSuccessAt(NOW.minus(Duration.ofHours(25)));
 
-        assertEquals(105, syncScoringService.score(status, Duration.ofSeconds(60)));
+        // Defaults: +2 per 8 hours, capped at 72 hours.
+        // 25h => floor(25/8)=3 steps => +6
+        assertEquals(106, syncScoringService.score(status));
+    }
+
+    @Test
+    void score_capsStaleSuccessRewardAt72Hours() {
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
+        status.setLastSuccessAt(NOW.minus(Duration.ofHours(200)));
+
+        // cap 72h => floor(72/8)=9 steps => +18
+        assertEquals(118, syncScoringService.score(status));
     }
 
     @Test
@@ -50,7 +61,7 @@ class SyncScoringServiceTest {
         status.setLastAttemptAt(NOW.minus(Duration.ofMinutes(30)));
 
         // recentAttemptThreshold defaults to 1 hour.
-        assertEquals(95, syncScoringService.score(status, Duration.ofSeconds(60)));
+        assertEquals(95, syncScoringService.score(status));
     }
 
     @Test
@@ -58,6 +69,6 @@ class SyncScoringServiceTest {
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setConsecutiveFailures(50); // -250
 
-        assertEquals(0, syncScoringService.score(status, Duration.ofSeconds(60)));
+        assertEquals(0, syncScoringService.score(status));
     }
 }
