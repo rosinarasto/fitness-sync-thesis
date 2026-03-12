@@ -2,6 +2,10 @@
 
 Library (Spring Boot *starter-style*) for synchronizing fitness data with a focus on **bounded / incremental sync**.
 
+## License
+
+Licensed under the Apache License, Version 2.0. See the [LICENSE](LICENSE) file.
+
 This repository is split into:
 
 - **`sync-core`** – generic sync engine (candidate selection, scoring, retry/backoff, rate-limit-aware scheduling, persisted task statuses)
