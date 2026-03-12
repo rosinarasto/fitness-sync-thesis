@@ -8,10 +8,6 @@ val springBootVersion = "3.2.5"
 allprojects {
     group = "io.github.rosinarasto"
     version = "0.1.0-SNAPSHOT"
-
-    repositories {
-        mavenCentral()
-    }
 }
 
 subprojects {
