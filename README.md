@@ -4,7 +4,7 @@ Library (Spring Boot *starter-style*) for synchronizing fitness data with a focu
 
 ## License
 
-Licensed under the Apache License, Version 2.0. See the [LICENSE](LICENSE) file.
+Licensed under the MIT License. See the [LICENSE](LICENSE) file.
 
 This repository is split into:
 
