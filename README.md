@@ -128,6 +128,11 @@ Cursor phases (`StravaActivitiesCursorPhase`):
 - `LIST_IDS` – calls Strava API to fetch one page of activity stubs and stores their IDs
 - `FETCH_DETAILS` – iterates through pending IDs and fetches one activity detail per tick, passing it to `StravaDataSink.persistActivity(...)`
 
+`StravaDataSink.persistActivity(...)` is part of the embedding application's SPI boundary. Its implementation should be
+transactional/atomic (`@Transactional`, `TransactionTemplate`, or equivalent) so a failed write does not leave partial
+data behind. If persistence fails, the method should throw an exception and the current sync step is considered failed,
+so the normal retry/backoff logic can handle it.
+
 When the cursor is completed:
 
 - status is updated with `fetchedUntil = cursor.maxStartDate`
@@ -170,6 +175,10 @@ tick
        (DETAIL)   -> StravaActivitiesService.fetchActivity  -> StravaApiClient.fetchActivity
        -> StravaDataSink.persistActivity (implemented by the app)
 ```
+
+For idempotency, the embedding application should treat `StravaActivityDto.stravaId` as the stable external identifier
+of the Strava activity and use it as a unique key when persisting data. This prevents duplicates if the same activity
+is fetched again after a retry, restart, or partial sync progress.
 
 ### Rate limit snapshots
 
