@@ -132,7 +132,7 @@ public class StravaApiClient {
         Instant now = clock.instant();
 
         long after = resolveAfter(now, lookBackWindow, fetchedUntil, isUpdate);
-        long before = resolveBefore(now, lookBackWindow, fetchedUntil, isUpdate);
+        long before = now.getEpochSecond();
 
         return requestFactory.buildUri(
                 STRAVA_ACTIVITIES_URL,
@@ -152,15 +152,6 @@ public class StravaApiClient {
 
         long after = fetchedUntil.minus(lookBackWindow).getEpochSecond();
         return Math.min(after, now.getEpochSecond());
-    }
-
-    private long resolveBefore(Instant now, Duration lookBackWindow, Instant fetchedUntil, boolean isUpdate) {
-        if (isUpdate || fetchedUntil == null) {
-            return now.getEpochSecond();
-        }
-
-        long before = fetchedUntil.plus(lookBackWindow).getEpochSecond();
-        return Math.min(before, now.getEpochSecond());
     }
 
     private long resolveWindowAfter(Instant now, Duration lookBackWindow) {
