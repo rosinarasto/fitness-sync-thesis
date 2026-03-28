@@ -119,19 +119,22 @@ Activities sync is designed so that *one task execution does at most 1 HTTP requ
 `ActivitiesSyncTask.execute(athleteId)`:
 
 1. loads `StravaTokenEntity` from DB and refreshes it if expired (`TokenManagementService.ensureValidToken`)
-2. determines sync parameters (`days`, `isUpdate`) from status overrides or `ActivitiesSyncSettings` defaults
+2. determines sync parameters (`lookBackWindow`, `isUpdate`) from status overrides or `ActivitiesSyncSettings` defaults
 3. gets/creates a per-athlete cursor `StravaActivitiesCursorEntity` (`StravaActivitiesCursorService`)
 4. executes **one step** via `ActivitiesSyncRunner.runOneStep(...)`
 
 Cursor phases (`StravaActivitiesCursorPhase`):
-
-- `LIST_IDS` – calls Strava API to fetch one page of activity stubs and stores their IDs
+- `LIST_IDS` – calls Strava API to fetch one page of activity stubs, deduplicates IDs, and on refresh runs filters out activities that already exist locally
 - `FETCH_DETAILS` – iterates through pending IDs and fetches one activity detail per tick, passing it to `StravaDataSink.persistActivity(...)`
 
 `StravaDataSink.persistActivity(...)` is part of the embedding application's SPI boundary. Its implementation should be
 transactional/atomic (`@Transactional`, `TransactionTemplate`, or equivalent) so a failed write does not leave partial
 data behind. If persistence fails, the method should throw an exception and the current sync step is considered failed,
 so the normal retry/backoff logic can handle it.
+
+For refresh runs, the adapter also calls `StravaDataSink.findExistingActivityIds(...)` to avoid fetching details for
+activities that are already persisted locally. Update runs intentionally skip this optimization and reprocess all
+activities in the current look-back window.
 
 When the cursor is completed:
 
@@ -179,6 +182,16 @@ tick
 For idempotency, the embedding application should treat `StravaActivityDto.stravaId` as the stable external identifier
 of the Strava activity and use it as a unique key when persisting data. This prevents duplicates if the same activity
 is fetched again after a retry, restart, or partial sync progress.
+
+The default activities window is a duration-based `lookBackWindow` (default `P7D`). For refresh runs the adapter uses:
+
+- `after = fetchedUntil - lookBackWindow`
+- `before = now`
+
+For update runs the adapter uses:
+
+- `after = now - lookBackWindow`
+- `before = now`
 
 ### Rate limit snapshots
 
@@ -254,9 +267,14 @@ sync.scoring.recentAttemptPenalty=5
 @Component
 class MyStravaDataSink implements StravaDataSink {
   @Override
-  public long persistActivity(Long athleteId, StravaActivityDto activity, boolean isUpdate) {
-    // write to your DB
-    return 1;
+  public java.util.Set<Long> findExistingActivityIds(Long athleteId, java.util.Collection<Long> stravaActivityIds) {
+    // return already persisted Strava activity IDs for this athlete
+    return java.util.Set.of();
+  }
+
+  @Override
+  public void persistActivity(Long athleteId, StravaActivityDto activity, boolean isUpdate) {
+    // write to your DB using activity.stravaId() as unique external key / upsert key
   }
 
   @Override
@@ -295,7 +313,7 @@ class SyncScheduler {
 
 ### Manually triggering sync
 
-- activities: `ActivitiesSyncRequestService.refreshActivities(days, isUpdate)` or `refreshAthleteActivities(...)`
+- activities: `ActivitiesSyncRequestService.refreshActivities(lookBackWindow, isUpdate)` or `refreshAthleteActivities(...)`
 - weight: `WeightSyncRequestService.refreshWeights()` or `refreshAthleteWeight(...)`
 
 These API methods set `manualBoost` on task statuses and (for activities) reset/delete the cursor so the sync restarts with the new parameters.
