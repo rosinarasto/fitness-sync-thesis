@@ -62,7 +62,7 @@ class ActivitiesSyncTaskTest {
     void execute_usesOverridesWhenSet_andStoresLatestFetchedUntil() {
         var token = createStravaTokenEntity();
         var status =  createActivitiesSyncTaskStatusEntity(Duration.ofDays(7), true);
-        var cursor = createStravaActivitiesCursorEntity(7, true);
+        var cursor = createStravaActivitiesCursorEntity();
 
         when(tokenRepository.findById(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(token));
         when(statusHandler.getByAthleteIdOrThrow(DEFAULT_ATHLETE_ID)).thenReturn(status);
@@ -77,7 +77,7 @@ class ActivitiesSyncTaskTest {
     void execute_setsFetchedUntilNullWhenNoActivities() {
         var token = createStravaTokenEntity();
         var status = createActivitiesSyncTaskStatusEntity(null, false);
-        var cursor = createStravaActivitiesCursorEntity(7, false);
+        var cursor = createStravaActivitiesCursorEntity();
 
         when(tokenRepository.findById(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(token));
         when(statusHandler.getByAthleteIdOrThrow(DEFAULT_ATHLETE_ID)).thenReturn(status);
@@ -99,11 +99,9 @@ class ActivitiesSyncTaskTest {
         return status;
     }
 
-    private StravaActivitiesCursorEntity createStravaActivitiesCursorEntity(int days, boolean isUpdate) {
+    private StravaActivitiesCursorEntity createStravaActivitiesCursorEntity() {
         var cursor = new StravaActivitiesCursorEntity();
         cursor.setAthleteId(ActivitiesSyncTaskTest.DEFAULT_ATHLETE_ID);
-        cursor.setDays(days);
-        cursor.setUpdate(isUpdate);
         cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
         cursor.setNextPage(1);
         cursor.setPendingIds(List.of());

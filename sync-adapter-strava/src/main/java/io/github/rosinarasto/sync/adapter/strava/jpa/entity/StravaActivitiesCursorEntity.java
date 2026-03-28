@@ -42,12 +42,6 @@ public class StravaActivitiesCursorEntity {
     @Column(name = "last_page", nullable = false)
     private boolean lastPage;
 
-    @Column(name = "days", nullable = false)
-    private int days;
-
-    @Column(name = "is_update", nullable = false)
-    private boolean isUpdate;
-
     /**
      * Tracks max activity start date seen during the run.
      */
@@ -109,22 +103,6 @@ public class StravaActivitiesCursorEntity {
 
     public void setLastPage(boolean lastPage) {
         this.lastPage = lastPage;
-    }
-
-    public int getDays() {
-        return days;
-    }
-
-    public void setDays(int days) {
-        this.days = days;
-    }
-
-    public boolean isUpdate() {
-        return isUpdate;
-    }
-
-    public void setUpdate(boolean update) {
-        isUpdate = update;
     }
 
     public Instant getMaxStartDate() {

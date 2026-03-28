@@ -24,8 +24,7 @@ public class StravaActivitiesCursorService {
 
     public StravaActivitiesCursorEntity getOrCreate(Long athleteId, int days, boolean isUpdate) {
         return repository.findWithPendingIdsByAthleteId(athleteId)
-                .map(existing -> ensureCompatible(existing, days, isUpdate))
-                .orElseGet(() -> repository.save(newCursor(athleteId, days, isUpdate)));
+                .orElseGet(() -> repository.save(newCursor(athleteId)));
     }
 
     public StravaActivitiesCursorEntity save(StravaActivitiesCursorEntity cursor) {
@@ -41,18 +40,11 @@ public class StravaActivitiesCursorService {
         repository.deleteAllByAthleteIdIn(athleteIds);
     }
 
-    private StravaActivitiesCursorEntity ensureCompatible(StravaActivitiesCursorEntity cursor, int days, boolean isUpdate) {
-        if (cursor.getDays() == days && cursor.isUpdate() == isUpdate) {
-            return cursor;
-        }
-        return reset(cursor, days, isUpdate);
-    }
-
-    private StravaActivitiesCursorEntity newCursor(Long athleteId, int days, boolean isUpdate) {
+    private StravaActivitiesCursorEntity newCursor(Long athleteId) {
         Instant now = clock.instant();
         StravaActivitiesCursorEntity cursor = new StravaActivitiesCursorEntity();
         cursor.setAthleteId(athleteId);
-        setToDefaultState(cursor, days, isUpdate);
+        setToDefaultState(cursor);
         cursor.setCreatedAt(now);
         cursor.setUpdatedAt(now);
         return cursor;
@@ -60,14 +52,12 @@ public class StravaActivitiesCursorService {
 
     public StravaActivitiesCursorEntity reset(StravaActivitiesCursorEntity cursor, int days, boolean isUpdate) {
         Instant now = clock.instant();
-        setToDefaultState(cursor, days, isUpdate);
+        setToDefaultState(cursor);
         cursor.setUpdatedAt(now);
         return repository.save(cursor);
     }
 
-    private void setToDefaultState(StravaActivitiesCursorEntity cursor, int days, boolean isUpdate) {
-        cursor.setDays(days);
-        cursor.setUpdate(isUpdate);
+    private void setToDefaultState(StravaActivitiesCursorEntity cursor) {
         cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
         cursor.setNextPage(1);
         cursor.setPendingIds(new ArrayList<>());

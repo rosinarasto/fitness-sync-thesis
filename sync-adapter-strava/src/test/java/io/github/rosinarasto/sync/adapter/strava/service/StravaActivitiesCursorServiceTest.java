@@ -46,8 +46,6 @@ class StravaActivitiesCursorServiceTest {
         StravaActivitiesCursorEntity created = service.getOrCreate(DEFAULT_ATHLETE_ID, 7, true);
 
         assertEquals(DEFAULT_ATHLETE_ID, created.getAthleteId());
-        assertEquals(7, created.getDays());
-        assertTrue(created.isUpdate());
         assertEquals(StravaActivitiesCursorPhase.LIST_IDS, created.getPhase());
         assertEquals(1, created.getNextPage());
         assertEquals(List.of(), created.getPendingIds());
@@ -59,25 +57,15 @@ class StravaActivitiesCursorServiceTest {
     }
 
     @Test
-    void getOrCreate_resetsExistingCursorWhenDaysOrUpdateChange() {
+    void getOrCreate_returnsExistingCursorWhenAlreadyPresent() {
         StravaActivitiesCursorEntity existing = getStravaActivitiesCursorEntity();
 
         when(repository.findWithPendingIdsByAthleteId(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(existing));
-        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         StravaActivitiesCursorEntity result = service.getOrCreate(DEFAULT_ATHLETE_ID, 7, true);
 
-        // same instance, reset in-place
         assertEquals(existing, result);
-        assertEquals(7, result.getDays());
-        assertTrue(result.isUpdate());
-        assertEquals(StravaActivitiesCursorPhase.LIST_IDS, result.getPhase());
-        assertEquals(1, result.getNextPage());
-        assertEquals(List.of(), result.getPendingIds());
-        assertEquals(0, result.getPendingIndex());
-        assertFalse(result.isLastPage());
-        assertNull(result.getMaxStartDate());
-        assertEquals(NOW, result.getUpdatedAt());
+        verify(repository).findWithPendingIdsByAthleteId(DEFAULT_ATHLETE_ID);
     }
 
     @Test
@@ -106,8 +94,6 @@ class StravaActivitiesCursorServiceTest {
     private StravaActivitiesCursorEntity getStravaActivitiesCursorEntity() {
         StravaActivitiesCursorEntity existing = new StravaActivitiesCursorEntity();
         existing.setAthleteId(DEFAULT_ATHLETE_ID);
-        existing.setDays(15);
-        existing.setUpdate(false);
         existing.setPhase(StravaActivitiesCursorPhase.FETCH_DETAILS);
         existing.setNextPage(5);
         existing.setPendingIds(List.of(1L, 2L));
