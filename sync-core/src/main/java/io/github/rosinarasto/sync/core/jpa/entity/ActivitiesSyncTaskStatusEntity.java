@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 
+import java.time.Duration;
 import java.time.Instant;
 
 /**
@@ -14,8 +15,8 @@ import java.time.Instant;
 @DiscriminatorValue("ACTIVITIES")
 public class ActivitiesSyncTaskStatusEntity extends SyncTaskStatusBaseEntity {
 
-    @Column(name = "override_days")
-    private Integer overrideDays;
+    @Column(name = "override_look_back_window")
+    private Duration overrideLookBackWindow;
 
     @Column(name = "override_is_update")
     private Boolean overrideIsUpdate;
@@ -30,12 +31,12 @@ public class ActivitiesSyncTaskStatusEntity extends SyncTaskStatusBaseEntity {
         super(athleteId, SyncTaskType.ACTIVITIES);
     }
 
-    public Integer getOverrideDays() {
-        return overrideDays;
+    public Duration getOverrideLookBackWindow() {
+        return overrideLookBackWindow;
     }
 
-    public void setOverrideDays(Integer overrideDays) {
-        this.overrideDays = overrideDays;
+    public void setOverrideLookBackWindow(Duration overrideLookBackWindow) {
+        this.overrideLookBackWindow = overrideLookBackWindow;
     }
 
     public Boolean getOverrideIsUpdate() {
@@ -55,7 +56,7 @@ public class ActivitiesSyncTaskStatusEntity extends SyncTaskStatusBaseEntity {
     }
 
     public void clearManualOverrides() {
-        this.overrideDays = null;
+        this.overrideLookBackWindow = null;
         this.overrideIsUpdate = null;
     }
 }

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.util.List;
 
 import static org.mockito.Mockito.*;
@@ -43,27 +44,27 @@ class ActivitiesSyncRequestServiceImplTest {
 
     @Test
     void refreshActivities_clearsCursorsForBoostedAthletes() {
-        when(activitiesSyncTaskService.setManualBoost(7, false)).thenReturn(List.of(1L, 2L, 3L));
+        when(activitiesSyncTaskService.setManualBoost(Duration.ofDays(7), false)).thenReturn(List.of(1L, 2L, 3L));
 
-        service.refreshActivities(7, false);
+        service.refreshActivities(Duration.ofDays(7), false);
 
         verify(cursorService).deleteAll(List.of(1L, 2L, 3L));
     }
 
     @Test
     void refreshAthleteActivities_clearsCursorForThatAthlete() {
-        service.refreshAthleteActivities(10L, 7, true);
+        service.refreshAthleteActivities(10L, Duration.ofDays(7), true);
 
         verify(tokenLookupService).assertAthleteExists(10L);
-        verify(activitiesSyncTaskService).setManualBoostForAthlete(10L, 7, true);
+        verify(activitiesSyncTaskService).setManualBoostForAthlete(10L, Duration.ofDays(7), true);
         verify(cursorService).delete(10L);
     }
 
     @Test
     void refreshActivities_doesNotDeleteAllWhenNoAthletesBoosted() {
-        when(activitiesSyncTaskService.setManualBoost(7, false)).thenReturn(List.of());
+        when(activitiesSyncTaskService.setManualBoost(Duration.ofDays(7), false)).thenReturn(List.of());
 
-        service.refreshActivities(7, false);
+        service.refreshActivities(Duration.ofDays(7), false);
 
         verify(cursorService).deleteAll(List.of());
         verifyNoMoreInteractions(cursorService);

@@ -1,5 +1,6 @@
 package io.github.rosinarasto.sync.core.api;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -17,18 +18,18 @@ public interface ActivitiesSyncTaskService {
     /**
      * Triggers manual activities sync for all athletes by enabling a manual boost and updating per-athlete sync config.
      *
-     * @param days     how many days back to sync
+     * @param lookBackWindow overlap window used for activity sync requests
      * @param isUpdate whether already-known activities should be re-processed/updated
      * @return list of athlete identifiers that were boosted
      */
-    List<Long> setManualBoost(int days, boolean isUpdate);
+    List<Long> setManualBoost(Duration lookBackWindow, boolean isUpdate);
 
     /**
      * Triggers manual activities sync for a single athlete by enabling a manual boost and updating sync config.
      *
      * @param athleteId identifier of the athlete to refresh
-     * @param days      how many days back to sync
+     * @param lookBackWindow overlap window used for activity sync requests
      * @param isUpdate  whether already-known activities should be re-processed/updated
      */
-    void setManualBoostForAthlete(Long athleteId, int days, boolean isUpdate);
+    void setManualBoostForAthlete(Long athleteId, Duration lookBackWindow, boolean isUpdate);
 }

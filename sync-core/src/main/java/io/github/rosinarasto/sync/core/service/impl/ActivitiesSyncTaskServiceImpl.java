@@ -4,6 +4,8 @@ import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
 import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.util.Validation;
+
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -26,12 +28,12 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
     }
 
     @Override
-    public List<Long> setManualBoost(int days, boolean isUpdate) {
-        validateDays(days);
+    public List<Long> setManualBoost(Duration lookBackWindow, boolean isUpdate) {
+        validateLookBackWindow(lookBackWindow);
         var tasks = activitiesSyncTaskStatusRepository.findAll();
         tasks.forEach(task -> {
             task.setManualBoost(task.getManualBoost() + 1);
-            task.setOverrideDays(days);
+            task.setOverrideLookBackWindow(lookBackWindow);
             task.setOverrideIsUpdate(isUpdate);
         });
 
@@ -42,13 +44,13 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
     }
 
     @Override
-    public void setManualBoostForAthlete(Long athleteId, int days, boolean isUpdate) {
+    public void setManualBoostForAthlete(Long athleteId, Duration lookBackWindow, boolean isUpdate) {
         validateAthleteId(athleteId);
-        validateDays(days);
+        validateLookBackWindow(lookBackWindow);
         var task = activitiesSyncTaskStatusRepository.findByAthleteId(athleteId)
                 .orElseThrow(() -> new IllegalArgumentException("Activities sync task does not exist for athleteId=" + athleteId));
         task.setManualBoost(task.getManualBoost() + 1);
-        task.setOverrideDays(days);
+        task.setOverrideLookBackWindow(lookBackWindow);
         task.setOverrideIsUpdate(isUpdate);
 
         activitiesSyncTaskStatusRepository.save(task);
@@ -59,7 +61,10 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
         Validation.requirePositive(athleteId, "Athlete ID must be a positive number.");
     }
 
-    private void validateDays(int days) {
-        Validation.requirePositive(days, "Days must be a positive number.");
+    private void validateLookBackWindow(Duration lookBackWindow) {
+        Validation.requireNonNull(lookBackWindow, "Look-back window must be provided.");
+        if (lookBackWindow.isZero() || lookBackWindow.isNegative()) {
+            throw new IllegalArgumentException("Look-back window must be a positive duration.");
+        }
     }
 }

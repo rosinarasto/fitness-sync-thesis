@@ -12,6 +12,7 @@ import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenVa
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -51,18 +52,18 @@ public class StravaActivitiesService {
     public ActivityIdPage getActivityIds(
             StravaTokenEntity stravaToken,
             int page,
-            int days,
+            Duration lookBackWindow,
             Instant fetchedUntil,
             boolean isUpdate
     ) {
         stravaTokenValidator.validateTokenEntity(stravaToken);
         stravaRequestValidator.validatePageNumber(page);
-        stravaRequestValidator.validateDays(days);
+        stravaRequestValidator.validateLookBackWindow(lookBackWindow);
 
         var responses = stravaApiClient.getActivitiesForAthlete(
                 stravaToken.getAccessToken(),
                 page,
-                days,
+                lookBackWindow,
                 fetchedUntil,
                 isUpdate
         );

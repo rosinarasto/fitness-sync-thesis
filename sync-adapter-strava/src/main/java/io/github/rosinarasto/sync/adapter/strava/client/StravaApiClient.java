@@ -69,7 +69,7 @@ public class StravaApiClient {
      *
      * @param accessToken Strava OAuth access token
      * @param pageNumber  page number to request (1-based)
-     * @param days        how many days back to look
+     * @param lookBackWindow overlap window used when querying activities
      * @param fetchedUntil last fetched timestamp used as a refresh cursor (ignored for update runs)
      * @param isUpdate     update run scans the whole time window, refresh run uses cursor within the time window
      * @return array of activity stubs (containing at least the activity ID)
@@ -77,16 +77,16 @@ public class StravaApiClient {
     public StravaActivitiesResponse[] getActivitiesForAthlete(
             String accessToken,
             int pageNumber,
-            int days,
+            Duration lookBackWindow,
             Instant fetchedUntil,
             boolean isUpdate
     ) {
         stravaTokenValidator.validateAccessToken(accessToken);
         stravaRequestValidator.validatePageNumber(pageNumber);
-        stravaRequestValidator.validateDays(days);
+        stravaRequestValidator.validateLookBackWindow(lookBackWindow);
         HttpRequest activitiesRequest = requestFactory.authorizedGet(
                 accessToken,
-                getStravaActivityRequestUri(pageNumber, days, fetchedUntil, isUpdate)
+                getStravaActivityRequestUri(pageNumber, lookBackWindow, fetchedUntil, isUpdate)
         );
 
         return sendAndParseJson(activitiesRequest, StravaActivitiesResponse[].class);
@@ -128,11 +128,11 @@ public class StravaApiClient {
         return jsonMapper.mapJsonToObject(response.body(), clazz);
     }
 
-    private URI getStravaActivityRequestUri(int pageNumber, int days, Instant fetchedUntil, boolean isUpdate) {
+    private URI getStravaActivityRequestUri(int pageNumber, Duration lookBackWindow, Instant fetchedUntil, boolean isUpdate) {
         Instant now = clock.instant();
 
-        long after = resolveAfter(now, days, fetchedUntil, isUpdate);
-        long before = resolveBefore(now, days, fetchedUntil, isUpdate);
+        long after = resolveAfter(now, lookBackWindow, fetchedUntil, isUpdate);
+        long before = resolveBefore(now, lookBackWindow, fetchedUntil, isUpdate);
 
         return requestFactory.buildUri(
                 STRAVA_ACTIVITIES_URL,
@@ -145,25 +145,25 @@ public class StravaApiClient {
         );
     }
 
-    private long resolveAfter(Instant now, int days, Instant fetchedUntil, boolean isUpdate) {
+    private long resolveAfter(Instant now, Duration lookBackWindow, Instant fetchedUntil, boolean isUpdate) {
         if (isUpdate || fetchedUntil == null) {
-            return resolveWindowAfter(now, days);
+            return resolveWindowAfter(now, lookBackWindow);
         }
 
-        long after = fetchedUntil.minus(Duration.ofMinutes(5)).getEpochSecond();
+        long after = fetchedUntil.minus(lookBackWindow).getEpochSecond();
         return Math.min(after, now.getEpochSecond());
     }
 
-    private long resolveBefore(Instant now, int days, Instant fetchedUntil, boolean isUpdate) {
+    private long resolveBefore(Instant now, Duration lookBackWindow, Instant fetchedUntil, boolean isUpdate) {
         if (isUpdate || fetchedUntil == null) {
             return now.getEpochSecond();
         }
 
-        long before = fetchedUntil.plus(Duration.ofDays(days)).getEpochSecond();
+        long before = fetchedUntil.plus(lookBackWindow).getEpochSecond();
         return Math.min(before, now.getEpochSecond());
     }
 
-    private long resolveWindowAfter(Instant now, int days) {
-        return now.minus(Duration.ofDays(days)).getEpochSecond();
+    private long resolveWindowAfter(Instant now, Duration lookBackWindow) {
+        return now.minus(lookBackWindow).getEpochSecond();
     }
 }

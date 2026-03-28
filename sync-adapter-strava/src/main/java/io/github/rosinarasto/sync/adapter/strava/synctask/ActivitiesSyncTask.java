@@ -9,6 +9,8 @@ import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 
+import java.time.Duration;
+
 /**
  * Synchronization task for activities sync.
  */
@@ -50,10 +52,13 @@ public class ActivitiesSyncTask implements SyncTask {
 
         var status = activitiesSyncTaskStatusHandler.getByAthleteIdOrThrow(athleteId);
 
-        int days = status.getOverrideDays() != null ? status.getOverrideDays() : settings.defaultDays();
+        Duration lookBackWindow = status.getOverrideLookBackWindow() != null
+                ? status.getOverrideLookBackWindow()
+                : settings.defaultLookBackWindow();
         boolean isUpdate = status.getOverrideIsUpdate() != null ? status.getOverrideIsUpdate() : settings.defaultIsUpdate();
 
+        int days = Math.toIntExact(lookBackWindow.toDays());
         StravaActivitiesCursorEntity cursor = cursorService.getOrCreate(athleteId, days, isUpdate);
-        runner.runOneStep(athleteId, token, status, cursor, status.getFetchedUntil(), days, isUpdate);
+        runner.runOneStep(athleteId, token, status, cursor, status.getFetchedUntil(), lookBackWindow, isUpdate);
     }
 }

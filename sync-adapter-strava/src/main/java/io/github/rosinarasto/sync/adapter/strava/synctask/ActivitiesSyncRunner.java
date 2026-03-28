@@ -13,6 +13,7 @@ import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,24 +50,24 @@ public class ActivitiesSyncRunner {
             ActivitiesSyncTaskStatusEntity status,
             StravaActivitiesCursorEntity cursor,
             Instant fetchedUntil,
-            int days,
+            Duration lookBackWindow,
             boolean isUpdate
     ) {
         log.debug(
-                "Activities sync step athleteId={} phase={} nextPage={} pendingIndex={} lastPage={} fetchedUntil={} days={} isUpdate={} maxStartDate={}",
+                "Activities sync step athleteId={} phase={} nextPage={} pendingIndex={} lastPage={} fetchedUntil={} lookBackWindow={} isUpdate={} maxStartDate={}",
                 athleteId,
                 cursor.getPhase(),
                 cursor.getNextPage(),
                 cursor.getPendingIndex(),
                 cursor.isLastPage(),
                 fetchedUntil,
-                days,
+                lookBackWindow,
                 isUpdate,
                 cursor.getMaxStartDate()
         );
 
         if (cursor.getPhase() == StravaActivitiesCursorPhase.LIST_IDS) {
-            fetchOneIdsPage(cursor, token, fetchedUntil, days, isUpdate);
+            fetchOneIdsPage(cursor, token, fetchedUntil, lookBackWindow, isUpdate);
             return;
         }
 
@@ -93,21 +94,21 @@ public class ActivitiesSyncRunner {
             StravaActivitiesCursorEntity cursor,
             StravaTokenEntity token,
             Instant fetchedUntil,
-            int days,
+            Duration lookBackWindow,
             boolean isUpdate
     ) {
         log.debug(
-                "Listing activity IDs athleteId={} page={} days={} fetchedUntil={} isUpdate={}",
+                "Listing activity IDs athleteId={} page={} lookBackWindow={} fetchedUntil={} isUpdate={}",
                 cursor.getAthleteId(),
                 cursor.getNextPage(),
-                days,
+                lookBackWindow,
                 fetchedUntil,
                 isUpdate
         );
         ActivityIdPage pageResult = stravaActivitiesService.getActivityIds(
                 token,
                 cursor.getNextPage(),
-                days,
+                lookBackWindow,
                 fetchedUntil,
                 isUpdate
         );

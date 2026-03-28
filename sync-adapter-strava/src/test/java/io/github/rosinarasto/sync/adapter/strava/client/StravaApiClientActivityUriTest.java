@@ -23,6 +23,7 @@ import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -77,7 +78,7 @@ class StravaApiClientActivityUriTest {
 
     @Test
     void getActivitiesForAthlete_refresh_usesCursorWindowWithOverlap_andCapsBeforeAtNow() {
-        URI uri = requestActivitiesUri(1, 2, Instant.parse("2024-01-10T09:00:00Z"), false);
+        URI uri = requestActivitiesUri(1, Duration.ofMinutes(5), Instant.parse("2024-01-10T09:00:00Z"), false);
 
         assertEquals(
                 "https://www.strava.com/api/v3/activities?after=1704876900&before=1704880800&page=1&per_page=200",
@@ -87,7 +88,7 @@ class StravaApiClientActivityUriTest {
 
     @Test
     void getActivitiesForAthlete_update_usesNowWindow() {
-        URI uri = requestActivitiesUri(2, 2, Instant.EPOCH, true);
+        URI uri = requestActivitiesUri(2, Duration.ofDays(2), Instant.EPOCH, true);
 
         assertEquals(
                 "https://www.strava.com/api/v3/activities?after=1704708000&before=1704880800&page=2&per_page=200",
@@ -97,7 +98,7 @@ class StravaApiClientActivityUriTest {
 
     @Test
     void getActivitiesForAthlete_update_ignoresFetchedUntil() {
-        URI uri = requestActivitiesUri(1, 2, Instant.parse("2000-01-01T00:00:00Z"), true);
+        URI uri = requestActivitiesUri(1, Duration.ofDays(2), Instant.parse("2000-01-01T00:00:00Z"), true);
 
         assertEquals(
                 "https://www.strava.com/api/v3/activities?after=1704708000&before=1704880800&page=1&per_page=200",
@@ -105,8 +106,8 @@ class StravaApiClientActivityUriTest {
         );
     }
 
-    private URI requestActivitiesUri(int page, int days, Instant fetchedUntil, boolean isUpdate) {
-        client.getActivitiesForAthlete("access", page, days, fetchedUntil, isUpdate);
+    private URI requestActivitiesUri(int page, Duration lookBackWindow, Instant fetchedUntil, boolean isUpdate) {
+        client.getActivitiesForAthlete("access", page, lookBackWindow, fetchedUntil, isUpdate);
 
         var requestCaptor = org.mockito.ArgumentCaptor.forClass(HttpRequest.class);
         verify(httpService).sendRequestAndReturnRawResponse(requestCaptor.capture());

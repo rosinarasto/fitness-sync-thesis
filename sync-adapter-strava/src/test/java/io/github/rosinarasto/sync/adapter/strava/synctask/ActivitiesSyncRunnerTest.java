@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -55,10 +56,10 @@ class ActivitiesSyncRunnerTest {
         cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
         cursor.setNextPage(1);
 
-        when(stravaActivitiesService.getActivityIds(token, 1, 15, null, false))
+        when(stravaActivitiesService.getActivityIds(token, 1, Duration.ofDays(15), null, false))
                 .thenReturn(new ActivityIdPage(List.of(1L, 2L), true));
 
-        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, 15, false);
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), false);
 
         assertEquals(StravaActivitiesCursorPhase.FETCH_DETAILS, cursor.getPhase());
         assertEquals(List.of(1L, 2L), cursor.getPendingIds());
@@ -82,7 +83,7 @@ class ActivitiesSyncRunnerTest {
         var activity = new StravaActivityDto(10L, Instant.parse("2024-01-02T10:00:00Z"), null, 0.0, null, null, null, null, null, "Ride");
         when(stravaActivitiesService.fetchActivity(token, 10L)).thenReturn(activity);
 
-        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, 15, true);
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), true);
 
         verify(stravaDataSink).persistActivity(ATHLETE_ID, activity, true);
         assertEquals(1, cursor.getPendingIndex());
@@ -106,7 +107,7 @@ class ActivitiesSyncRunnerTest {
         cursor.setLastPage(false);
         cursor.setNextPage(1);
 
-        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, 15, false);
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), false);
 
         assertEquals(StravaActivitiesCursorPhase.LIST_IDS, cursor.getPhase());
         assertEquals(2, cursor.getNextPage());

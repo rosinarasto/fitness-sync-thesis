@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +26,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ActivitiesSyncTaskTest {
 
-    private static final ActivitiesSyncSettings DEFAULT_ACTIVITIES_SYNC_SETTINGS = new ActivitiesSyncSettings(15, false);
+    private static final ActivitiesSyncSettings DEFAULT_ACTIVITIES_SYNC_SETTINGS = new ActivitiesSyncSettings(Duration.ofDays(7), false);
     private static final Long DEFAULT_ATHLETE_ID = 123L;
 
     @Mock
@@ -60,7 +61,7 @@ class ActivitiesSyncTaskTest {
     @Test
     void execute_usesOverridesWhenSet_andStoresLatestFetchedUntil() {
         var token = createStravaTokenEntity();
-        var status =  createActivitiesSyncTaskStatusEntity(7, true);
+        var status =  createActivitiesSyncTaskStatusEntity(Duration.ofDays(7), true);
         var cursor = createStravaActivitiesCursorEntity(7, true);
 
         when(tokenRepository.findById(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(token));
@@ -69,31 +70,31 @@ class ActivitiesSyncTaskTest {
 
         activitiesSyncTask.execute(DEFAULT_ATHLETE_ID);
 
-        verify(runner).runOneStep(DEFAULT_ATHLETE_ID, token, status, cursor, status.getFetchedUntil(), 7, true);
+        verify(runner).runOneStep(DEFAULT_ATHLETE_ID, token, status, cursor, status.getFetchedUntil(), Duration.ofDays(7), true);
     }
 
     @Test
     void execute_setsFetchedUntilNullWhenNoActivities() {
         var token = createStravaTokenEntity();
-        var status = createActivitiesSyncTaskStatusEntity(15, false);
-        var cursor = createStravaActivitiesCursorEntity(15, false);
+        var status = createActivitiesSyncTaskStatusEntity(null, false);
+        var cursor = createStravaActivitiesCursorEntity(7, false);
 
         when(tokenRepository.findById(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(token));
         when(statusHandler.getByAthleteIdOrThrow(DEFAULT_ATHLETE_ID)).thenReturn(status);
-        when(cursorService.getOrCreate(DEFAULT_ATHLETE_ID, 15, false)).thenReturn(cursor);
+        when(cursorService.getOrCreate(DEFAULT_ATHLETE_ID, 7, false)).thenReturn(cursor);
 
         activitiesSyncTask.execute(DEFAULT_ATHLETE_ID);
 
-        verify(runner).runOneStep(DEFAULT_ATHLETE_ID, token, status, cursor, status.getFetchedUntil(), 15, false);
+        verify(runner).runOneStep(DEFAULT_ATHLETE_ID, token, status, cursor, status.getFetchedUntil(), Duration.ofDays(7), false);
     }
 
     private StravaTokenEntity createStravaTokenEntity() {
         return new StravaTokenEntity(ActivitiesSyncTaskTest.DEFAULT_ATHLETE_ID, "access", "refresh", Instant.EPOCH);
     }
 
-    private ActivitiesSyncTaskStatusEntity createActivitiesSyncTaskStatusEntity(int days, boolean isUpdate) {
+    private ActivitiesSyncTaskStatusEntity createActivitiesSyncTaskStatusEntity(Duration lookBackWindow, boolean isUpdate) {
         var status = new ActivitiesSyncTaskStatusEntity(ActivitiesSyncTaskTest.DEFAULT_ATHLETE_ID);
-        status.setOverrideDays(days);
+        status.setOverrideLookBackWindow(lookBackWindow);
         status.setOverrideIsUpdate(isUpdate);
         return status;
     }

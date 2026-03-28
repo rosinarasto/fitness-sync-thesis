@@ -1,5 +1,7 @@
 package io.github.rosinarasto.sync.core.config.settings;
 
+import java.time.Duration;
+
 /**
  * Global default settings for activities synchronization.
  * <p>
@@ -7,11 +9,11 @@ package io.github.rosinarasto.sync.core.config.settings;
  * Manual sync requests may temporarily override these defaults via task status fields.
  */
 public record ActivitiesSyncSettings(
-        int defaultDays,
+        Duration defaultLookBackWindow,
         boolean defaultIsUpdate
 ) {
 
     public static ActivitiesSyncSettings defaults() {
-        return new ActivitiesSyncSettings(15, false);
+        return new ActivitiesSyncSettings(Duration.ofDays(7), false);
     }
 }

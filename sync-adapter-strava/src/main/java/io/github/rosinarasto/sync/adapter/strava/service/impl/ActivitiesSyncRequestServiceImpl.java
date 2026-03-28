@@ -5,6 +5,8 @@ import io.github.rosinarasto.sync.adapter.strava.service.StravaActivitiesCursorS
 import io.github.rosinarasto.sync.adapter.strava.service.StravaTokenLookupService;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
+
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -30,17 +32,17 @@ public class ActivitiesSyncRequestServiceImpl implements ActivitiesSyncRequestSe
     }
 
     @Override
-    public void refreshActivities(int days, boolean isUpdate) {
-        stravaRequestValidator.validateDays(days);
-        List<Long> boosted = activitiesSyncTaskService.setManualBoost(days, isUpdate);
+    public void refreshActivities(Duration lookBackWindow, boolean isUpdate) {
+        stravaRequestValidator.validateLookBackWindow(lookBackWindow);
+        List<Long> boosted = activitiesSyncTaskService.setManualBoost(lookBackWindow, isUpdate);
         cursorService.deleteAll(boosted);
     }
 
     @Override
-    public void refreshAthleteActivities(Long athleteId, int days, boolean isUpdate) {
+    public void refreshAthleteActivities(Long athleteId, Duration lookBackWindow, boolean isUpdate) {
         stravaTokenLookupService.assertAthleteExists(athleteId);
-        stravaRequestValidator.validateDays(days);
-        activitiesSyncTaskService.setManualBoostForAthlete(athleteId, days, isUpdate);
+        stravaRequestValidator.validateLookBackWindow(lookBackWindow);
+        activitiesSyncTaskService.setManualBoostForAthlete(athleteId, lookBackWindow, isUpdate);
         cursorService.delete(athleteId);
     }
 }

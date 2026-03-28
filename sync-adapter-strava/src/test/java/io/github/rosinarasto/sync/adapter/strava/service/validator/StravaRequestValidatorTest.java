@@ -1,8 +1,10 @@
 package io.github.rosinarasto.sync.adapter.strava.service.validator;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,14 +14,15 @@ class StravaRequestValidatorTest {
     private final StravaRequestValidator validator = new StravaRequestValidator();
 
     @Test
-    void validateDays_acceptsPositive() {
-        assertDoesNotThrow(() -> validator.validateDays(1));
+    void validateLookBackWindow_acceptsPositive() {
+        assertDoesNotThrow(() -> validator.validateLookBackWindow(Duration.ofSeconds(1)));
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {0, -1})
-    void validateDays_rejectsNonPositive(int days) {
-        assertThrows(IllegalArgumentException.class, () -> validator.validateDays(days));
+    @Test
+    void validateLookBackWindow_rejectsNullAndNonPositive() {
+        assertThrows(IllegalArgumentException.class, () -> validator.validateLookBackWindow(null));
+        assertThrows(IllegalArgumentException.class, () -> validator.validateLookBackWindow(Duration.ZERO));
+        assertThrows(IllegalArgumentException.class, () -> validator.validateLookBackWindow(Duration.ofSeconds(-1)));
     }
 
     @ParameterizedTest
