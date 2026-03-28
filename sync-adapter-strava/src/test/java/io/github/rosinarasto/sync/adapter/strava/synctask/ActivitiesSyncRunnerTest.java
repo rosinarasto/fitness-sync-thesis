@@ -18,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -66,7 +67,67 @@ class ActivitiesSyncRunnerTest {
         assertEquals(0, cursor.getPendingIndex());
         assertTrue(cursor.isLastPage());
         verify(cursorService).save(cursor);
-        verifyNoInteractions(stravaDataSink);
+        verify(stravaDataSink).findExistingActivityIds(ATHLETE_ID, List.of(1L, 2L));
+    }
+
+    @Test
+    void runOneStep_whenListingIdsDuringRefresh_filtersOutExistingActivities() {
+        var token = new StravaTokenEntity(ATHLETE_ID, "access", "refresh", Instant.EPOCH);
+        var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
+        var cursor = new StravaActivitiesCursorEntity();
+        cursor.setAthleteId(ATHLETE_ID);
+        cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+        cursor.setNextPage(1);
+
+        when(stravaActivitiesService.getActivityIds(token, 1, Duration.ofDays(15), null, false))
+                .thenReturn(new ActivityIdPage(List.of(1L, 2L, 3L), true));
+        when(stravaDataSink.findExistingActivityIds(ATHLETE_ID, List.of(1L, 2L, 3L)))
+                .thenReturn(Set.of(2L));
+
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), false);
+
+        assertEquals(List.of(1L, 3L), cursor.getPendingIds());
+        verify(cursorService).save(cursor);
+    }
+
+    @Test
+    void runOneStep_whenListingIdsDuringRefresh_deduplicatesIdsBeforeFiltering() {
+        var token = new StravaTokenEntity(ATHLETE_ID, "access", "refresh", Instant.EPOCH);
+        var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
+        var cursor = new StravaActivitiesCursorEntity();
+        cursor.setAthleteId(ATHLETE_ID);
+        cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+        cursor.setNextPage(1);
+
+        when(stravaActivitiesService.getActivityIds(token, 1, Duration.ofDays(15), null, false))
+                .thenReturn(new ActivityIdPage(List.of(1L, 2L, 1L, 3L, 2L), true));
+        when(stravaDataSink.findExistingActivityIds(ATHLETE_ID, List.of(1L, 2L, 3L)))
+                .thenReturn(Set.of(2L));
+
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), false);
+
+        assertEquals(List.of(1L, 3L), cursor.getPendingIds());
+        verify(stravaDataSink).findExistingActivityIds(ATHLETE_ID, List.of(1L, 2L, 3L));
+        verify(cursorService).save(cursor);
+    }
+
+    @Test
+    void runOneStep_whenListingIdsDuringUpdate_doesNotFilterExistingActivities() {
+        var token = new StravaTokenEntity(ATHLETE_ID, "access", "refresh", Instant.EPOCH);
+        var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
+        var cursor = new StravaActivitiesCursorEntity();
+        cursor.setAthleteId(ATHLETE_ID);
+        cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+        cursor.setNextPage(1);
+
+        when(stravaActivitiesService.getActivityIds(token, 1, Duration.ofDays(15), null, true))
+                .thenReturn(new ActivityIdPage(List.of(1L, 2L, 3L), true));
+
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), true);
+
+        assertEquals(List.of(1L, 2L, 3L), cursor.getPendingIds());
+        verify(stravaDataSink, never()).findExistingActivityIds(anyLong(), any());
+        verify(cursorService).save(cursor);
     }
 
     @Test

@@ -3,10 +3,30 @@ package io.github.rosinarasto.sync.adapter.strava.api;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaAthleteWeightDto;
 
+import java.util.Collection;
+import java.util.Set;
+
 /**
  * Interface StravaDataSink.
  */
 public interface StravaDataSink {
+
+    /**
+     * Returns Strava activity IDs that are already persisted for the given athlete.
+     * <p>
+     * This method is used by refresh runs to avoid fetching activity details for
+     * activities that are already known locally. Implementations should perform a
+     * batch lookup against the underlying store using the external Strava activity
+     * identifier.
+     * <p>
+     * The returned IDs must be a subset of {@code stravaActivityIds}. Unknown IDs
+     * should simply be omitted from the result.
+     *
+     * @param athleteId athlete id
+     * @param stravaActivityIds candidate Strava activity IDs from the current page
+     * @return subset of IDs that already exist in the local store
+     */
+    Set<Long> findExistingActivityIds(Long athleteId, Collection<Long> stravaActivityIds);
 
     /**
      * Persists a single activity for an athlete.

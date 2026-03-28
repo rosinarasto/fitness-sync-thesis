@@ -16,7 +16,10 @@ import org.slf4j.LoggerFactory;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.LinkedHashSet;
 
 /**
  * Extracted state-machine logic for activities sync.
@@ -121,16 +124,35 @@ public class ActivitiesSyncRunner {
                 pageResult.lastPage()
         );
 
-        if ((cursor.getPendingIds() == null || cursor.getPendingIds().isEmpty()) && pageResult.ids().isEmpty()) {
+        List<Long> pendingIds = resolvePendingIds(cursor.getAthleteId(), pageResult.ids(), isUpdate);
+
+        if ((cursor.getPendingIds() == null || cursor.getPendingIds().isEmpty()) && pendingIds.isEmpty()) {
             cursorService.delete(cursor.getAthleteId());
             return;
         }
 
-        cursor.setPendingIds(new ArrayList<>(pageResult.ids()));
+        cursor.setPendingIds(new ArrayList<>(pendingIds));
         cursor.setPendingIndex(0);
         cursor.setLastPage(pageResult.lastPage());
         cursor.setPhase(StravaActivitiesCursorPhase.FETCH_DETAILS);
         cursorService.save(cursor);
+    }
+
+    private List<Long> resolvePendingIds(Long athleteId, List<Long> pageIds, boolean isUpdate) {
+        List<Long> uniqueIds = new ArrayList<>(new LinkedHashSet<>(pageIds));
+        if (isUpdate || uniqueIds.isEmpty()) {
+            return uniqueIds;
+        }
+
+        Set<Long> existingIds = stravaDataSink.findExistingActivityIds(athleteId, uniqueIds);
+        if (existingIds.isEmpty()) {
+            return uniqueIds;
+        }
+
+        Set<Long> existingIdsSet = new HashSet<>(existingIds);
+        return uniqueIds.stream()
+                .filter(activityId -> !existingIdsSet.contains(activityId))
+                .toList();
     }
 
     private void fetchOneActivityDetail(
