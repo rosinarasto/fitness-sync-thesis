@@ -10,11 +10,11 @@ import io.github.rosinarasto.sync.core.config.settings.SyncCoreSettingsConfigura
 import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
 import io.github.rosinarasto.sync.core.engine.SyncEngineImpl;
 import io.github.rosinarasto.sync.core.execution.SyncExecutor;
-import io.github.rosinarasto.sync.core.execution.registry.SyncTaskRegistry;
+import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskRegistry;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.WeightSyncTaskStatusHandler;
-import io.github.rosinarasto.sync.core.execution.statushandler.registry.SyncTaskStatusHandlerRegistry;
+import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskStatusHandlerRegistry;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.orchestration.SyncOrchestrator;
@@ -108,9 +108,11 @@ public class SyncCoreBeansConfiguration {
     public SyncOrchestrator syncOrchestrator(
             SyncScoringService scoringService,
             SyncTaskStatusService statusService,
-            RateLimitService rateLimitService
+            RateLimitService rateLimitService,
+            SyncTaskRegistry taskRegistry,
+            SyncTaskStatusHandlerRegistry statusHandlerRegistry
     ) {
-        return new SyncOrchestrator(scoringService, statusService, rateLimitService);
+        return new SyncOrchestrator(scoringService, statusService, rateLimitService, taskRegistry, statusHandlerRegistry);
     }
 
     @Bean
@@ -140,11 +142,9 @@ public class SyncCoreBeansConfiguration {
     public SyncExecutor syncExecutor(
             Clock clock,
             BackoffPolicy backoffPolicy,
-            RetryPolicy retryPolicy,
-            SyncTaskRegistry taskRegistry,
-            SyncTaskStatusHandlerRegistry statusHandlerRegistry
+            RetryPolicy retryPolicy
     ) {
-        return new SyncExecutor(clock, backoffPolicy, retryPolicy, taskRegistry, statusHandlerRegistry);
+        return new SyncExecutor(clock, backoffPolicy, retryPolicy);
     }
 
     @Bean

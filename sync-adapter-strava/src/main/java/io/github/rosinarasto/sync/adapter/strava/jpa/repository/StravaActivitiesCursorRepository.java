@@ -18,7 +18,7 @@ public interface StravaActivitiesCursorRepository extends JpaRepository<StravaAc
      * Same as {@link #findById(Object)} but ensures {@code pendingIds} is loaded.
      * <p>
      * This prevents LazyInitializationException when the sync task accesses the cursor
-     * outside of a transactional boundary.
+     * outside a transactional boundary.
      */
     @EntityGraph(attributePaths = "pendingIds")
     Optional<StravaActivitiesCursorEntity> findWithPendingIdsByAthleteId(Long athleteId);

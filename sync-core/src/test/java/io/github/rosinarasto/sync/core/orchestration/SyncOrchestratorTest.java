@@ -1,9 +1,12 @@
 package io.github.rosinarasto.sync.core.orchestration;
 
 import io.github.rosinarasto.sync.core.api.RateLimitService;
+import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskRegistry;
+import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
+import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskStatusHandlerRegistry;
 import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.entity.WeightSyncTaskStatusEntity;
-import io.github.rosinarasto.sync.core.model.SyncCandidate;
+import io.github.rosinarasto.sync.core.model.ExecutableSyncCandidate;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import io.github.rosinarasto.sync.core.service.SyncScoringService;
 import io.github.rosinarasto.sync.core.service.SyncTaskStatusService;
@@ -16,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
@@ -31,6 +35,12 @@ class SyncOrchestratorTest {
 
     @Mock
     private RateLimitService rateLimitService;
+
+    @Mock
+    private SyncTaskRegistry syncTaskRegistry;
+
+    @Mock
+    private SyncTaskStatusHandlerRegistry statusHandlerRegistry;
 
     @InjectMocks
     private SyncOrchestrator orchestrator;
@@ -48,15 +58,53 @@ class SyncOrchestratorTest {
         when(syncScoringService.score(w1)).thenReturn(20);
 
         when(rateLimitService.allowedFor(Duration.ofSeconds(60))).thenReturn(2);
+        when(syncTaskRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.of(org.mockito.Mockito.mock(io.github.rosinarasto.sync.core.api.SyncTask.class)));
+        when(syncTaskRegistry.get(SyncTaskType.WEIGHT)).thenReturn(Optional.of(org.mockito.Mockito.mock(io.github.rosinarasto.sync.core.api.SyncTask.class)));
+        when(statusHandlerRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.of(org.mockito.Mockito.mock(SyncTaskStatusHandler.class)));
+        when(statusHandlerRegistry.get(SyncTaskType.WEIGHT)).thenReturn(Optional.of(org.mockito.Mockito.mock(SyncTaskStatusHandler.class)));
 
-        List<SyncCandidate> candidates = orchestrator.computeCandidates(Duration.ofSeconds(60));
+        var activitiesTask = org.mockito.Mockito.mock(io.github.rosinarasto.sync.core.api.SyncTask.class);
+        var weightTask = org.mockito.Mockito.mock(io.github.rosinarasto.sync.core.api.SyncTask.class);
+        var activitiesHandler = org.mockito.Mockito.mock(SyncTaskStatusHandler.class);
+        var weightHandler = org.mockito.Mockito.mock(SyncTaskStatusHandler.class);
+
+        when(syncTaskRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.of(activitiesTask));
+        when(syncTaskRegistry.get(SyncTaskType.WEIGHT)).thenReturn(Optional.of(weightTask));
+        when(statusHandlerRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.of(activitiesHandler));
+        when(statusHandlerRegistry.get(SyncTaskType.WEIGHT)).thenReturn(Optional.of(weightHandler));
+
+        List<ExecutableSyncCandidate> candidates = orchestrator.computeCandidates(Duration.ofSeconds(60));
 
         assertEquals(
                 List.of(
-                        new SyncCandidate(SyncTaskType.ACTIVITIES, 2L),
-                        new SyncCandidate(SyncTaskType.WEIGHT, 1L)
+                        new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 2L, activitiesTask, activitiesHandler),
+                        new ExecutableSyncCandidate(SyncTaskType.WEIGHT, 1L, weightTask, weightHandler)
                 ),
                 candidates
         );
+    }
+
+    @Test
+    void computeCandidates_skipsTaskTypesWithoutRegisteredTaskBean() {
+        var a1 = new ActivitiesSyncTaskStatusEntity(1L);
+        var w1 = new WeightSyncTaskStatusEntity(1L);
+
+        when(syncTaskStatusService.getAllNonBlockedTasks()).thenReturn(new ArrayList<>(List.of(a1, w1)));
+        when(syncScoringService.score(a1)).thenReturn(50);
+        when(syncScoringService.score(w1)).thenReturn(40);
+        when(rateLimitService.allowedFor(Duration.ofSeconds(60))).thenReturn(10);
+
+        var weightTask = org.mockito.Mockito.mock(io.github.rosinarasto.sync.core.api.SyncTask.class);
+        var activitiesHandler = org.mockito.Mockito.mock(SyncTaskStatusHandler.class);
+        var weightHandler = org.mockito.Mockito.mock(SyncTaskStatusHandler.class);
+
+        when(syncTaskRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.empty());
+        when(syncTaskRegistry.get(SyncTaskType.WEIGHT)).thenReturn(Optional.of(weightTask));
+        when(statusHandlerRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.of(activitiesHandler));
+        when(statusHandlerRegistry.get(SyncTaskType.WEIGHT)).thenReturn(Optional.of(weightHandler));
+
+        List<ExecutableSyncCandidate> candidates = orchestrator.computeCandidates(Duration.ofSeconds(60));
+
+        assertEquals(List.of(new ExecutableSyncCandidate(SyncTaskType.WEIGHT, 1L, weightTask, weightHandler)), candidates);
     }
 }

@@ -1,15 +1,11 @@
 package io.github.rosinarasto.sync.core.execution;
 
-import io.github.rosinarasto.sync.core.api.SyncTask;
-import io.github.rosinarasto.sync.core.execution.registry.SyncTaskRegistry;
-import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
-import io.github.rosinarasto.sync.core.execution.statushandler.registry.SyncTaskStatusHandlerRegistry;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import io.github.rosinarasto.sync.core.exception.RateLimitExceededException;
 import io.github.rosinarasto.sync.core.exception.TransientApiException;
 import io.github.rosinarasto.sync.core.exception.UnauthorizedException;
 import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
-import io.github.rosinarasto.sync.core.model.SyncCandidate;
+import io.github.rosinarasto.sync.core.model.ExecutableSyncCandidate;
 import io.github.rosinarasto.sync.core.model.TaskState;
 import io.github.rosinarasto.sync.core.policy.BackoffPolicy;
 import io.github.rosinarasto.sync.core.policy.RetryPolicy;
@@ -24,8 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Executes a single {@link SyncCandidate} by locating the corresponding
- * {@link SyncTask} implementation and updating its persisted status.
+ * Executes a single {@link ExecutableSyncCandidate} and updates its persisted status.
  */
 public class SyncExecutor {
 
@@ -36,26 +31,19 @@ public class SyncExecutor {
     private final BackoffPolicy backoffPolicy;
     private final RetryPolicy retryPolicy;
 
-    private final SyncTaskRegistry taskRegistry;
-    private final SyncTaskStatusHandlerRegistry statusHandlerRegistry;
-
     public SyncExecutor(
             Clock clock,
             BackoffPolicy backoffPolicy,
-            RetryPolicy retryPolicy,
-            SyncTaskRegistry taskRegistry,
-            SyncTaskStatusHandlerRegistry statusHandlerRegistry
+            RetryPolicy retryPolicy
     ) {
         this.clock = clock;
         this.backoffPolicy = backoffPolicy;
         this.retryPolicy = retryPolicy;
-        this.taskRegistry = taskRegistry;
-        this.statusHandlerRegistry = statusHandlerRegistry;
     }
 
-    public void execute(SyncCandidate syncCandidate) {
-        SyncTask task = taskRegistry.getOrThrow(syncCandidate.syncTaskType());
-        SyncTaskStatusHandler statusHandler = statusHandlerRegistry.getOrThrow(syncCandidate.syncTaskType());
+    public void execute(ExecutableSyncCandidate syncCandidate) {
+        var task = syncCandidate.syncTask();
+        var statusHandler = syncCandidate.statusHandler();
 
         var status = statusHandler.getByAthleteIdOrThrow(syncCandidate.athleteId());
 
@@ -85,7 +73,7 @@ public class SyncExecutor {
         syncTaskStatus.setLastError(null);
     }
 
-    private void updateStatusFailure(SyncCandidate syncCandidate, SyncTaskStatusBaseEntity syncTaskStatus, Exception e, Instant now) {
+    private void updateStatusFailure(ExecutableSyncCandidate syncCandidate, SyncTaskStatusBaseEntity syncTaskStatus, Exception e, Instant now) {
         int consecutiveFailures = syncTaskStatus.getConsecutiveFailures() + 1;
         syncTaskStatus.setConsecutiveFailures(consecutiveFailures);
         syncTaskStatus.setLastError(toPersistableError(e));

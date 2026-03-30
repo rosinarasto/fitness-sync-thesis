@@ -39,6 +39,7 @@ import java.time.Clock;
  * Strava adapter higher-level services, public API and sync task beans.
  */
 @Configuration(proxyBeanMethods = false)
+@ConditionalOnEnabledStravaAdapter
 public class StravaAdapterBeansConfiguration {
 
     // -------------------------------------------------------------------------

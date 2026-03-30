@@ -1,12 +1,14 @@
-package io.github.rosinarasto.sync.core.execution.statushandler.registry;
+package io.github.rosinarasto.sync.core.orchestration.registry;
 
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import io.github.rosinarasto.sync.core.util.RegistryMaps;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Registry for {@link SyncTaskStatusHandler} implementations.
@@ -26,12 +28,8 @@ public class SyncTaskStatusHandlerRegistry {
         );
     }
 
-    public SyncTaskStatusHandler getOrThrow(SyncTaskType taskType) {
-        SyncTaskStatusHandler handler = handlers.get(taskType);
-        if (handler == null) {
-            throw new IllegalStateException("No SyncTaskStatusHandler registered for " + taskType);
-        }
-        return handler;
+    public Optional<SyncTaskStatusHandler> get(SyncTaskType taskType) {
+        return Optional.ofNullable(handlers.get(taskType));
     }
 }
 

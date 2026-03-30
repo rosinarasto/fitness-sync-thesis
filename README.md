@@ -44,6 +44,27 @@ fitness-sync
 
 Both modules use **explicit bean registration** (no broad component scanning) to reduce collisions with application-wide beans.
 
+For the Strava adapter, higher-level Strava beans are only created when the required OAuth properties are present:
+
+- `sync.adapter.strava.enabled=true` (default)
+- `strava.clientId`
+- `strava.clientSecret`
+
+This is enforced via conditional Strava auto-configuration, which helps avoid half-configured adapter beans in applications
+that include the module but do not want to activate Strava integration yet. The adapter is activated only when:
+
+- `sync.adapter.strava.enabled` is not set to `false`
+- `strava.clientId` is present and non-blank
+- `strava.clientSecret` is present and non-blank
+
+If you want to keep the library on the classpath but explicitly disable Strava integration, set:
+
+```properties
+sync.adapter.strava.enabled=false
+```
+
+In that mode the application can still start, but Strava-specific beans and synchronization tasks will not be registered.
+
 ---
 
 ## Synchronization algorithm (high-level)
@@ -242,9 +263,10 @@ dependencies {
 2) Configure required properties (at minimum OAuth):
 
 ```properties
+sync.adapter.strava.enabled=true # optional, defaults to true
+
 strava.clientId=...      # required
 strava.clientSecret=...  # required
-strava.tokenUrl=https://www.strava.com/oauth/token
 
 # optional tuning
 strava.paging.maxPages=6
@@ -260,6 +282,17 @@ sync.scoring.staleSuccessRewardPerStep=2
 sync.scoring.recentAttemptThreshold=1h
 sync.scoring.recentAttemptPenalty=5
 ```
+
+Internally, the adapter now binds Strava configuration through dedicated Spring Boot
+`@ConfigurationProperties` types:
+
+- `StravaClientProperties` → `strava.clientId`, `strava.clientSecret`
+- `StravaPagingProperties` → `strava.paging.*`
+- `SyncScoringProperties` → `sync.scoring.*`
+
+That means the public property names stay the same, but the configuration wiring inside the
+library is now centralized and more consistent. The Strava token endpoint URL is kept internally
+in `StravaAuthClient` as a stable adapter default.
 
 3) Implement `StravaDataSink` (where the synchronized data should be written):
 

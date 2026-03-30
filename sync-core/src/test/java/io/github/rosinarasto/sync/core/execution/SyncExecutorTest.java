@@ -3,12 +3,10 @@ package io.github.rosinarasto.sync.core.execution;
 import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import io.github.rosinarasto.sync.core.exception.TransientApiException;
-import io.github.rosinarasto.sync.core.execution.registry.SyncTaskRegistry;
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
-import io.github.rosinarasto.sync.core.execution.statushandler.registry.SyncTaskStatusHandlerRegistry;
 import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
-import io.github.rosinarasto.sync.core.model.SyncCandidate;
+import io.github.rosinarasto.sync.core.model.ExecutableSyncCandidate;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import io.github.rosinarasto.sync.core.model.TaskState;
 import io.github.rosinarasto.sync.core.policy.BackoffPolicy;
@@ -43,12 +41,6 @@ class SyncExecutorTest {
     private RetryPolicy retryPolicy;
 
     @Mock
-    private SyncTaskRegistry taskRegistry;
-
-    @Mock
-    private SyncTaskStatusHandlerRegistry statusHandlerRegistry;
-
-    @Mock
     private SyncTaskStatusHandler statusHandler;
 
     @Captor
@@ -61,16 +53,14 @@ class SyncExecutorTest {
         syncExecutor = new SyncExecutor(
                 CLOCK,
                 backoffPolicy,
-                retryPolicy,
-                taskRegistry,
-                statusHandlerRegistry
+                retryPolicy
         );
     }
 
     @Test
     void execute_success_resetsFailureFields_andSaves() {
-        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, 1L);
         SyncTask task = mock(SyncTask.class);
+        var candidate = new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 1L, task, statusHandler);
 
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setManualBoost(3);
@@ -78,8 +68,6 @@ class SyncExecutorTest {
         status.setLastError("boom");
         status.setBlockedUntil(NOW.plusSeconds(60));
 
-        when(taskRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(task);
-        when(statusHandlerRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(statusHandler);
         when(statusHandler.getByAthleteIdOrThrow(1L)).thenReturn(status);
 
         syncExecutor.execute(candidate);
@@ -97,12 +85,10 @@ class SyncExecutorTest {
 
     @Test
     void execute_success_callsStatusHandlerOnSuccess() {
-        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, 1L);
         SyncTask task = mock(SyncTask.class);
+        var candidate = new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 1L, task, statusHandler);
         var status = new ActivitiesSyncTaskStatusEntity(1L);
 
-        when(taskRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(task);
-        when(statusHandlerRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(statusHandler);
         when(statusHandler.getByAthleteIdOrThrow(1L)).thenReturn(status);
 
         syncExecutor.execute(candidate);
@@ -114,14 +100,12 @@ class SyncExecutorTest {
 
     @Test
     void execute_failure_retryable_blocksUntilBackoffDelay() {
-        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, 1L);
         SyncTask task = mock(SyncTask.class);
+        var candidate = new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 1L, task, statusHandler);
 
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setConsecutiveFailures(1);
 
-        when(taskRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(task);
-        when(statusHandlerRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(statusHandler);
         when(statusHandler.getByAthleteIdOrThrow(1L)).thenReturn(status);
 
         doThrow(new TransientApiException("temporary"))
@@ -147,13 +131,11 @@ class SyncExecutorTest {
 
     @Test
     void execute_failure_nonRetryable_marksPermanentlyFailed() {
-        var candidate = new SyncCandidate(SyncTaskType.ACTIVITIES, 1L);
         SyncTask task = mock(SyncTask.class);
+        var candidate = new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 1L, task, statusHandler);
 
         var status = new ActivitiesSyncTaskStatusEntity(1L);
 
-        when(taskRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(task);
-        when(statusHandlerRegistry.getOrThrow(SyncTaskType.ACTIVITIES)).thenReturn(statusHandler);
         when(statusHandler.getByAthleteIdOrThrow(1L)).thenReturn(status);
 
         doThrow(new PermanentApiException("permanent"))

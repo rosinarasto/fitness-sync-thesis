@@ -14,6 +14,6 @@ public record ActivitiesSyncSettings(
 ) {
 
     public static ActivitiesSyncSettings defaults() {
-        return new ActivitiesSyncSettings(Duration.ofDays(7), false);
+        return new ActivitiesSyncSettings(Duration.ofDays(15), false);
     }
 }

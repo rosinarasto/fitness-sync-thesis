@@ -9,7 +9,6 @@ import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequest
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.util.RateLimitParser;
 import io.github.rosinarasto.sync.core.api.RateLimitService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +19,7 @@ import java.time.Clock;
  * Strava HTTP clients (OAuth client + API client).
  */
 @Configuration(proxyBeanMethods = false)
+@ConditionalOnEnabledStravaAdapter
 public class StravaClientsBeansConfiguration {
 
     @Bean
@@ -29,18 +29,14 @@ public class StravaClientsBeansConfiguration {
             JsonMapper jsonMapper,
             StravaRequestFactory requestFactory,
             StravaTokenValidator tokenValidator,
-            @Value("${strava.clientId}") String clientId,
-            @Value("${strava.clientSecret}") String clientSecret,
-            @Value("${strava.tokenUrl}") String tokenUrl
+            StravaClientProperties clientProperties
     ) {
         return new StravaAuthClient(
                 httpService,
                 jsonMapper,
                 requestFactory,
                 tokenValidator,
-                clientId,
-                clientSecret,
-                tokenUrl
+                clientProperties
         );
     }
 

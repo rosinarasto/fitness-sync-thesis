@@ -1,12 +1,12 @@
 package io.github.rosinarasto.sync.adapter.strava.client;
 
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
+import io.github.rosinarasto.sync.adapter.strava.config.StravaClientProperties;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAuthTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaRefreshTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -17,13 +17,14 @@ import java.util.Map;
  */
 public class StravaAuthClient {
 
+    private static final URI STRAVA_TOKEN_URI = URI.create("https://www.strava.com/oauth/token");
+
     private final HttpService httpService;
 
     private final JsonMapper jsonMapper;
 
     private final String clientId;
     private final String clientSecret;
-    private final String tokenUrl;
 
     private final StravaRequestFactory requestFactory;
     private final StravaTokenValidator stravaTokenValidator;
@@ -33,16 +34,13 @@ public class StravaAuthClient {
             JsonMapper jsonMapper,
             StravaRequestFactory requestFactory,
             StravaTokenValidator stravaTokenValidator,
-            @Value("${strava.clientId}") String clientId,
-            @Value("${strava.clientSecret}") String clientSecret,
-            @Value("${strava.tokenUrl}") String tokenUrl) {
+            StravaClientProperties clientProperties) {
         this.httpService = httpService;
         this.jsonMapper = jsonMapper;
         this.requestFactory = requestFactory;
         this.stravaTokenValidator = stravaTokenValidator;
-        this.clientId = clientId;
-        this.clientSecret = clientSecret;
-        this.tokenUrl = tokenUrl;
+        this.clientId = clientProperties.clientId();
+        this.clientSecret = clientProperties.clientSecret();
     }
 
     /**
@@ -85,7 +83,7 @@ public class StravaAuthClient {
 
     private HttpRequest buildTokenRequest(String code) {
         return requestFactory.formPost(
-                URI.create(tokenUrl),
+                STRAVA_TOKEN_URI,
                 Map.of(
                         "client_id", clientId,
                         "client_secret", clientSecret,
@@ -97,7 +95,7 @@ public class StravaAuthClient {
 
     private HttpRequest buildRefreshTokenRequest(String refreshToken) {
         return requestFactory.formPost(
-                URI.create(tokenUrl),
+                STRAVA_TOKEN_URI,
                 Map.of(
                         "client_id", clientId,
                         "client_secret", clientSecret,
