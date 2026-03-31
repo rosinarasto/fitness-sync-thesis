@@ -71,13 +71,15 @@ In that mode the application can still start, but Strava-specific beans and sync
 
 ### 1) Tick
 
-The entry point is `SyncEngine.tick(Duration tickInterval)`.
+The entry point is `SyncEngine.tick()` or `SyncEngine.tick(Duration tickInterval)`.
 
 ```text
 tick()
   -> orchestrator.computeCandidates(tickInterval)
   -> for each candidate: executor.execute(candidate)
 ```
+
+The no-arg `tick()` variant uses a default interval of **60 seconds**.
 
 `tickInterval` is the expected time between ticks (e.g. 1s, 10s, 1min) and is used for:
 
@@ -333,11 +335,11 @@ class SyncScheduler {
 
   @Scheduled(fixedDelayString = "PT60S")
   void tick() {
-    syncEngine.tick(java.time.Duration.ofSeconds(60));
+    syncEngine.tick();
   }
 }
 
-// Alternative (every 10 seconds):
+// Alternative with an explicit custom interval (every 10 seconds):
 // @Scheduled(fixedDelayString = "PT10S")
 // void tick() {
 //   syncEngine.tick(java.time.Duration.ofSeconds(10));
