@@ -20,10 +20,7 @@ dependencies {
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
     api("org.springframework:spring-context")
-    api("org.springframework:spring-tx")
-    api("org.springframework.data:spring-data-jpa")
-
-    api("jakarta.persistence:jakarta.persistence-api")
+    api("org.springframework.boot:spring-boot-starter-data-jpa")
     api("jakarta.validation:jakarta.validation-api")
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
