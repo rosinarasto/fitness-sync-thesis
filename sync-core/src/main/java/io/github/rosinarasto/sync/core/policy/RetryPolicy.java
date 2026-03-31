@@ -2,7 +2,6 @@ package io.github.rosinarasto.sync.core.policy;
 
 import io.github.rosinarasto.sync.core.exception.RateLimitExceededException;
 import io.github.rosinarasto.sync.core.exception.TransientApiException;
-import io.github.rosinarasto.sync.core.exception.UnauthorizedException;
 /**
  * Determines whether a failed sync attempt should be retried based on the encountered exception.
  * <p>
@@ -19,7 +18,6 @@ public class RetryPolicy {
      */
     public boolean shouldRetry(Exception e) {
         return e instanceof TransientApiException
-                || e instanceof RateLimitExceededException
-                || e instanceof UnauthorizedException;
+                || e instanceof RateLimitExceededException;
     }
 }
