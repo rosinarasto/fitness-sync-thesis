@@ -20,7 +20,7 @@ public class StravaRequestFactory {
      */
     private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
 
-    private static final String USER_AGENT = "fitness-sync-sync-adapter-strava";
+    private static final String USER_AGENT = "fitness-sync-adapter-strava";
 
     public HttpRequest authorizedGet(String accessToken, URI uri) {
         return HttpRequest.newBuilder(uri)
