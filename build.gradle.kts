@@ -3,7 +3,7 @@ plugins {
     `maven-publish`
 }
 
-val springBootVersion = "3.2.5"
+val springBootVersion = "3.5.13"
 
 allprojects {
     group = "io.github.rosinarasto"
