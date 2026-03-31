@@ -22,14 +22,14 @@ public class StravaActivitiesCursorService {
         this.clock = clock;
     }
 
-    public StravaActivitiesCursorEntity getOrCreate(Long athleteId, int days, boolean isUpdate) {
+    public StravaActivitiesCursorEntity getOrCreate(Long athleteId) {
         return repository.findWithPendingIdsByAthleteId(athleteId)
                 .orElseGet(() -> repository.save(newCursor(athleteId)));
     }
 
-    public StravaActivitiesCursorEntity save(StravaActivitiesCursorEntity cursor) {
+    public void save(StravaActivitiesCursorEntity cursor) {
         cursor.setUpdatedAt(clock.instant());
-        return repository.save(cursor);
+        repository.save(cursor);
     }
 
     public void delete(Long athleteId) {
@@ -48,13 +48,6 @@ public class StravaActivitiesCursorService {
         cursor.setCreatedAt(now);
         cursor.setUpdatedAt(now);
         return cursor;
-    }
-
-    public StravaActivitiesCursorEntity reset(StravaActivitiesCursorEntity cursor, int days, boolean isUpdate) {
-        Instant now = clock.instant();
-        setToDefaultState(cursor);
-        cursor.setUpdatedAt(now);
-        return repository.save(cursor);
     }
 
     private void setToDefaultState(StravaActivitiesCursorEntity cursor) {

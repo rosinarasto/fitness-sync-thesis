@@ -43,7 +43,7 @@ class StravaActivitiesCursorServiceTest {
         when(repository.findWithPendingIdsByAthleteId(DEFAULT_ATHLETE_ID)).thenReturn(Optional.empty());
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        StravaActivitiesCursorEntity created = service.getOrCreate(DEFAULT_ATHLETE_ID, 7, true);
+        StravaActivitiesCursorEntity created = service.getOrCreate(DEFAULT_ATHLETE_ID);
 
         assertEquals(DEFAULT_ATHLETE_ID, created.getAthleteId());
         assertEquals(StravaActivitiesCursorPhase.LIST_IDS, created.getPhase());
@@ -62,7 +62,7 @@ class StravaActivitiesCursorServiceTest {
 
         when(repository.findWithPendingIdsByAthleteId(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(existing));
 
-        StravaActivitiesCursorEntity result = service.getOrCreate(DEFAULT_ATHLETE_ID, 7, true);
+        StravaActivitiesCursorEntity result = service.getOrCreate(DEFAULT_ATHLETE_ID);
 
         assertEquals(existing, result);
         verify(repository).findWithPendingIdsByAthleteId(DEFAULT_ATHLETE_ID);

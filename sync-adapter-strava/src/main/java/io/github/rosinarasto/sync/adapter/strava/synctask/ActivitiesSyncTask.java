@@ -57,8 +57,7 @@ public class ActivitiesSyncTask implements SyncTask {
                 : settings.defaultLookBackWindow();
         boolean isUpdate = status.getOverrideIsUpdate() != null ? status.getOverrideIsUpdate() : settings.defaultIsUpdate();
 
-        int days = Math.toIntExact(lookBackWindow.toDays());
-        StravaActivitiesCursorEntity cursor = cursorService.getOrCreate(athleteId, days, isUpdate);
+        StravaActivitiesCursorEntity cursor = cursorService.getOrCreate(athleteId);
         runner.runOneStep(athleteId, token, status, cursor, status.getFetchedUntil(), lookBackWindow, isUpdate);
     }
 }

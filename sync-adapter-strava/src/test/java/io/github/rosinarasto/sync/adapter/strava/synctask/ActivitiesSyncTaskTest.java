@@ -66,7 +66,7 @@ class ActivitiesSyncTaskTest {
 
         when(tokenRepository.findById(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(token));
         when(statusHandler.getByAthleteIdOrThrow(DEFAULT_ATHLETE_ID)).thenReturn(status);
-        when(cursorService.getOrCreate(DEFAULT_ATHLETE_ID, 7, true)).thenReturn(cursor);
+        when(cursorService.getOrCreate(DEFAULT_ATHLETE_ID)).thenReturn(cursor);
 
         activitiesSyncTask.execute(DEFAULT_ATHLETE_ID);
 
@@ -81,7 +81,7 @@ class ActivitiesSyncTaskTest {
 
         when(tokenRepository.findById(DEFAULT_ATHLETE_ID)).thenReturn(Optional.of(token));
         when(statusHandler.getByAthleteIdOrThrow(DEFAULT_ATHLETE_ID)).thenReturn(status);
-        when(cursorService.getOrCreate(DEFAULT_ATHLETE_ID, 7, false)).thenReturn(cursor);
+        when(cursorService.getOrCreate(DEFAULT_ATHLETE_ID)).thenReturn(cursor);
 
         activitiesSyncTask.execute(DEFAULT_ATHLETE_ID);
 
