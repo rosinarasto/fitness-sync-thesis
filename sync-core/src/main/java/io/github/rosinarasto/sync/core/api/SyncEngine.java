@@ -12,6 +12,11 @@ public interface SyncEngine {
 
     /**
      * Advances the sync engine by one iteration.
+     */
+    void tick();
+
+    /**
+     * Advances the sync engine by one iteration.
      *
      * @param tickInterval expected time between calls to {@link #tick(Duration)} as driven by the main application
      */

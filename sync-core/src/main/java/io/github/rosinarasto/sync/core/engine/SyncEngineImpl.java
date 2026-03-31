@@ -24,6 +24,12 @@ public class SyncEngineImpl implements SyncEngine {
         this.syncOrchestrator = syncOrchestrator;
     }
 
+    @Override
+    public void tick() {
+        tick(Duration.ofSeconds(60));
+    }
+
+    @Override
     public void tick(Duration tickInterval) {
         var candidates = syncOrchestrator.computeCandidates(tickInterval);
         log.debug("Tick candidates={}", candidates.size());
