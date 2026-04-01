@@ -128,7 +128,12 @@ public class StravaApiClient {
         return jsonMapper.mapJsonToObject(response.body(), clazz);
     }
 
-    private URI getStravaActivityRequestUri(int pageNumber, Duration lookBackWindow, Instant fetchedUntil, boolean isUpdate) {
+    private URI getStravaActivityRequestUri(
+            int pageNumber,
+            Duration lookBackWindow,
+            Instant fetchedUntil,
+            boolean isUpdate
+    ) {
         Instant now = clock.instant();
 
         long after = resolveAfter(now, lookBackWindow, fetchedUntil, isUpdate);

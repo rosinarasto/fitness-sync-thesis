@@ -71,6 +71,31 @@ class ActivitiesSyncRunnerTest {
     }
 
     @Test
+    void runOneStep_whenListingIdsAndMorePagesExist_accumulatesIdsAndStaysInListPhase() {
+        var token = new StravaTokenEntity(ATHLETE_ID, "access", "refresh", Instant.EPOCH);
+        var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
+        var cursor = new StravaActivitiesCursorEntity();
+        cursor.setAthleteId(ATHLETE_ID);
+        cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+        cursor.setNextPage(1);
+        cursor.setPendingIds(List.of(10L));
+
+        when(stravaActivitiesService.getActivityIds(token, 1, Duration.ofDays(15), null, false))
+                .thenReturn(new ActivityIdPage(List.of(1L, 2L, 10L), false));
+        when(stravaDataSink.findExistingActivityIds(ATHLETE_ID, List.of(1L, 2L, 10L)))
+                .thenReturn(Set.of());
+
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), false);
+
+        assertEquals(StravaActivitiesCursorPhase.LIST_IDS, cursor.getPhase());
+        assertEquals(2, cursor.getNextPage());
+        assertEquals(List.of(10L, 1L, 2L), cursor.getPendingIds());
+        assertEquals(0, cursor.getPendingIndex());
+        assertFalse(cursor.isLastPage());
+        verify(cursorService).save(cursor);
+    }
+
+    @Test
     void runOneStep_whenListingIdsDuringRefresh_filtersOutExistingActivities() {
         var token = new StravaTokenEntity(ATHLETE_ID, "access", "refresh", Instant.EPOCH);
         var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
@@ -157,7 +182,7 @@ class ActivitiesSyncRunnerTest {
     }
 
     @Test
-    void runOneStep_whenNoPendingIds_andNotLastPage_switchesBackToListIdsAndIncrementsPage() {
+    void runOneStep_whenNoPendingIdsDuringFetchAndNotLastPage_doesNothing() {
         var token = new StravaTokenEntity(ATHLETE_ID, "access", "refresh", Instant.EPOCH);
         var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
         var cursor = new StravaActivitiesCursorEntity();
@@ -170,10 +195,54 @@ class ActivitiesSyncRunnerTest {
 
         runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), false);
 
-        assertEquals(StravaActivitiesCursorPhase.LIST_IDS, cursor.getPhase());
-        assertEquals(2, cursor.getNextPage());
+        assertEquals(StravaActivitiesCursorPhase.FETCH_DETAILS, cursor.getPhase());
+        assertEquals(1, cursor.getNextPage());
         verify(cursorService).save(cursor);
         verifyNoInteractions(statusHandler);
         verifyNoInteractions(stravaDataSink);
+    }
+
+    @Test
+    void runOneStep_whenSnapshotListingFinishes_thenFetchesAccumulatedIdsOneByOne() {
+        var token = new StravaTokenEntity(ATHLETE_ID, "access", "refresh", Instant.EPOCH);
+        var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
+        var cursor = new StravaActivitiesCursorEntity();
+        cursor.setAthleteId(ATHLETE_ID);
+        cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+        cursor.setPendingIds(List.of(10L));
+        cursor.setPendingIndex(0);
+        cursor.setLastPage(false);
+        cursor.setNextPage(2);
+
+        var newer = new StravaActivityDto(10L, Instant.parse("2024-01-10T10:00:00Z"), null, 0.0, null, null, null, null, null, "Ride");
+        var older = new StravaActivityDto(11L, Instant.parse("2024-01-08T12:00:00Z"), null, 0.0, null, null, null, null, null, "Ride");
+        when(stravaActivitiesService.getActivityIds(
+                token,
+                2,
+                Duration.ofDays(8),
+                Instant.parse("2024-01-01T00:00:00Z"),
+                false
+        )).thenReturn(new ActivityIdPage(List.of(11L), true));
+        when(stravaDataSink.findExistingActivityIds(ATHLETE_ID, List.of(11L))).thenReturn(Set.of());
+        when(stravaActivitiesService.fetchActivity(token, 10L)).thenReturn(newer);
+        when(stravaActivitiesService.fetchActivity(token, 11L)).thenReturn(older);
+
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, Instant.parse("2024-01-01T00:00:00Z"), Duration.ofDays(8), false);
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, Instant.parse("2024-01-01T00:00:00Z"), Duration.ofDays(8), false);
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, Instant.parse("2024-01-01T00:00:00Z"), Duration.ofDays(8), false);
+
+        assertEquals(Instant.parse("2024-01-10T10:00:00Z"), cursor.getMaxStartDate());
+        assertEquals(StravaActivitiesCursorPhase.FETCH_DETAILS, cursor.getPhase());
+        assertEquals(List.of(10L, 11L), cursor.getPendingIds());
+        assertEquals(2, cursor.getPendingIndex());
+        verify(stravaActivitiesService).getActivityIds(
+                token,
+                2,
+                Duration.ofDays(8),
+                Instant.parse("2024-01-01T00:00:00Z"),
+                false
+        );
+        verify(statusHandler).save(status);
+        verify(cursorService).delete(ATHLETE_ID);
     }
 }

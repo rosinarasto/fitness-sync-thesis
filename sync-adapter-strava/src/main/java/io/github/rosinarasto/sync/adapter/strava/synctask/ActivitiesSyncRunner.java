@@ -57,11 +57,12 @@ public class ActivitiesSyncRunner {
             boolean isUpdate
     ) {
         log.debug(
-                "Activities sync step athleteId={} phase={} nextPage={} pendingIndex={} lastPage={} fetchedUntil={} lookBackWindow={} isUpdate={} maxStartDate={}",
+                "Activities sync step athleteId={} phase={} nextPage={} pendingIndex={} pendingSize={} lastPage={} fetchedUntil={} lookBackWindow={} isUpdate={} maxStartDate={}",
                 athleteId,
                 cursor.getPhase(),
                 cursor.getNextPage(),
                 cursor.getPendingIndex(),
+                cursor.getPendingIds() == null ? null : cursor.getPendingIds().size(),
                 cursor.isLastPage(),
                 fetchedUntil,
                 lookBackWindow,
@@ -124,18 +125,41 @@ public class ActivitiesSyncRunner {
                 pageResult.lastPage()
         );
 
-        List<Long> pendingIds = resolvePendingIds(cursor.getAthleteId(), pageResult.ids(), isUpdate);
+        List<Long> pagePendingIds = resolvePendingIds(cursor.getAthleteId(), pageResult.ids(), isUpdate);
+        List<Long> accumulatedPendingIds = accumulatePendingIds(cursor.getPendingIds(), pagePendingIds);
 
-        if ((cursor.getPendingIds() == null || cursor.getPendingIds().isEmpty()) && pendingIds.isEmpty()) {
+        if (accumulatedPendingIds.isEmpty() && pageResult.lastPage()) {
             cursorService.delete(cursor.getAthleteId());
             return;
         }
 
-        cursor.setPendingIds(new ArrayList<>(pendingIds));
-        cursor.setPendingIndex(0);
+        cursor.setPendingIds(accumulatedPendingIds);
         cursor.setLastPage(pageResult.lastPage());
-        cursor.setPhase(StravaActivitiesCursorPhase.FETCH_DETAILS);
+
+        if (pageResult.lastPage()) {
+            cursor.setPendingIndex(0);
+            cursor.setPhase(StravaActivitiesCursorPhase.FETCH_DETAILS);
+        } else {
+            cursor.setNextPage(cursor.getNextPage() + 1);
+            cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+        }
+
         cursorService.save(cursor);
+    }
+
+    private List<Long> accumulatePendingIds(List<Long> existingPendingIds, List<Long> pagePendingIds) {
+        if ((existingPendingIds == null || existingPendingIds.isEmpty()) && pagePendingIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        Set<Long> accumulated = new LinkedHashSet<>();
+        if (existingPendingIds != null) {
+            accumulated.addAll(existingPendingIds);
+        }
+
+        accumulated.addAll(pagePendingIds);
+
+        return new ArrayList<>(accumulated);
     }
 
     private List<Long> resolvePendingIds(Long athleteId, List<Long> pageIds, boolean isUpdate) {
@@ -150,6 +174,7 @@ public class ActivitiesSyncRunner {
         }
 
         Set<Long> existingIdsSet = new HashSet<>(existingIds);
+
         return uniqueIds.stream()
                 .filter(activityId -> !existingIdsSet.contains(activityId))
                 .toList();
@@ -165,17 +190,6 @@ public class ActivitiesSyncRunner {
         int idx = cursor.getPendingIndex();
 
         if (pending == null || pending.isEmpty() || idx >= pending.size()) {
-            if (!cursor.isLastPage()) {
-                log.debug(
-                        "No pending IDs left for page athleteId={} page={} pendingIndex={} pendingSize={} -> switching to LIST_IDS", 
-                        athleteId,
-                        cursor.getNextPage(),
-                        idx,
-                        pending == null ? null : pending.size()
-                );
-                cursor.setNextPage(cursor.getNextPage() + 1);
-                cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
-            }
             return;
         }
 
