@@ -206,7 +206,7 @@ For idempotency, the embedding application should treat `StravaActivityDto.strav
 of the Strava activity and use it as a unique key when persisting data. This prevents duplicates if the same activity
 is fetched again after a retry, restart, or partial sync progress.
 
-The default activities window is a duration-based `lookBackWindow` (default `P7D`). For refresh runs the adapter uses:
+The default activities window is a duration-based `lookBackWindow` (default `P15D`). For refresh runs the adapter uses:
 
 - `after = fetchedUntil - lookBackWindow`
 - `before = now`
@@ -224,6 +224,13 @@ After every Strava API call, `StravaApiClient`:
 - publishes them to `RateLimitService.update(snapshot)`
 
 Then `sync-core` uses `RateLimitService.allowedFor(tickInterval)` to compute how many tasks can run per tick.
+
+To avoid planning work right up to the reported quota edge, `sync-core` also applies a configurable
+rate-limit safety buffer before computing the per-tick budget:
+
+- `sync.rate-limit.safety-buffer=3` by default
+- the buffer is subtracted from both short-window and long-window remaining quota
+- set it to `0` if you want to fully consume the reported remaining quota
 
 ---
 
@@ -283,14 +290,19 @@ sync.scoring.staleSuccessCap=72h
 sync.scoring.staleSuccessRewardPerStep=2
 sync.scoring.recentAttemptThreshold=1h
 sync.scoring.recentAttemptPenalty=5
+
+# sync-core rate-limit tuning
+sync.rate-limit.safety-buffer=3
 ```
 
-Internally, the adapter now binds Strava configuration through dedicated Spring Boot
+Internally, the library now binds configuration through dedicated Spring Boot
 `@ConfigurationProperties` types:
 
 - `StravaClientProperties` → `strava.clientId`, `strava.clientSecret`
 - `StravaPagingProperties` → `strava.paging.*`
+- `StravaFeatureProperties` → `sync.adapter.strava.*`
 - `SyncScoringProperties` → `sync.scoring.*`
+- `RateLimitProperties` → `sync.rate-limit.*`
 
 That means the public property names stay the same, but the configuration wiring inside the
 library is now centralized and more consistent. The Strava token endpoint URL is kept internally

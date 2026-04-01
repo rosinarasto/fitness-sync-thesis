@@ -1,6 +1,7 @@
 package io.github.rosinarasto.sync.core.orchestration.ratelimit;
 
 import io.github.rosinarasto.sync.core.api.RateLimitService;
+import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.model.RateLimitSnapshot;
 import io.github.rosinarasto.sync.core.model.RateLimitWindow;
 import org.slf4j.Logger;
@@ -27,9 +28,11 @@ public class RateLimitServiceImpl implements RateLimitService {
     private double dailyBudgetCarry = 0.0;
 
     private final Clock clock;
+    private final int safetyBuffer;
 
-    public RateLimitServiceImpl(Clock clock) {
+    public RateLimitServiceImpl(Clock clock, RateLimitSettings settings) {
         this.clock = clock;
+        this.safetyBuffer = Math.max(0, settings.safetyBuffer());
     }
 
     public synchronized void update(RateLimitSnapshot rateLimitSnapshot) {
@@ -72,6 +75,9 @@ public class RateLimitServiceImpl implements RateLimitService {
 
         int shortRemaining = Math.max(0, window.shortLimit() - window.shortUsage());
         int dailyRemaining = Math.max(0, window.longLimit() - window.longUsage());
+
+        shortRemaining = Math.max(0, shortRemaining - safetyBuffer);
+        dailyRemaining = Math.max(0, dailyRemaining - safetyBuffer);
 
         if (horizonSeconds <= 0) {
             return Math.max(0, Math.min(shortRemaining, dailyRemaining));
