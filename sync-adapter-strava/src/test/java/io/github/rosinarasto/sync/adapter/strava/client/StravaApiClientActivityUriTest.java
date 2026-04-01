@@ -9,6 +9,7 @@ import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequest
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
 import io.github.rosinarasto.sync.adapter.strava.util.RateLimitParser;
 import io.github.rosinarasto.sync.core.api.RateLimitService;
+import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.orchestration.ratelimit.RateLimitServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,7 +58,7 @@ class StravaApiClientActivityUriTest {
     void setUp() {
         var requestFactory = new StravaRequestFactory();
         var parser = new RateLimitParser(CLOCK);
-        RateLimitService rateLimitService = new RateLimitServiceImpl(CLOCK);
+        RateLimitService rateLimitService = new RateLimitServiceImpl(CLOCK, new RateLimitSettings(0));
 
         client = new StravaApiClient(
                 httpService,

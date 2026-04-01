@@ -16,8 +16,8 @@ class RetryPolicyTest {
 
         assertTrue(policy.shouldRetry(new TransientApiException("t")));
         assertTrue(policy.shouldRetry(new RateLimitExceededException("r")));
-        assertTrue(policy.shouldRetry(new UnauthorizedException("u")));
 
+        assertFalse(policy.shouldRetry(new UnauthorizedException("u")));
         assertFalse(policy.shouldRetry(new PermanentApiException("p")));
         assertFalse(policy.shouldRetry(new Exception("e")));
     }
