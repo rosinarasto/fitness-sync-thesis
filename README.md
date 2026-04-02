@@ -127,7 +127,10 @@ On failure:
 
 - `TransientApiException` (I/O, 5xx, unknown status, ...)
 - `RateLimitExceededException` (429)
-- `UnauthorizedException` (401/403)
+
+`UnauthorizedException` (401/403) is intentionally **not** retried automatically. In practice these failures often require
+manual intervention (for example re-authorizing the athlete or fixing credentials), so the task is marked as
+`PERMANENTLY_FAILED` instead of being repeatedly rescheduled.
 
 **BackoffPolicy** is exponential (hours) capped at 24h: 1h, 2h, 4h, ... max 24h.
 
@@ -171,6 +174,10 @@ When the cursor is completed:
 1. validates/refreshes the token
 2. fetches athlete profile (currently only weight) via `StravaAthleteService.fetchAthleteWeight(...)`
 3. persists it via `StravaDataSink.persistWeight(...)`
+
+If a Strava token refresh succeeds at the HTTP level but returns incomplete token data, the adapter fails the current
+execution immediately instead of continuing with a partially populated token entity. This avoids follow-up requests
+being sent with invalid credentials and lets the normal retry/backoff flow handle the transient failure explicitly.
 
 Note: in `sync-core`, weight sync is currently scheduled primarily via **manual boost** (repository query filters `manualBoost > 0`).
 
