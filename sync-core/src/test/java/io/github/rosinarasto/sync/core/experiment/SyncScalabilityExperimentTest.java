@@ -37,6 +37,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,6 +99,51 @@ class SyncScalabilityExperimentTest {
         assertTrue(large.coreCoveragePercent() > large.naiveCoveragePercent());
     }
 
+    @Test
+    void scoringProfiles_canBeComparedByFairness_underHighLoad() {
+        int athleteCount = 10_000;
+
+        List<ScoringProfile> profiles = List.of(
+                new ScoringProfile("defaults", SyncScoringSettings.defaults()),
+                new ScoringProfile("adaptive_linear", adaptiveLinearScoringSettings(athleteCount)),
+                new ScoringProfile("balanced", balancedScoringSettings()),
+                new ScoringProfile("coverage_first", coverageFirstScoringSettings()),
+                new ScoringProfile("completion_first", completionFirstScoringSettings())
+        );
+
+        List<ProfileResult> results = profiles.stream()
+                .map(profile -> new ProfileResult(profile.name(), runCoreStrategy(athleteCount, profile.settings())))
+                .sorted(Comparator.comparingDouble((ProfileResult result) -> result.outcome().progressFairnessIndex()).reversed())
+                .toList();
+
+        System.out.println("profile,requests,covered,completed,coverage_pct,avg_first_sync_delay_min,progress_fairness");
+        for (ProfileResult result : results) {
+            SimulationOutcome outcome = result.outcome();
+            System.out.printf(
+                    "%s,%d,%d,%d,%.2f,%.2f,%.6f%n",
+                    result.profileName(),
+                    outcome.totalRequests(),
+                    outcome.coveredAthletes(),
+                    outcome.completedAthletes(),
+                    outcome.coveragePercent(),
+                    outcome.averageFirstSyncDelayMinutes(),
+                    outcome.progressFairnessIndex()
+            );
+        }
+
+        ProfileResult defaults = findProfile(results, "defaults");
+        ProfileResult adaptiveLinear = findProfile(results, "adaptive_linear");
+        ProfileResult coverageFirst = findProfile(results, "coverage_first");
+        ProfileResult completionFirst = findProfile(results, "completion_first");
+
+        assertTrue(adaptiveLinear.outcome().progressFairnessIndex() > defaults.outcome().progressFairnessIndex());
+        assertTrue(adaptiveLinear.outcome().averageFirstSyncDelayMinutes() < defaults.outcome().averageFirstSyncDelayMinutes());
+        assertTrue(coverageFirst.outcome().progressFairnessIndex() > defaults.outcome().progressFairnessIndex());
+        assertTrue(coverageFirst.outcome().averageFirstSyncDelayMinutes() < defaults.outcome().averageFirstSyncDelayMinutes());
+        assertTrue(coverageFirst.outcome().coveragePercent() >= defaults.outcome().coveragePercent());
+        assertTrue(completionFirst.outcome().progressFairnessIndex() < coverageFirst.outcome().progressFairnessIndex());
+    }
+
     private ExperimentResult runScenario(int athleteCount) {
         SimulationOutcome core = runCoreStrategy(athleteCount);
         SimulationOutcome naive = runNaiveStrategy(athleteCount);
@@ -122,6 +168,10 @@ class SyncScalabilityExperimentTest {
     }
 
     private SimulationOutcome runCoreStrategy(int athleteCount) {
+        return runCoreStrategy(athleteCount, coverageFirstScoringSettings());
+    }
+
+    private SimulationOutcome runCoreStrategy(int athleteCount, SyncScoringSettings scoringSettings) {
         MutableClock clock = new MutableClock(START_AT, ZoneOffset.UTC);
         InMemoryActivitiesRepository activitiesRepository = new InMemoryActivitiesRepository(createStatuses(athleteCount), clock);
         EmptyWeightRepository weightRepository = new EmptyWeightRepository();
@@ -132,7 +182,7 @@ class SyncScalabilityExperimentTest {
         SimulatedApiBudget budget = new SimulatedApiBudget(RATE_LIMIT_PER_TICK);
         SimulationTask simulationTask = new SimulationTask(activitiesRepository, budget, REQUESTS_PER_ATHLETE, clock);
 
-        SyncScoringService scoringService = new SyncScoringService(clock, defaultScoringSettings());
+        SyncScoringService scoringService = new SyncScoringService(clock, scoringSettings);
         SyncTaskStatusService statusService = new SyncTaskStatusService(activitiesRepository, weightRepository);
         RateLimitService rateLimitService = new FixedPerTickRateLimitService(RATE_LIMIT_PER_TICK);
         SyncTaskRegistry taskRegistry = new SyncTaskRegistry(List.of(simulationTask));
@@ -162,7 +212,8 @@ class SyncScalabilityExperimentTest {
                 activitiesRepository.coveredAthletes(),
                 activitiesRepository.completedAthletes(),
                 activitiesRepository.coveragePercent(),
-                activitiesRepository.averageFirstSyncDelayMinutes(START_AT, clock.instant())
+                activitiesRepository.averageFirstSyncDelayMinutes(START_AT, clock.instant()),
+                activitiesRepository.progressFairnessIndex()
         );
     }
 
@@ -208,7 +259,8 @@ class SyncScalabilityExperimentTest {
                 activitiesRepository.coveredAthletes(),
                 activitiesRepository.completedAthletes(),
                 activitiesRepository.coveragePercent(),
-                activitiesRepository.averageFirstSyncDelayMinutes(START_AT, clock.instant())
+                activitiesRepository.averageFirstSyncDelayMinutes(START_AT, clock.instant()),
+                activitiesRepository.progressFairnessIndex()
         );
     }
 
@@ -220,7 +272,44 @@ class SyncScalabilityExperimentTest {
         return statuses;
     }
 
-    private SyncScoringSettings defaultScoringSettings() {
+    private SyncScoringSettings balancedScoringSettings() {
+        return new SyncScoringSettings(
+                100,
+                5,
+                10,
+                Duration.ofHours(4),
+                Duration.ofHours(24),
+                2,
+                Duration.ofHours(6),
+                25
+        );
+    }
+
+    private SyncScoringSettings adaptiveLinearScoringSettings(int athleteCount) {
+        long roundRobinTicks = Math.max(1, (athleteCount + RATE_LIMIT_PER_TICK - 1L) / RATE_LIMIT_PER_TICK);
+        Duration recentAttemptThreshold = TICK_INTERVAL.multipliedBy(roundRobinTicks);
+
+        int staleRewardMax = maxStaleReward(
+                Duration.ofHours(8),
+                Duration.ofHours(72),
+                2
+        );
+
+        int recentAttemptPenalty = staleRewardMax + 5;
+
+        return new SyncScoringSettings(
+                100,
+                5,
+                10,
+                Duration.ofHours(8),
+                Duration.ofHours(72),
+                2,
+                recentAttemptThreshold,
+                recentAttemptPenalty
+        );
+    }
+
+    private SyncScoringSettings coverageFirstScoringSettings() {
         return new SyncScoringSettings(
                 100,
                 5,
@@ -231,6 +320,30 @@ class SyncScalabilityExperimentTest {
                 Duration.ofDays(1),
                 100
         );
+    }
+
+    private SyncScoringSettings completionFirstScoringSettings() {
+        return new SyncScoringSettings(
+                100,
+                5,
+                10,
+                Duration.ofHours(8),
+                Duration.ofHours(72),
+                2,
+                Duration.ZERO,
+                0
+        );
+    }
+
+    private int maxStaleReward(Duration step, Duration cap, int rewardPerStep) {
+        long stepMillis = step.toMillis();
+        if (stepMillis <= 0) {
+            return 0;
+        }
+
+        long fullSteps = cap.toMillis() / stepMillis;
+        long reward = fullSteps * rewardPerStep;
+        return reward >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) reward;
     }
 
     private record ExperimentResult(
@@ -258,8 +371,20 @@ class SyncScalabilityExperimentTest {
             int coveredAthletes,
             int completedAthletes,
             double coveragePercent,
-            double averageFirstSyncDelayMinutes
+            double averageFirstSyncDelayMinutes,
+            double progressFairnessIndex
     ) {}
+
+    private record ScoringProfile(String name, SyncScoringSettings settings) {}
+
+    private record ProfileResult(String profileName, SimulationOutcome outcome) {}
+
+    private ProfileResult findProfile(List<ProfileResult> results, String profileName) {
+        return results.stream()
+                .filter(result -> result.profileName().equals(profileName))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing profile result: " + profileName));
+    }
 
     private static final class MutableClock extends Clock {
 
@@ -450,6 +575,27 @@ class SyncScalabilityExperimentTest {
                     })
                     .average()
                     .orElse(0.0);
+        }
+
+        double progressFairnessIndex() {
+            if (statuses.isEmpty()) {
+                return 0.0;
+            }
+
+            double sum = progress.values().stream()
+                    .mapToDouble(Integer::doubleValue)
+                    .sum();
+
+            double sumSquares = progress.values().stream()
+                    .mapToDouble(value -> value * (double) value)
+                    .sum();
+
+            if (sum == 0.0 || sumSquares == 0.0) {
+                return 0.0;
+            }
+
+            int athleteCount = statuses.size();
+            return (sum * sum) / (athleteCount * sumSquares);
         }
 
         boolean allCompleted() {
