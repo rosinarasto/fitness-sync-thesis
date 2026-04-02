@@ -1,7 +1,6 @@
 package io.github.rosinarasto.sync.adapter.strava.client;
 
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
-import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAthleteWeightResponse;
@@ -27,6 +26,7 @@ public class StravaApiClient {
 
     private static final String STRAVA_ACTIVITIES_URL = "https://www.strava.com/api/v3/activities";
     private static final String STRAVA_ATHLETE_URL = "https://www.strava.com/api/v3/athlete";
+    private static final int ACTIVITIES_PER_PAGE = 200;
 
     private final HttpService httpService;
 
@@ -37,7 +37,6 @@ public class StravaApiClient {
     private final RateLimitParser rateLimitParser;
     private final RateLimitService rateLimitService;
 
-    private final StravaPagingProperties pagingProperties;
     private final StravaTokenValidator stravaTokenValidator;
     private final StravaRequestFactory requestFactory;
     private final StravaRequestValidator stravaRequestValidator;
@@ -48,7 +47,6 @@ public class StravaApiClient {
             Clock clock,
             RateLimitParser rateLimitParser,
             RateLimitService rateLimitService,
-            StravaPagingProperties pagingProperties,
             StravaRequestFactory requestFactory,
             StravaTokenValidator stravaTokenValidator,
             StravaRequestValidator stravaRequestValidator
@@ -58,7 +56,6 @@ public class StravaApiClient {
         this.clock = clock;
         this.rateLimitParser = rateLimitParser;
         this.rateLimitService = rateLimitService;
-        this.pagingProperties = pagingProperties;
         this.stravaTokenValidator = stravaTokenValidator;
         this.requestFactory = requestFactory;
         this.stravaRequestValidator = stravaRequestValidator;
@@ -142,7 +139,7 @@ public class StravaApiClient {
         return requestFactory.buildUri(
                 STRAVA_ACTIVITIES_URL,
                 Map.of(
-                        "per_page", String.valueOf(pagingProperties.recordsPerPage()),
+                        "per_page", String.valueOf(ACTIVITIES_PER_PAGE),
                         "page", String.valueOf(pageNumber),
                         "after", String.valueOf(after),
                         "before", String.valueOf(before)

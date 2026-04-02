@@ -1,7 +1,6 @@
 package io.github.rosinarasto.sync.adapter.strava.service;
 
 import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;
-import io.github.rosinarasto.sync.adapter.strava.config.StravaPagingProperties;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.model.ActivityIdPage;
 import io.github.rosinarasto.sync.adapter.strava.model.dto.StravaActivityDto;
@@ -24,23 +23,21 @@ import java.util.List;
 public class StravaActivitiesService {
 
     private static final Logger log = LoggerFactory.getLogger(StravaActivitiesService.class);
+    private static final int ACTIVITIES_PER_PAGE = 200;
 
     private final StravaApiClient stravaApiClient;
     private final StravaActivityMapper activityMapper;
-    private final StravaPagingProperties pagingProperties;
     private final StravaTokenValidator stravaTokenValidator;
     private final StravaRequestValidator stravaRequestValidator;
 
     public StravaActivitiesService(
             StravaApiClient stravaApiClient,
             StravaActivityMapper activityMapper,
-            StravaPagingProperties pagingProperties,
             StravaTokenValidator stravaTokenValidator,
             StravaRequestValidator stravaRequestValidator
     ) {
         this.stravaApiClient = stravaApiClient;
         this.activityMapper = activityMapper;
-        this.pagingProperties = pagingProperties;
         this.stravaTokenValidator = stravaTokenValidator;
         this.stravaRequestValidator = stravaRequestValidator;
     }
@@ -79,7 +76,7 @@ public class StravaActivitiesService {
                 .max(Instant::compareTo)
                 .orElse(null);
 
-        boolean lastPage = responses.length < pagingProperties.recordsPerPage();
+        boolean lastPage = responses.length < ACTIVITIES_PER_PAGE;
         return new ActivityIdPage(ids, maxStartDate, lastPage);
     }
 

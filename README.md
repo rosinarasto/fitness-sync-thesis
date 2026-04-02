@@ -284,10 +284,6 @@ sync.adapter.strava.enabled=true # optional, defaults to true
 strava.clientId=...      # required
 strava.clientSecret=...  # required
 
-# optional tuning
-strava.paging.maxPages=6
-strava.paging.recordsPerPage=200
-
 # sync-core scoring tuning
 sync.scoring.baseScore=100
 sync.scoring.failurePenalty=5
@@ -306,7 +302,6 @@ Internally, the library now binds configuration through dedicated Spring Boot
 `@ConfigurationProperties` types:
 
 - `StravaClientProperties` → `strava.clientId`, `strava.clientSecret`
-- `StravaPagingProperties` → `strava.paging.*`
 - `StravaFeatureProperties` → `sync.adapter.strava.*`
 - `SyncScoringProperties` → `sync.scoring.*`
 - `RateLimitProperties` → `sync.rate-limit.*`
@@ -314,6 +309,9 @@ Internally, the library now binds configuration through dedicated Spring Boot
 That means the public property names stay the same, but the configuration wiring inside the
 library is now centralized and more consistent. The Strava token endpoint URL is kept internally
 in `StravaAuthClient` as a stable adapter default.
+
+For activities listing, the adapter uses Strava's maximum page size (`per_page=200`) internally.
+That value is intentionally hardcoded so pagination remains correct and consistent across deployments.
 
 3) Implement `StravaDataSink` (where the synchronized data should be written):
 

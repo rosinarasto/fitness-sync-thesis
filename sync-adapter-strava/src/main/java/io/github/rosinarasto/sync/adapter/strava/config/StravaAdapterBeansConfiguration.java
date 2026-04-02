@@ -81,11 +81,10 @@ public class StravaAdapterBeansConfiguration {
     public StravaActivitiesService stravaActivitiesService(
             StravaApiClient apiClient,
             StravaActivityMapper activityMapper,
-            StravaPagingProperties pagingProperties,
             StravaTokenValidator stravaTokenValidator,
             StravaRequestValidator stravaRequestValidator
     ) {
-        return new StravaActivitiesService(apiClient, activityMapper, pagingProperties, stravaTokenValidator, stravaRequestValidator);
+        return new StravaActivitiesService(apiClient, activityMapper, stravaTokenValidator, stravaRequestValidator);
     }
 
     @Bean

@@ -48,7 +48,6 @@ public class StravaClientsBeansConfiguration {
             Clock clock,
             RateLimitParser rateLimitParser,
             RateLimitService rateLimitService,
-            StravaPagingProperties pagingProperties,
             StravaTokenValidator stravaTokenValidator,
             StravaRequestFactory requestFactory,
             StravaRequestValidator stravaRequestValidator
@@ -59,7 +58,6 @@ public class StravaClientsBeansConfiguration {
                 clock,
                 rateLimitParser,
                 rateLimitService,
-                pagingProperties,
                 requestFactory,
                 stravaTokenValidator,
                 stravaRequestValidator
