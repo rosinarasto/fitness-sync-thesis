@@ -71,7 +71,7 @@ public class ActivitiesSyncRunner {
         );
 
         if (cursor.getPhase() == StravaActivitiesCursorPhase.LIST_IDS) {
-            fetchOneIdsPage(cursor, token, fetchedUntil, lookBackWindow, isUpdate);
+            fetchOneIdsPage(status, cursor, token, fetchedUntil, lookBackWindow, isUpdate);
             return;
         }
 
@@ -95,6 +95,7 @@ public class ActivitiesSyncRunner {
     }
 
     private void fetchOneIdsPage(
+            ActivitiesSyncTaskStatusEntity status,
             StravaActivitiesCursorEntity cursor,
             StravaTokenEntity token,
             Instant fetchedUntil,
@@ -118,6 +119,7 @@ public class ActivitiesSyncRunner {
         );
 
         List<Long> pagePendingIds = resolvePendingIds(cursor.getAthleteId(), pageResult.ids(), isUpdate);
+        updateMaxStartDate(cursor, pageResult.maxStartDate());
 
         log.debug(
                 "Listed activity IDs athleteId={} page={} ids={} lastPage={}",
@@ -130,6 +132,8 @@ public class ActivitiesSyncRunner {
         List<Long> accumulatedPendingIds = accumulatePendingIds(cursor.getPendingIds(), pagePendingIds);
 
         if (accumulatedPendingIds.isEmpty() && pageResult.lastPage()) {
+            status.setFetchedUntil(cursor.getMaxStartDate());
+            activitiesSyncTaskStatusHandler.save(status);
             cursorService.delete(cursor.getAthleteId());
             return;
         }
@@ -146,6 +150,16 @@ public class ActivitiesSyncRunner {
         }
 
         cursorService.save(cursor);
+    }
+
+    private void updateMaxStartDate(StravaActivitiesCursorEntity cursor, Instant candidateStartDate) {
+        if (candidateStartDate == null) {
+            return;
+        }
+
+        if (cursor.getMaxStartDate() == null || candidateStartDate.isAfter(cursor.getMaxStartDate())) {
+            cursor.setMaxStartDate(candidateStartDate);
+        }
     }
 
     private List<Long> accumulatePendingIds(List<Long> existingPendingIds, List<Long> pagePendingIds) {
@@ -207,10 +221,7 @@ public class ActivitiesSyncRunner {
 
         stravaDataSink.persistActivity(athleteId, activity, isUpdate);
 
-        Instant startDate = activity != null ? activity.startDate() : null;
-        if (startDate != null && (cursor.getMaxStartDate() == null || startDate.isAfter(cursor.getMaxStartDate()))) {
-            cursor.setMaxStartDate(startDate);
-        }
+        updateMaxStartDate(cursor, activity != null ? activity.startDate() : null);
 
         cursor.setPendingIndex(idx + 1);
     }

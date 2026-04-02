@@ -8,7 +8,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  */
 @ConfigurationProperties(prefix = "strava.paging")
 public record StravaPagingProperties(
-        @DefaultValue("6") int maxPages,
         @DefaultValue("200") int recordsPerPage
 ) {
 }

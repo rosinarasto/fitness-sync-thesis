@@ -2,7 +2,10 @@ package io.github.rosinarasto.sync.core.service.impl;
 
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
 import io.github.rosinarasto.sync.core.jpa.entity.WeightSyncTaskStatusEntity;
+import io.github.rosinarasto.sync.core.jpa.entity.id.SyncTaskStatusId;
 import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
+import io.github.rosinarasto.sync.core.model.SyncTaskType;
+import io.github.rosinarasto.sync.core.model.TaskState;
 import io.github.rosinarasto.sync.core.util.Validation;
 import java.util.List;
 
@@ -28,7 +31,10 @@ public class WeightSyncTaskServiceImpl implements WeightSyncTaskService {
     @Override
     public List<Long> setManualBoost() {
         var tasks = weightSyncTaskStatusRepository.findAll();
-        tasks.forEach(task -> task.setManualBoost(task.getManualBoost() + 1));
+        tasks.forEach(task -> {
+            task.setManualBoost(task.getManualBoost() + 1);
+            reactivate(task);
+        });
 
         weightSyncTaskStatusRepository.saveAll(tasks);
 
@@ -38,11 +44,17 @@ public class WeightSyncTaskServiceImpl implements WeightSyncTaskService {
     @Override
     public void setManualBoostForAthlete(Long athleteId) {
         validateAthleteId(athleteId);
-        var task = weightSyncTaskStatusRepository.findByAthleteId(athleteId)
+        var task = weightSyncTaskStatusRepository.findById(new SyncTaskStatusId(athleteId, SyncTaskType.WEIGHT))
                 .orElseThrow(() -> new IllegalArgumentException("Weight sync task does not exist for athleteId=" + athleteId));
         task.setManualBoost(task.getManualBoost() + 1);
+        reactivate(task);
 
         weightSyncTaskStatusRepository.save(task);
+    }
+
+    private void reactivate(WeightSyncTaskStatusEntity task) {
+        task.setTaskState(TaskState.ACTIVE);
+        task.setBlockedUntil(null);
     }
 
     private void validateAthleteId(Long athleteId) {

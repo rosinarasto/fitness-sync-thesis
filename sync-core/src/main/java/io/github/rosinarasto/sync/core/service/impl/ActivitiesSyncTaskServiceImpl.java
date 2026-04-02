@@ -2,7 +2,10 @@ package io.github.rosinarasto.sync.core.service.impl;
 
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
 import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
+import io.github.rosinarasto.sync.core.jpa.entity.id.SyncTaskStatusId;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
+import io.github.rosinarasto.sync.core.model.SyncTaskType;
+import io.github.rosinarasto.sync.core.model.TaskState;
 import io.github.rosinarasto.sync.core.util.Validation;
 
 import java.time.Duration;
@@ -35,6 +38,7 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
             task.setManualBoost(task.getManualBoost() + 1);
             task.setOverrideLookBackWindow(lookBackWindow);
             task.setOverrideIsUpdate(isUpdate);
+            reactivate(task);
         });
 
         activitiesSyncTaskStatusRepository.saveAll(tasks);
@@ -47,13 +51,19 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
     public void setManualBoostForAthlete(Long athleteId, Duration lookBackWindow, boolean isUpdate) {
         validateAthleteId(athleteId);
         validateLookBackWindow(lookBackWindow);
-        var task = activitiesSyncTaskStatusRepository.findByAthleteId(athleteId)
+        var task = activitiesSyncTaskStatusRepository.findById(new SyncTaskStatusId(athleteId, SyncTaskType.ACTIVITIES))
                 .orElseThrow(() -> new IllegalArgumentException("Activities sync task does not exist for athleteId=" + athleteId));
         task.setManualBoost(task.getManualBoost() + 1);
         task.setOverrideLookBackWindow(lookBackWindow);
         task.setOverrideIsUpdate(isUpdate);
+        reactivate(task);
 
         activitiesSyncTaskStatusRepository.save(task);
+    }
+
+    private void reactivate(ActivitiesSyncTaskStatusEntity task) {
+        task.setTaskState(TaskState.ACTIVE);
+        task.setBlockedUntil(null);
     }
 
     private void validateAthleteId(Long athleteId) {

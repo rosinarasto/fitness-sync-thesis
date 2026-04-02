@@ -41,7 +41,7 @@ class StravaApiClientActivityUriTest {
 
     private static final Instant NOW = Instant.parse("2024-01-10T10:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
-    private static final StravaPagingProperties PAGING = new StravaPagingProperties(10, 200);
+    private static final StravaPagingProperties PAGING = new StravaPagingProperties(200);
 
     private static final HttpHeaders NO_HEADERS = HttpHeaders.of(Map.of(), (k, v) -> true);
     private static final HttpResponse<String> OK_EMPTY_ARRAY = new TestHttpResponse(200, "[]", NO_HEADERS);

@@ -9,6 +9,7 @@ import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivities
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaActivityMapper;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
+import io.github.rosinarasto.sync.adapter.strava.util.IsoDateTimes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -71,10 +72,15 @@ public class StravaActivitiesService {
         List<Long> ids = Arrays.stream(responses)
                 .map(StravaActivitiesResponse::id)
                 .toList();
+        Instant maxStartDate = Arrays.stream(responses)
+                .map(StravaActivitiesResponse::startDate)
+                .map(IsoDateTimes::parseInstantOrNull)
+                .filter(java.util.Objects::nonNull)
+                .max(Instant::compareTo)
+                .orElse(null);
 
         boolean lastPage = responses.length < pagingProperties.recordsPerPage();
-        boolean maxPageReached = page >= pagingProperties.maxPages();
-        return new ActivityIdPage(ids, lastPage || maxPageReached);
+        return new ActivityIdPage(ids, maxStartDate, lastPage);
     }
 
     /**
