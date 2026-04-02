@@ -117,15 +117,16 @@ public class ActivitiesSyncRunner {
                 isUpdate
         );
 
+        List<Long> pagePendingIds = resolvePendingIds(cursor.getAthleteId(), pageResult.ids(), isUpdate);
+
         log.debug(
                 "Listed activity IDs athleteId={} page={} ids={} lastPage={}",
                 cursor.getAthleteId(),
                 cursor.getNextPage(),
-                pageResult.ids().size(),
+                pagePendingIds.size(),
                 pageResult.lastPage()
         );
 
-        List<Long> pagePendingIds = resolvePendingIds(cursor.getAthleteId(), pageResult.ids(), isUpdate);
         List<Long> accumulatedPendingIds = accumulatePendingIds(cursor.getPendingIds(), pagePendingIds);
 
         if (accumulatedPendingIds.isEmpty() && pageResult.lastPage()) {
