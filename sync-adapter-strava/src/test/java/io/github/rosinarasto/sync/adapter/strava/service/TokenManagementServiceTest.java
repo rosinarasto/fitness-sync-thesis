@@ -2,6 +2,7 @@ package io.github.rosinarasto.sync.adapter.strava.service;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
+import io.github.rosinarasto.sync.core.exception.TransientApiException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,6 +16,7 @@ import java.time.ZoneOffset;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @ExtendWith(MockitoExtension.class)
 class TokenManagementServiceTest {
@@ -72,7 +74,7 @@ class TokenManagementServiceTest {
     }
 
     @Test
-    void ensureValidToken_refreshesButDoesNotPersistWhenRefreshLeavesMissingFields() {
+    void ensureValidToken_throwsWhenRefreshLeavesMissingFields() {
         var token = new StravaTokenEntity(
                 1L,
                 "old-access",
@@ -88,7 +90,7 @@ class TokenManagementServiceTest {
             return null;
         }).when(refreshService).refreshAccessToken(token);
 
-        tokenManagementService.ensureValidToken(token);
+        assertThrows(TransientApiException.class, () -> tokenManagementService.ensureValidToken(token));
 
         verify(refreshService).refreshAccessToken(token);
         verify(repository, never()).save(token);

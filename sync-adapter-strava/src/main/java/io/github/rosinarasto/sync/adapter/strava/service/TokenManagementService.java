@@ -2,6 +2,7 @@ package io.github.rosinarasto.sync.adapter.strava.service;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaTokenEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
+import io.github.rosinarasto.sync.core.exception.TransientApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,19 +45,20 @@ public class TokenManagementService {
         stravaTokenRefreshService.refreshAccessToken(stravaToken);
 
         if (stravaToken.getAccessToken() == null || stravaToken.getRefreshToken() == null || stravaToken.getAccessExpiration() == null) {
-            log.warn(
-                    "Cannot refresh Strava access token for athleteId={}, expiresAt={}",
+            log.error(
+                    "Strava token refresh produced incomplete token state for athleteId={}, expiresAt={}",
                     stravaToken.getAthleteId(),
                     stravaToken.getAccessExpiration()
             );
-        } else {
-            stravaTokenRepository.save(stravaToken);
-
-            log.info(
-                    "Strava token refreshed for athleteId={}, expiresAt={}",
-                    stravaToken.getAthleteId(),
-                    stravaToken.getAccessExpiration()
-            );
+            throw new TransientApiException("Strava token refresh returned incomplete token data");
         }
+
+        stravaTokenRepository.save(stravaToken);
+
+        log.info(
+                "Strava token refreshed for athleteId={}, expiresAt={}",
+                stravaToken.getAthleteId(),
+                stravaToken.getAccessExpiration()
+        );
     }
 }
