@@ -98,10 +98,16 @@ Spring Boot accepts both ISO-8601 (`PT24H`) and simplified units (`24h`, `60m`, 
 `SyncOrchestrator.computeCandidates(...)`:
 
 1. loads all non-blocked tasks (`SyncTaskStatusService.getAllNonBlockedTasks()`)
-2. computes a **score** for each status (`SyncScoringService.score(...)`)
-3. sorts by score (descending)
-4. applies a limit from `RateLimitService.allowedFor(tickInterval)`
-5. returns `List<SyncCandidate(taskType, athleteId)>`
+2. resolves scoring settings for the current tick (`SyncScoringSettingsResolver.resolve(...)`)
+3. computes a **score** for each status (`SyncScoringService.score(status, settings)`)
+4. sorts by score (descending)
+5. applies a limit from `RateLimitService.allowedFor(tickInterval)`
+6. returns `List<SyncCandidate(taskType, athleteId)>`
+
+When `sync.scoring.auto-tune-enabled=true`, the resolver derives fairness-oriented scoring from the
+current non-blocked candidate population and request budget. The derived settings are cached and
+refreshed periodically (`sync.scoring.auto-tune-refresh-interval`, default `15m`) rather than being
+recomputed on every tick.
 
 ### 3) Executing a candidate (retry/backoff + status)
 
@@ -293,10 +299,16 @@ sync.scoring.staleSuccessCap=72h
 sync.scoring.staleSuccessRewardPerStep=2
 sync.scoring.recentAttemptThreshold=1h
 sync.scoring.recentAttemptPenalty=5
+sync.scoring.auto-tune-enabled=false
+sync.scoring.auto-tune-refresh-interval=15m
 
 # sync-core rate-limit tuning
 sync.rate-limit.safety-buffer=3
 ```
+
+If auto-tuning is enabled, `recentAttemptThreshold` and `recentAttemptPenalty` are derived from the
+current candidate pool and per-tick request budget. The manual values remain useful when you want a
+fixed scoring profile across all deployments.
 
 Internally, the library now binds configuration through dedicated Spring Boot
 `@ConfigurationProperties` types:

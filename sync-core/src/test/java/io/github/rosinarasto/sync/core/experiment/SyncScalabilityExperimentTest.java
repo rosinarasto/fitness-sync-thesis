@@ -3,6 +3,7 @@ package io.github.rosinarasto.sync.core.experiment;
 import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
+import io.github.rosinarasto.sync.core.config.settings.FixedSyncScoringSettingsResolver;
 import io.github.rosinarasto.sync.core.execution.SyncExecutor;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.WeightSyncTaskStatusHandler;
@@ -182,12 +183,19 @@ class SyncScalabilityExperimentTest {
         SimulatedApiBudget budget = new SimulatedApiBudget(RATE_LIMIT_PER_TICK);
         SimulationTask simulationTask = new SimulationTask(activitiesRepository, budget, REQUESTS_PER_ATHLETE, clock);
 
-        SyncScoringService scoringService = new SyncScoringService(clock, scoringSettings);
+        SyncScoringService scoringService = new SyncScoringService(clock);
         SyncTaskStatusService statusService = new SyncTaskStatusService(activitiesRepository, weightRepository);
         RateLimitService rateLimitService = new FixedPerTickRateLimitService(RATE_LIMIT_PER_TICK);
         SyncTaskRegistry taskRegistry = new SyncTaskRegistry(List.of(simulationTask));
         SyncTaskStatusHandlerRegistry handlerRegistry = new SyncTaskStatusHandlerRegistry(List.of(activitiesHandler, weightHandler));
-        SyncOrchestrator orchestrator = new SyncOrchestrator(scoringService, statusService, rateLimitService, taskRegistry, handlerRegistry);
+        SyncOrchestrator orchestrator = new SyncOrchestrator(
+                scoringService,
+                new FixedSyncScoringSettingsResolver(scoringSettings),
+                statusService,
+                rateLimitService,
+                taskRegistry,
+                handlerRegistry
+        );
         SyncExecutor executor = new SyncExecutor(clock, new BackoffPolicy(), new RetryPolicy());
 
         int ticks = 0;
@@ -286,26 +294,10 @@ class SyncScalabilityExperimentTest {
     }
 
     private SyncScoringSettings adaptiveLinearScoringSettings(int athleteCount) {
-        long roundRobinTicks = Math.max(1, (athleteCount + RATE_LIMIT_PER_TICK - 1L) / RATE_LIMIT_PER_TICK);
-        Duration recentAttemptThreshold = TICK_INTERVAL.multipliedBy(roundRobinTicks);
-
-        int staleRewardMax = maxStaleReward(
-                Duration.ofHours(8),
-                Duration.ofHours(72),
-                2
-        );
-
-        int recentAttemptPenalty = staleRewardMax + 5;
-
-        return new SyncScoringSettings(
-                100,
-                5,
-                10,
-                Duration.ofHours(8),
-                Duration.ofHours(72),
-                2,
-                recentAttemptThreshold,
-                recentAttemptPenalty
+        return SyncScoringSettings.recommendedSyncScoringSettings(
+                athleteCount,
+                TICK_INTERVAL,
+                RATE_LIMIT_PER_TICK
         );
     }
 
@@ -333,17 +325,6 @@ class SyncScalabilityExperimentTest {
                 Duration.ZERO,
                 0
         );
-    }
-
-    private int maxStaleReward(Duration step, Duration cap, int rewardPerStep) {
-        long stepMillis = step.toMillis();
-        if (stepMillis <= 0) {
-            return 0;
-        }
-
-        long fullSteps = cap.toMillis() / stepMillis;
-        long reward = fullSteps * rewardPerStep;
-        return reward >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) reward;
     }
 
     private record ExperimentResult(
@@ -612,6 +593,11 @@ class SyncScalabilityExperimentTest {
         }
 
         @Override
+        public long countNonBlocked() {
+            return findAllNonBlocked().size();
+        }
+
+        @Override
         public Optional<ActivitiesSyncTaskStatusEntity> findByAthleteId(Long athleteId) {
             ActivitiesSyncTaskStatusEntity status = statuses.get(athleteId);
             if (status == null) {
@@ -796,13 +782,13 @@ class SyncScalabilityExperimentTest {
     private static final class EmptyWeightRepository implements WeightSyncTaskStatusRepository {
 
         @Override
-        public List<WeightSyncTaskStatusEntity> findAllNonBlocked() {
+        public List<WeightSyncTaskStatusEntity> findAllNonBlockedBoosted() {
             return List.of();
         }
 
         @Override
-        public List<WeightSyncTaskStatusEntity> findAllNonBlockedBoosted() {
-            return List.of();
+        public long countNonBlockedBoosted() {
+            return 0;
         }
 
         @Override

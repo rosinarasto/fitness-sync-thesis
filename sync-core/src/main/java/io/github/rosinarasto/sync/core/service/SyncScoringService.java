@@ -15,17 +15,11 @@ public class SyncScoringService {
 
     private final Clock clock;
 
-    private final SyncScoringSettings settings;
-
-    public SyncScoringService(
-            Clock clock,
-            SyncScoringSettings settings
-    ) {
+    public SyncScoringService(Clock clock) {
         this.clock = clock;
-        this.settings = settings;
     }
 
-    public int score(SyncTaskStatusBaseEntity status) {
+    public int score(SyncTaskStatusBaseEntity status, SyncScoringSettings settings) {
         long score = settings.baseScore();
         Instant now = clock.instant();
 
@@ -34,7 +28,7 @@ public class SyncScoringService {
 
         if (status.getLastSuccessAt() != null) {
             Duration sinceSuccess = Duration.between(status.getLastSuccessAt(), now);
-            score += staleSuccessReward(sinceSuccess);
+            score += staleSuccessReward(sinceSuccess, settings);
         }
 
         if (status.getLastAttemptAt() != null) {
@@ -64,7 +58,7 @@ public class SyncScoringService {
      * <p>
      * Example (defaults): +2 per 8 hours, capped at 72 hours => max +18.
      */
-    private int staleSuccessReward(Duration sinceSuccess) {
+    private int staleSuccessReward(Duration sinceSuccess, SyncScoringSettings settings) {
         if (sinceSuccess == null || sinceSuccess.isNegative()) {
             return 0;
         }

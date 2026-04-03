@@ -1,25 +1,25 @@
 package io.github.rosinarasto.sync.core;
 
-import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
-import io.github.rosinarasto.sync.core.api.RateLimitService;
-import io.github.rosinarasto.sync.core.api.SyncEngine;
-import io.github.rosinarasto.sync.core.api.SyncTask;
-import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
+import io.github.rosinarasto.sync.core.api.*;
 import io.github.rosinarasto.sync.core.config.TimeConfiguration;
+import io.github.rosinarasto.sync.core.config.SyncScoringProperties;
+import io.github.rosinarasto.sync.core.config.settings.AutoTunedSyncScoringSettingsResolver;
+import io.github.rosinarasto.sync.core.config.settings.FixedSyncScoringSettingsResolver;
 import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.config.settings.SyncCoreSettingsConfiguration;
 import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
+import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettingsResolver;
 import io.github.rosinarasto.sync.core.engine.SyncEngineImpl;
 import io.github.rosinarasto.sync.core.execution.SyncExecutor;
-import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskRegistry;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.WeightSyncTaskStatusHandler;
-import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskStatusHandlerRegistry;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.orchestration.SyncOrchestrator;
 import io.github.rosinarasto.sync.core.orchestration.ratelimit.RateLimitServiceImpl;
+import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskRegistry;
+import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskStatusHandlerRegistry;
 import io.github.rosinarasto.sync.core.policy.BackoffPolicy;
 import io.github.rosinarasto.sync.core.policy.RetryPolicy;
 import io.github.rosinarasto.sync.core.service.SyncScoringService;
@@ -88,11 +88,8 @@ public class SyncCoreBeansConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public SyncScoringService syncScoringService(
-            Clock clock,
-            SyncScoringSettings settings
-    ) {
-        return new SyncScoringService(clock, settings);
+    public SyncScoringService syncScoringService(Clock clock) {
+        return new SyncScoringService(clock);
     }
 
     @Bean
@@ -106,14 +103,42 @@ public class SyncCoreBeansConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    public SyncScoringSettingsResolver syncScoringSettingsResolver(
+            SyncScoringProperties props,
+            SyncScoringSettings settings,
+            Clock clock,
+            SyncTaskStatusService statusService
+    ) {
+        if (Boolean.TRUE.equals(props.autoTuneEnabled())) {
+            return new AutoTunedSyncScoringSettingsResolver(
+                    statusService::countAllNonBlockedTasks,
+                    settings,
+                    clock,
+                    props.autoTuneRefreshInterval()
+            );
+        }
+
+        return new FixedSyncScoringSettingsResolver(settings);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     public SyncOrchestrator syncOrchestrator(
             SyncScoringService scoringService,
+            SyncScoringSettingsResolver syncScoringSettingsResolver,
             SyncTaskStatusService statusService,
             RateLimitService rateLimitService,
             SyncTaskRegistry taskRegistry,
             SyncTaskStatusHandlerRegistry statusHandlerRegistry
     ) {
-        return new SyncOrchestrator(scoringService, statusService, rateLimitService, taskRegistry, statusHandlerRegistry);
+        return new SyncOrchestrator(
+                scoringService,
+                syncScoringSettingsResolver,
+                statusService,
+                rateLimitService,
+                taskRegistry,
+                statusHandlerRegistry
+        );
     }
 
     @Bean

@@ -17,6 +17,8 @@ public record SyncScoringProperties(
         @DefaultValue("72h") Duration staleSuccessCap,
         @DefaultValue("2") Integer staleSuccessRewardPerStep,
         @DefaultValue("1h") Duration recentAttemptThreshold,
-        @DefaultValue("5") Integer recentAttemptPenalty
+        @DefaultValue("5") Integer recentAttemptPenalty,
+        @DefaultValue("false") Boolean autoTuneEnabled,
+        @DefaultValue("15m") Duration autoTuneRefreshInterval
 ) {
 }

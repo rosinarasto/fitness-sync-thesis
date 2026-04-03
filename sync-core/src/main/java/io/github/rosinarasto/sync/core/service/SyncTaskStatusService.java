@@ -37,4 +37,13 @@ public class SyncTaskStatusService {
         log.debug("Loaded non-blocked task statuses: activities={}, weight={}, total={}", activities.size(), weights.size(), all.size());
         return all;
     }
+
+    public long countAllNonBlockedTasks() {
+        long activities = activitiesSyncTaskStatusRepository.countNonBlocked();
+        long weights = weightSyncTaskStatusRepository.countNonBlockedBoosted();
+        long total = activities + weights;
+
+        log.debug("Counted non-blocked task statuses: activities={}, weight={}, total={}", activities, weights, total);
+        return total;
+    }
 }
