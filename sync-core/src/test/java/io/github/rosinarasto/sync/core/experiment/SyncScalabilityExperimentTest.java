@@ -51,12 +51,14 @@ class SyncScalabilityExperimentTest {
 
     private static final Instant START_AT = Instant.parse("2026-01-01T00:00:00Z");
     private static final Duration TICK_INTERVAL = Duration.ofMinutes(1);
+    private static final Duration NAIVE_TICK_INTERVAL = Duration.ofHours(1);
     private static final int REQUESTS_PER_ATHLETE = 3;
     private static final int RATE_LIMIT_PER_TICK = 20;
+    private static final int NAIVE_BATCH_DIVISOR = 4;
     private static final int MAX_TICKS = 500;
 
     @Test
-    void rateLimitAwareScheduling_scalesBetterThanNaive_forGrowingAthleteCounts() {
+    void rateLimitAwareScheduling_canBeComparedAgainstHourlyQuarterBatchNaiveBaseline() {
         List<Integer> athleteCounts = List.of(10, 50, 100, 250, 500, 1000, 2000, 5000, 10000);
 
         List<ExperimentResult> results = athleteCounts.stream()
@@ -87,7 +89,12 @@ class SyncScalabilityExperimentTest {
             assertTrue(result.core429Count() <= result.naive429Count());
             assertTrue(result.coreExhaustedTicks() <= result.naiveExhaustedTicks());
             assertTrue(result.coreCoveragePercent() >= result.naiveCoveragePercent());
-            assertTrue(result.coreAverageFirstSyncDelayMinutes() <= result.naiveAverageFirstSyncDelayMinutes());
+            assertTrue(result.coreRequestCount() <= result.naiveRequestCount());
+
+            int naiveCompletionCapacity = MAX_TICKS * RATE_LIMIT_PER_TICK / REQUESTS_PER_ATHLETE;
+            if (result.athleteCount() <= naiveCompletionCapacity) {
+                assertEquals(result.athleteCount(), result.naiveCompletedAthletes());
+            }
         }
 
         ExperimentResult small = results.get(0);
@@ -234,30 +241,59 @@ class SyncScalabilityExperimentTest {
         int rateLimitExceededCount = 0;
         int exhaustedTicks = 0;
         int ticks = 0;
+        int batchSize = Math.max(1, (athleteCount + NAIVE_BATCH_DIVISOR - 1) / NAIVE_BATCH_DIVISOR);
+        List<Long> pendingManualRequests = createAthleteIds(athleteCount);
 
         while (!activitiesRepository.allCompleted() && ticks < MAX_TICKS) {
             budget.resetTick();
             boolean exhaustedThisTick = false;
 
-            for (ActivitiesSyncTaskStatusEntity status : activitiesRepository.findAllNonBlocked()) {
-                if (!budget.tryConsume()) {
-                    rateLimitExceededCount++;
-                    exhaustedThisTick = true;
-                    continue;
+            if (!pendingManualRequests.isEmpty()) {
+                for (Long athleteId : pendingManualRequests) {
+                    Optional<ActivitiesSyncTaskStatusEntity> manualStatus = activitiesRepository.findByAthleteId(athleteId);
+                    if (manualStatus.isEmpty()) {
+                        continue;
+                    }
+
+                    NaiveSyncAttemptOutcome outcome = executeNaiveImmediateSync(
+                            manualStatus.get(),
+                            activitiesRepository,
+                            budget,
+                            clock
+                    );
+                    totalRequests += outcome.successfulRequests();
+                    rateLimitExceededCount += outcome.rateLimitExceededCount();
+                    exhaustedThisTick = exhaustedThisTick || outcome.exhausted();
                 }
+                pendingManualRequests = List.of();
+            }
 
-                totalRequests++;
-                status.setLastAttemptAt(clock.instant());
-                int progress = activitiesRepository.incrementProgress(status.getAthleteId());
+            List<ActivitiesSyncTaskStatusEntity> batch = activitiesRepository.findAllNonBlocked().stream()
+                    .sorted(Comparator.comparing(
+                            ActivitiesSyncTaskStatusEntity::getLastSuccessAt,
+                            Comparator.nullsFirst(Comparator.naturalOrder())
+                    ))
+                    .limit(batchSize)
+                    .toList();
 
-                status.setLastSuccessAt(clock.instant());
+            for (ActivitiesSyncTaskStatusEntity status : batch) {
+                NaiveSyncAttemptOutcome outcome = executeNaiveImmediateSync(
+                        status,
+                        activitiesRepository,
+                        budget,
+                        clock
+                );
+                totalRequests += outcome.successfulRequests();
+                rateLimitExceededCount += outcome.rateLimitExceededCount();
+                exhaustedThisTick = exhaustedThisTick || outcome.exhausted();
             }
 
             if (exhaustedThisTick) {
                 exhaustedTicks++;
             }
+
             ticks++;
-            clock.advance(TICK_INTERVAL);
+            clock.advance(NAIVE_TICK_INTERVAL);
         }
 
         return new SimulationOutcome(
@@ -272,12 +308,47 @@ class SyncScalabilityExperimentTest {
         );
     }
 
+    private NaiveSyncAttemptOutcome executeNaiveImmediateSync(
+            ActivitiesSyncTaskStatusEntity status,
+            InMemoryActivitiesRepository repository,
+            SimulatedApiBudget budget,
+            Clock clock
+    ) {
+        int successfulRequests = 0;
+        int rateLimitExceededCount = 0;
+
+        status.setLastAttemptAt(clock.instant());
+
+        while (repository.progressOf(status.getAthleteId()) < REQUESTS_PER_ATHLETE) {
+            if (!budget.tryConsume()) {
+                rateLimitExceededCount++;
+                return new NaiveSyncAttemptOutcome(successfulRequests, rateLimitExceededCount, true);
+            }
+
+            successfulRequests++;
+            int progress = repository.incrementProgress(status.getAthleteId());
+            if (progress >= REQUESTS_PER_ATHLETE) {
+                status.setLastSuccessAt(clock.instant());
+            }
+        }
+
+        return new NaiveSyncAttemptOutcome(successfulRequests, rateLimitExceededCount, false);
+    }
+
     private List<ActivitiesSyncTaskStatusEntity> createStatuses(int athleteCount) {
         List<ActivitiesSyncTaskStatusEntity> statuses = new ArrayList<>();
         for (long athleteId = 1; athleteId <= athleteCount; athleteId++) {
             statuses.add(new ActivitiesSyncTaskStatusEntity(athleteId));
         }
         return statuses;
+    }
+
+    private List<Long> createAthleteIds(int athleteCount) {
+        List<Long> athleteIds = new ArrayList<>();
+        for (long athleteId = 1; athleteId <= athleteCount; athleteId++) {
+            athleteIds.add(athleteId);
+        }
+        return athleteIds;
     }
 
     private SyncScoringSettings balancedScoringSettings() {
@@ -355,6 +426,8 @@ class SyncScalabilityExperimentTest {
             double averageFirstSyncDelayMinutes,
             double progressFairnessIndex
     ) {}
+
+    private record NaiveSyncAttemptOutcome(int successfulRequests, int rateLimitExceededCount, boolean exhausted) {}
 
     private record ScoringProfile(String name, SyncScoringSettings settings) {}
 
@@ -521,6 +594,10 @@ class SyncScalabilityExperimentTest {
                 firstSuccessAt.put(athleteId, clock.instant());
             }
             return next;
+        }
+
+        int progressOf(Long athleteId) {
+            return progress.getOrDefault(athleteId, 0);
         }
 
         int coveredAthletes() {

@@ -52,9 +52,10 @@ public class StravaAdapterBeansConfiguration {
             StravaActivitiesService stravaActivitiesService,
             StravaDataSink stravaDataSink,
             ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler,
-            StravaActivitiesCursorService cursorService
+            StravaActivitiesCursorService cursorService,
+            Clock clock
     ) {
-        return new ActivitiesSyncRunner(stravaActivitiesService, stravaDataSink, activitiesSyncTaskStatusHandler, cursorService);
+        return new ActivitiesSyncRunner(stravaActivitiesService, stravaDataSink, activitiesSyncTaskStatusHandler, cursorService, clock);
     }
 
     @Bean

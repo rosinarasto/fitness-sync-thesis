@@ -16,8 +16,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Set;
 import java.util.List;
 
@@ -28,6 +30,8 @@ import static org.mockito.Mockito.*;
 class ActivitiesSyncRunnerTest {
 
     private static final Long ATHLETE_ID = 123L;
+    private static final Instant NOW = Instant.parse("2026-04-06T10:00:00Z");
+    private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     @Mock
     private StravaActivitiesService stravaActivitiesService;
@@ -45,7 +49,7 @@ class ActivitiesSyncRunnerTest {
 
     @BeforeEach
     void setUp() {
-        runner = new ActivitiesSyncRunner(stravaActivitiesService, stravaDataSink, statusHandler, cursorService);
+        runner = new ActivitiesSyncRunner(stravaActivitiesService, stravaDataSink, statusHandler, cursorService, CLOCK);
     }
 
     @Test
@@ -67,6 +71,9 @@ class ActivitiesSyncRunnerTest {
         assertEquals(0, cursor.getPendingIndex());
         assertTrue(cursor.isLastPage());
         assertEquals(Instant.parse("2024-01-02T10:00:00Z"), cursor.getMaxStartDate());
+        assertEquals(NOW, status.getLastDiscoveryAt());
+        assertEquals(0, status.getConsecutiveEmptyDiscoveries());
+        verify(statusHandler).save(status);
         verify(cursorService).save(cursor);
         verify(stravaDataSink).findExistingActivityIds(ATHLETE_ID, List.of(1L, 2L));
     }
@@ -93,6 +100,9 @@ class ActivitiesSyncRunnerTest {
         assertEquals(List.of(10L, 1L, 2L), cursor.getPendingIds());
         assertEquals(0, cursor.getPendingIndex());
         assertFalse(cursor.isLastPage());
+        assertEquals(NOW, status.getLastDiscoveryAt());
+        assertEquals(0, status.getConsecutiveEmptyDiscoveries());
+        verify(statusHandler).save(status);
         verify(cursorService).save(cursor);
     }
 
@@ -113,6 +123,9 @@ class ActivitiesSyncRunnerTest {
         runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), false);
 
         assertEquals(List.of(1L, 3L), cursor.getPendingIds());
+        assertEquals(NOW, status.getLastDiscoveryAt());
+        assertEquals(0, status.getConsecutiveEmptyDiscoveries());
+        verify(statusHandler).save(status);
         verify(cursorService).save(cursor);
     }
 
@@ -134,6 +147,7 @@ class ActivitiesSyncRunnerTest {
 
         assertEquals(List.of(1L, 3L), cursor.getPendingIds());
         verify(stravaDataSink).findExistingActivityIds(ATHLETE_ID, List.of(1L, 2L, 3L));
+        verify(statusHandler).save(status);
         verify(cursorService).save(cursor);
     }
 
@@ -152,7 +166,10 @@ class ActivitiesSyncRunnerTest {
         runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), true);
 
         assertEquals(List.of(1L, 2L, 3L), cursor.getPendingIds());
+        assertEquals(NOW, status.getLastDiscoveryAt());
+        assertEquals(0, status.getConsecutiveEmptyDiscoveries());
         verify(stravaDataSink, never()).findExistingActivityIds(anyLong(), any());
+        verify(statusHandler).save(status);
         verify(cursorService).save(cursor);
     }
 
@@ -175,6 +192,9 @@ class ActivitiesSyncRunnerTest {
 
         assertEquals(newestSeen, status.getFetchedUntil());
         assertEquals(newestSeen, cursor.getMaxStartDate());
+        assertEquals(NOW, status.getLastDiscoveryAt());
+        assertEquals(1, status.getConsecutiveEmptyDiscoveries());
+        assertEquals(NOW.plus(Duration.ofHours(6)), status.getNextBlockedUntilHint());
         verify(statusHandler).save(status);
         verify(cursorService).delete(ATHLETE_ID);
         verify(cursorService, never()).save(cursor);
@@ -203,6 +223,30 @@ class ActivitiesSyncRunnerTest {
 
         // completed -> status saved + cursor deleted
         assertEquals(cursor.getMaxStartDate(), status.getFetchedUntil());
+        verify(statusHandler).save(status);
+        verify(cursorService).delete(ATHLETE_ID);
+    }
+
+    @Test
+    void runOneStep_whenEmptyDiscoveryRepeats_increasesCooldownBackoff() {
+        var token = new StravaTokenEntity(ATHLETE_ID, "access", "refresh", Instant.EPOCH);
+        var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
+        status.setConsecutiveEmptyDiscoveries(1);
+        var cursor = new StravaActivitiesCursorEntity();
+        cursor.setAthleteId(ATHLETE_ID);
+        cursor.setPhase(StravaActivitiesCursorPhase.LIST_IDS);
+        cursor.setNextPage(1);
+
+        Instant newestSeen = Instant.parse("2024-01-05T10:00:00Z");
+        when(stravaActivitiesService.getActivityIds(token, 1, Duration.ofDays(15), null, false))
+                .thenReturn(new ActivityIdPage(List.of(1L, 2L), newestSeen, true));
+        when(stravaDataSink.findExistingActivityIds(ATHLETE_ID, List.of(1L, 2L)))
+                .thenReturn(Set.of(1L, 2L));
+
+        runner.runOneStep(ATHLETE_ID, token, status, cursor, null, Duration.ofDays(15), false);
+
+        assertEquals(2, status.getConsecutiveEmptyDiscoveries());
+        assertEquals(NOW.plus(Duration.ofHours(24)), status.getNextBlockedUntilHint());
         verify(statusHandler).save(status);
         verify(cursorService).delete(ATHLETE_ID);
     }
@@ -268,7 +312,7 @@ class ActivitiesSyncRunnerTest {
                 Instant.parse("2024-01-01T00:00:00Z"),
                 false
         );
-        verify(statusHandler).save(status);
+        verify(statusHandler, atLeastOnce()).save(status);
         verify(cursorService).delete(ATHLETE_ID);
     }
 }

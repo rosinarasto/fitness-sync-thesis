@@ -64,6 +64,7 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
     private void reactivate(ActivitiesSyncTaskStatusEntity task) {
         task.setTaskState(TaskState.ACTIVE);
         task.setBlockedUntil(null);
+        task.resetDiscoveryBackoff();
     }
 
     private void validateAthleteId(Long athleteId) {
