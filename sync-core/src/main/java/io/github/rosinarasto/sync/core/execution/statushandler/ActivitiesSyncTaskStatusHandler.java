@@ -37,6 +37,10 @@ public class ActivitiesSyncTaskStatusHandler implements SyncTaskStatusHandler {
     @Override
     public void onSuccess(SyncTaskStatusBaseEntity status) {
         ActivitiesSyncTaskStatusEntity entity = (ActivitiesSyncTaskStatusEntity) status;
+        if (entity.getNextBlockedUntilHint() != null) {
+            entity.setBlockedUntil(entity.getNextBlockedUntilHint());
+            entity.clearNextBlockedUntilHint();
+        }
         entity.clearManualOverrides();
     }
 }

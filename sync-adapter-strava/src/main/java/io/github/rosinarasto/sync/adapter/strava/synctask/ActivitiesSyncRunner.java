@@ -13,6 +13,7 @@ import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -34,17 +35,20 @@ public class ActivitiesSyncRunner {
     private final StravaDataSink stravaDataSink;
     private final ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler;
     private final StravaActivitiesCursorService cursorService;
+    private final Clock clock;
 
     public ActivitiesSyncRunner(
             StravaActivitiesService stravaActivitiesService,
             StravaDataSink stravaDataSink,
             ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler,
-            StravaActivitiesCursorService cursorService
+            StravaActivitiesCursorService cursorService,
+            Clock clock
     ) {
         this.stravaActivitiesService = stravaActivitiesService;
         this.stravaDataSink = stravaDataSink;
         this.activitiesSyncTaskStatusHandler = activitiesSyncTaskStatusHandler;
         this.cursorService = cursorService;
+        this.clock = clock;
     }
 
     public void runOneStep(
@@ -130,12 +134,19 @@ public class ActivitiesSyncRunner {
         );
 
         List<Long> accumulatedPendingIds = accumulatePendingIds(cursor.getPendingIds(), pagePendingIds);
+        Instant now = clock.instant();
 
         if (accumulatedPendingIds.isEmpty() && pageResult.lastPage()) {
+            status.markDiscoveryEmpty(now, now.plus(discoveryBackoff(status.getConsecutiveEmptyDiscoveries() + 1)));
             status.setFetchedUntil(cursor.getMaxStartDate());
             activitiesSyncTaskStatusHandler.save(status);
             cursorService.delete(cursor.getAthleteId());
             return;
+        }
+
+        if (!accumulatedPendingIds.isEmpty()) {
+            status.markDiscoveryFoundData(now);
+            activitiesSyncTaskStatusHandler.save(status);
         }
 
         cursor.setPendingIds(accumulatedPendingIds);
@@ -150,6 +161,18 @@ public class ActivitiesSyncRunner {
         }
 
         cursorService.save(cursor);
+    }
+
+    private Duration discoveryBackoff(int consecutiveEmptyDiscoveries) {
+        if (consecutiveEmptyDiscoveries <= 1) {
+            return Duration.ofHours(6);
+        }
+
+        if (consecutiveEmptyDiscoveries == 2) {
+            return Duration.ofHours(24);
+        }
+
+        return Duration.ofHours(72);
     }
 
     private void updateMaxStartDate(StravaActivitiesCursorEntity cursor, Instant candidateStartDate) {
