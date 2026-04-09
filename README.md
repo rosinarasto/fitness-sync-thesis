@@ -120,7 +120,8 @@ recomputed on every tick.
 
 On success:
 
-- `taskState=ACTIVE`, `blockedUntil=null`, `lastSuccessAt=now`, `manualBoost=0`, `consecutiveFailures=0`, `lastError=null`
+- generic success reset sets `taskState=ACTIVE`, `blockedUntil=null`, `lastSuccessAt=now`, `manualBoost=0`, `consecutiveFailures=0`, `lastError=null`
+- task-specific success hooks may then re-apply additional state (for example the Strava activities adapter can restore a discovery cooldown via `blockedUntil`)
 
 On failure:
 
@@ -137,6 +138,24 @@ On failure:
 `UnauthorizedException` (401/403) is intentionally **not** retried automatically. In practice these failures often require
 manual intervention (for example re-authorizing the athlete or fixing credentials), so the task is marked as
 `PERMANENTLY_FAILED` instead of being repeatedly rescheduled.
+
+### 4) Discovery cooldown for inactive athletes
+
+The Strava activities adapter keeps lightweight discovery metadata in `ActivitiesSyncTaskStatusEntity`:
+
+- `lastDiscoveryAt`
+- `consecutiveEmptyDiscoveries`
+
+When a terminal `LIST_IDS` pass finishes without any pending activity IDs, the adapter treats that as a
+successful but empty discovery. In that case it increases the empty-discovery counter and requests a cooldown
+that is restored after the generic success reset:
+
+- first empty discovery: `6h`
+- second consecutive empty discovery: `24h`
+- third and later consecutive empty discoveries: `72h`
+
+When discovery finds pending IDs again, the empty-discovery counter is reset and the athlete becomes eligible
+for regular scheduling immediately. Manual refresh requests also reset this inactivity backoff.
 
 **BackoffPolicy** is exponential (hours) capped at 24h: 1h, 2h, 4h, ... max 24h.
 
