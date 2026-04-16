@@ -1,14 +1,14 @@
 package io.github.rosinarasto.sync.core;
 
-import io.github.rosinarasto.sync.core.api.*;
+import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
+import io.github.rosinarasto.sync.core.api.RateLimitService;
+import io.github.rosinarasto.sync.core.api.SyncEngine;
+import io.github.rosinarasto.sync.core.api.SyncTask;
+import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
 import io.github.rosinarasto.sync.core.config.TimeConfiguration;
-import io.github.rosinarasto.sync.core.config.SyncScoringProperties;
-import io.github.rosinarasto.sync.core.config.settings.AutoTunedSyncScoringSettingsResolver;
-import io.github.rosinarasto.sync.core.config.settings.FixedSyncScoringSettingsResolver;
 import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.config.settings.SyncCoreSettingsConfiguration;
 import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
-import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettingsResolver;
 import io.github.rosinarasto.sync.core.engine.SyncEngineImpl;
 import io.github.rosinarasto.sync.core.execution.SyncExecutor;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
@@ -88,8 +88,11 @@ public class SyncCoreBeansConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public SyncScoringService syncScoringService(Clock clock) {
-        return new SyncScoringService(clock);
+    public SyncScoringService syncScoringService(
+            Clock clock,
+            SyncScoringSettings settings
+    ) {
+        return new SyncScoringService(clock, settings);
     }
 
     @Bean
@@ -103,29 +106,8 @@ public class SyncCoreBeansConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public SyncScoringSettingsResolver syncScoringSettingsResolver(
-            SyncScoringProperties props,
-            SyncScoringSettings settings,
-            Clock clock,
-            SyncTaskStatusService statusService
-    ) {
-        if (Boolean.TRUE.equals(props.autoTuneEnabled())) {
-            return new AutoTunedSyncScoringSettingsResolver(
-                    statusService::countAllNonBlockedTasks,
-                    settings,
-                    clock,
-                    props.autoTuneRefreshInterval()
-            );
-        }
-
-        return new FixedSyncScoringSettingsResolver(settings);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
     public SyncOrchestrator syncOrchestrator(
             SyncScoringService scoringService,
-            SyncScoringSettingsResolver syncScoringSettingsResolver,
             SyncTaskStatusService statusService,
             RateLimitService rateLimitService,
             SyncTaskRegistry taskRegistry,
@@ -133,7 +115,6 @@ public class SyncCoreBeansConfiguration {
     ) {
         return new SyncOrchestrator(
                 scoringService,
-                syncScoringSettingsResolver,
                 statusService,
                 rateLimitService,
                 taskRegistry,

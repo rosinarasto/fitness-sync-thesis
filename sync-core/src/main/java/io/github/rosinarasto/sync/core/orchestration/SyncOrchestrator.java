@@ -2,8 +2,6 @@ package io.github.rosinarasto.sync.core.orchestration;
 
 import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.api.SyncTask;
-import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
-import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettingsResolver;
 import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskRegistry;
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskStatusHandlerRegistry;
@@ -29,7 +27,6 @@ public class SyncOrchestrator {
     private static final Logger log = LoggerFactory.getLogger(SyncOrchestrator.class);
 
     private final SyncScoringService syncScoringService;
-    private final SyncScoringSettingsResolver syncScoringSettingsResolver;
     private final SyncTaskStatusService syncTaskStatusService;
     private final RateLimitService rateLimitService;
     private final SyncTaskRegistry syncTaskRegistry;
@@ -37,14 +34,12 @@ public class SyncOrchestrator {
 
     public SyncOrchestrator(
             SyncScoringService syncScoringService,
-            SyncScoringSettingsResolver syncScoringSettingsResolver,
             SyncTaskStatusService syncTaskStatusService,
             RateLimitService rateLimitService,
             SyncTaskRegistry syncTaskRegistry,
             SyncTaskStatusHandlerRegistry statusHandlerRegistry
     ) {
         this.syncScoringService = syncScoringService;
-        this.syncScoringSettingsResolver = syncScoringSettingsResolver;
         this.syncTaskStatusService = syncTaskStatusService;
         this.rateLimitService = rateLimitService;
         this.syncTaskRegistry = syncTaskRegistry;
@@ -59,13 +54,11 @@ public class SyncOrchestrator {
         log.debug("Computing sync candidates for tickInterval={}, nonBlockedTasks={}", tickInterval, syncTaskStatuses.size());
 
         int allowed = rateLimitService.allowedFor(tickInterval);
-        SyncScoringSettings scoringSettings = syncScoringSettingsResolver.resolve(tickInterval, allowed);
-
         syncTaskStatuses.sort(Comparator
-                .comparingInt((SyncTaskStatusBaseEntity status) -> syncScoringService.score(status, scoringSettings))
+                .comparingInt((SyncTaskStatusBaseEntity status) -> syncScoringService.score(status))
                 .reversed());
 
-        log.debug("Rate limit allows {} tasks for tickInterval={}, scoringSettings={}", allowed, tickInterval, scoringSettings);
+        log.debug("Rate limit allows {} tasks for tickInterval={}", allowed, tickInterval);
 
         return syncTaskStatuses.stream()
                 .map(this::toExecutableCandidate)

@@ -25,7 +25,7 @@ class SyncScoringServiceTest {
     @BeforeEach
     void setUp() {
         settings = SyncScoringSettings.defaults();
-        syncScoringService = new SyncScoringService(CLOCK);
+        syncScoringService = new SyncScoringService(CLOCK, settings);
     }
 
     @Test
@@ -35,7 +35,7 @@ class SyncScoringServiceTest {
         status.setManualBoost(1); // +10
 
         // 100 - 10 + 10 = 100
-        assertEquals(100, syncScoringService.score(status, settings));
+        assertEquals(100, syncScoringService.score(status));
     }
 
     @Test
@@ -45,7 +45,7 @@ class SyncScoringServiceTest {
 
         // Defaults: +2 per 8 hours, capped at 72 hours.
         // 25h => floor(25/8)=3 steps => +6
-        assertEquals(106, syncScoringService.score(status, settings));
+        assertEquals(106, syncScoringService.score(status));
     }
 
     @Test
@@ -54,7 +54,7 @@ class SyncScoringServiceTest {
         status.setLastSuccessAt(NOW.minus(Duration.ofHours(200)));
 
         // cap 72h => floor(72/8)=9 steps => +18
-        assertEquals(118, syncScoringService.score(status, settings));
+        assertEquals(118, syncScoringService.score(status));
     }
 
     @Test
@@ -63,7 +63,7 @@ class SyncScoringServiceTest {
         status.setLastAttemptAt(NOW.minus(Duration.ofMinutes(30)));
 
         // recentAttemptThreshold defaults to 1 hour.
-        assertEquals(95, syncScoringService.score(status, settings));
+        assertEquals(95, syncScoringService.score(status));
     }
 
     @Test
@@ -71,6 +71,6 @@ class SyncScoringServiceTest {
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setConsecutiveFailures(50); // -250
 
-        assertEquals(0, syncScoringService.score(status, settings));
+        assertEquals(0, syncScoringService.score(status));
     }
 }

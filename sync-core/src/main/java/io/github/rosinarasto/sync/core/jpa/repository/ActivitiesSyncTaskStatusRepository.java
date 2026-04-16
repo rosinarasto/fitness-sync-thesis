@@ -33,20 +33,6 @@ public interface ActivitiesSyncTaskStatusRepository extends JpaRepository<Activi
     List<ActivitiesSyncTaskStatusEntity> findAllNonBlocked();
 
     /**
-     * Counts activity sync task statuses that are currently eligible for orchestration.
-     *
-     * @return number of active, non-blocked activity tasks
-     */
-    @Query("""
-                select count(asts)
-                from ActivitiesSyncTaskStatusEntity asts
-                where asts.taskState = io.github.rosinarasto.sync.core.model.TaskState.ACTIVE
-                    and (asts.blockedUntil is null
-                        or asts.blockedUntil < CURRENT_TIMESTAMP)
-            """)
-    long countNonBlocked();
-
-    /**
      * Finds activity sync task status for a specific athlete.
      *
      * @param athleteId athlete identifier
