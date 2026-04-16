@@ -2,6 +2,8 @@ package io.github.rosinarasto.sync.adapter.strava.config;
 
 import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaAuthClient;
+import io.github.rosinarasto.sync.adapter.strava.client.impl.StravaApiClientImpl;
+import io.github.rosinarasto.sync.adapter.strava.client.impl.StravaAuthClientImpl;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.JsonMapper;
@@ -31,7 +33,7 @@ public class StravaClientsBeansConfiguration {
             StravaTokenValidator tokenValidator,
             StravaClientProperties clientProperties
     ) {
-        return new StravaAuthClient(
+        return new StravaAuthClientImpl(
                 httpService,
                 jsonMapper,
                 requestFactory,
@@ -52,7 +54,7 @@ public class StravaClientsBeansConfiguration {
             StravaRequestFactory requestFactory,
             StravaRequestValidator stravaRequestValidator
     ) {
-        return new StravaApiClient(
+        return new StravaApiClientImpl(
                 httpService,
                 jsonMapper,
                 clock,

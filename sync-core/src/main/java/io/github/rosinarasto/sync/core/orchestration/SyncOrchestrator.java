@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -54,9 +55,7 @@ public class SyncOrchestrator {
         log.debug("Computing sync candidates for tickInterval={}, nonBlockedTasks={}", tickInterval, syncTaskStatuses.size());
 
         int allowed = rateLimitService.allowedFor(tickInterval);
-        syncTaskStatuses.sort(Comparator
-                .comparingInt((SyncTaskStatusBaseEntity status) -> syncScoringService.score(status))
-                .reversed());
+        syncTaskStatuses.sort(candidateComparator());
 
         log.debug("Rate limit allows {} tasks for tickInterval={}", allowed, tickInterval);
 
@@ -65,6 +64,22 @@ public class SyncOrchestrator {
                 .flatMap(Optional::stream)
                 .limit(allowed)
                 .toList();
+    }
+
+    private Comparator<SyncTaskStatusBaseEntity> candidateComparator() {
+        return Comparator
+                .comparingInt(syncScoringService::score)
+                .reversed()
+                // Prefer athletes that have waited longer since the last attempt.
+                .thenComparing(status -> nullSafeInstant(status.getLastAttemptAt()))
+                // If attempts are equally stale, prefer athletes with older last successful sync.
+                .thenComparing(status -> nullSafeInstant(status.getLastSuccessAt()))
+                // Final deterministic fallback so ordering does not depend on repository return order.
+                .thenComparing(status -> status.getId().getAthleteId());
+    }
+
+    private Instant nullSafeInstant(Instant instant) {
+        return instant == null ? Instant.EPOCH : instant;
     }
 
     private Optional<ExecutableSyncCandidate> toExecutableCandidate(SyncTaskStatusBaseEntity status) {

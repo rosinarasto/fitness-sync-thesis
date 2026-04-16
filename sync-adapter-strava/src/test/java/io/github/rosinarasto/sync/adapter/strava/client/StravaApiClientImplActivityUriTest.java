@@ -1,5 +1,6 @@
 package io.github.rosinarasto.sync.adapter.strava.client;
 
+import io.github.rosinarasto.sync.adapter.strava.client.impl.StravaApiClientImpl;
 import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.service.HttpService;
@@ -36,7 +37,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class StravaApiClientActivityUriTest {
+class StravaApiClientImplActivityUriTest {
 
     private static final Instant NOW = Instant.parse("2024-01-10T10:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -49,7 +50,7 @@ class StravaApiClientActivityUriTest {
     @Mock
     JsonMapper jsonMapper;
 
-    private StravaApiClient client;
+    private StravaApiClientImpl client;
 
     @BeforeEach
     void setUp() {
@@ -57,7 +58,7 @@ class StravaApiClientActivityUriTest {
         var parser = new RateLimitParser(CLOCK);
         RateLimitService rateLimitService = new RateLimitServiceImpl(CLOCK, new RateLimitSettings(0));
 
-        client = new StravaApiClient(
+        client = new StravaApiClientImpl(
                 httpService,
                 jsonMapper,
                 CLOCK,

@@ -16,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -105,5 +106,74 @@ class SyncOrchestratorTest {
         List<ExecutableSyncCandidate> candidates = orchestrator.computeCandidates(Duration.ofSeconds(60));
 
         assertEquals(List.of(new ExecutableSyncCandidate(SyncTaskType.WEIGHT, 1L, weightTask, weightHandler)), candidates);
+    }
+
+    @Test
+    void computeCandidates_breaksScoreTiesByOldestAttemptThenOldestSuccessThenAthleteId() {
+        var a1 = new ActivitiesSyncTaskStatusEntity(1L);
+        var a2 = new ActivitiesSyncTaskStatusEntity(2L);
+        var a3 = new ActivitiesSyncTaskStatusEntity(3L);
+
+        a1.setLastAttemptAt(Instant.parse("2026-01-01T10:00:00Z"));
+        a1.setLastSuccessAt(Instant.parse("2026-01-01T09:00:00Z"));
+
+        a2.setLastAttemptAt(Instant.parse("2026-01-01T08:00:00Z"));
+        a2.setLastSuccessAt(Instant.parse("2026-01-01T09:30:00Z"));
+
+        a3.setLastAttemptAt(Instant.parse("2026-01-01T08:00:00Z"));
+        a3.setLastSuccessAt(Instant.parse("2026-01-01T08:30:00Z"));
+
+        when(syncTaskStatusService.getAllNonBlockedTasks()).thenReturn(new ArrayList<>(List.of(a1, a2, a3)));
+        when(rateLimitService.allowedFor(Duration.ofSeconds(60))).thenReturn(3);
+        when(syncScoringService.score(a1)).thenReturn(50);
+        when(syncScoringService.score(a2)).thenReturn(50);
+        when(syncScoringService.score(a3)).thenReturn(50);
+
+        var activitiesTask = org.mockito.Mockito.mock(io.github.rosinarasto.sync.core.api.SyncTask.class);
+        var activitiesHandler = org.mockito.Mockito.mock(SyncTaskStatusHandler.class);
+        when(syncTaskRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.of(activitiesTask));
+        when(statusHandlerRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.of(activitiesHandler));
+
+        List<ExecutableSyncCandidate> candidates = orchestrator.computeCandidates(Duration.ofSeconds(60));
+
+        assertEquals(
+                List.of(
+                        new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 3L, activitiesTask, activitiesHandler),
+                        new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 2L, activitiesTask, activitiesHandler),
+                        new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 1L, activitiesTask, activitiesHandler)
+                ),
+                candidates
+        );
+    }
+
+    @Test
+    void computeCandidates_usesAthleteIdAsFinalDeterministicFallback() {
+        var a9 = new ActivitiesSyncTaskStatusEntity(9L);
+        var a4 = new ActivitiesSyncTaskStatusEntity(4L);
+
+        a9.setLastAttemptAt(Instant.parse("2026-01-01T08:00:00Z"));
+        a9.setLastSuccessAt(Instant.parse("2026-01-01T08:00:00Z"));
+        a4.setLastAttemptAt(Instant.parse("2026-01-01T08:00:00Z"));
+        a4.setLastSuccessAt(Instant.parse("2026-01-01T08:00:00Z"));
+
+        when(syncTaskStatusService.getAllNonBlockedTasks()).thenReturn(new ArrayList<>(List.of(a9, a4)));
+        when(rateLimitService.allowedFor(Duration.ofSeconds(60))).thenReturn(2);
+        when(syncScoringService.score(a9)).thenReturn(50);
+        when(syncScoringService.score(a4)).thenReturn(50);
+
+        var activitiesTask = org.mockito.Mockito.mock(io.github.rosinarasto.sync.core.api.SyncTask.class);
+        var activitiesHandler = org.mockito.Mockito.mock(SyncTaskStatusHandler.class);
+        when(syncTaskRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.of(activitiesTask));
+        when(statusHandlerRegistry.get(SyncTaskType.ACTIVITIES)).thenReturn(Optional.of(activitiesHandler));
+
+        List<ExecutableSyncCandidate> candidates = orchestrator.computeCandidates(Duration.ofSeconds(60));
+
+        assertEquals(
+                List.of(
+                        new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 4L, activitiesTask, activitiesHandler),
+                        new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 9L, activitiesTask, activitiesHandler)
+                ),
+                candidates
+        );
     }
 }
