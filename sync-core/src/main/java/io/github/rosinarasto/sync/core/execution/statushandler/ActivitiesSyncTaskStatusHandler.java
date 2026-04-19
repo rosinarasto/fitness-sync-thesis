@@ -24,7 +24,8 @@ public class ActivitiesSyncTaskStatusHandler implements SyncTaskStatusHandler {
 
     @Override
     public ActivitiesSyncTaskStatusEntity getByAthleteIdOrThrow(Long athleteId) {
-        return repository.findByAthleteId(athleteId)
+        return repository
+                .findByAthleteId(athleteId)
                 .orElseThrow(() -> new IllegalStateException("Activities sync status does not exist for athleteId=" + athleteId));
     }
 
@@ -41,6 +42,9 @@ public class ActivitiesSyncTaskStatusHandler implements SyncTaskStatusHandler {
             entity.setBlockedUntil(entity.getNextBlockedUntilHint());
             entity.clearNextBlockedUntilHint();
         }
-        entity.clearManualOverrides();
+        if (entity.getNextPriorityBoostHint() != null) {
+            entity.setPriorityBoost(entity.getNextPriorityBoostHint());
+            entity.clearNextPriorityBoostHint();
+        }
     }
 }

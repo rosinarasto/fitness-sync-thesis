@@ -22,12 +22,15 @@ class ActivitiesSyncTaskStatusHandlerTest {
         status.setOverrideIsUpdate(true);
         status.setOverrideLookBackWindow(java.time.Duration.ofDays(7));
         status.setNextBlockedUntilHint(blockedUntil);
+        status.setNextPriorityBoostHint(2);
 
         handler.onSuccess(status);
 
         assertEquals(blockedUntil, status.getBlockedUntil());
+        assertEquals(2, status.getPriorityBoost());
         assertNull(status.getNextBlockedUntilHint());
-        assertNull(status.getOverrideIsUpdate());
-        assertNull(status.getOverrideLookBackWindow());
+        assertNull(status.getNextPriorityBoostHint());
+        assertEquals(Boolean.TRUE, status.getOverrideIsUpdate());
+        assertEquals(java.time.Duration.ofDays(7), status.getOverrideLookBackWindow());
     }
 }

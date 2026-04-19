@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.synctask;
+package io.github.rosinarasto.sync.adapter.strava.synctask.activities;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaTokenRepository;
@@ -46,8 +46,10 @@ public class ActivitiesSyncTask implements SyncTask {
 
     @Override
     public void execute(Long athleteId) {
-        var token = stravaTokenRepository.findById(athleteId)
+        var token = stravaTokenRepository
+                .findById(athleteId)
                 .orElseThrow(() -> new IllegalStateException("No Strava token found for athleteId=" + athleteId));
+
         tokenManagementService.ensureValidToken(token);
 
         var status = activitiesSyncTaskStatusHandler.getByAthleteIdOrThrow(athleteId);
@@ -55,6 +57,7 @@ public class ActivitiesSyncTask implements SyncTask {
         Duration lookBackWindow = status.getOverrideLookBackWindow() != null
                 ? status.getOverrideLookBackWindow()
                 : settings.defaultLookBackWindow();
+
         boolean isUpdate = status.getOverrideIsUpdate() != null ? status.getOverrideIsUpdate() : settings.defaultIsUpdate();
 
         StravaActivitiesCursorEntity cursor = cursorService.getOrCreate(athleteId);

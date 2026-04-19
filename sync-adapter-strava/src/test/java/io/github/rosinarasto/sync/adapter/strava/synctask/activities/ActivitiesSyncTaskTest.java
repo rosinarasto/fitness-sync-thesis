@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.synctask;
+package io.github.rosinarasto.sync.adapter.strava.synctask.activities;
 
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorEntity;
 import io.github.rosinarasto.sync.adapter.strava.model.StravaActivitiesCursorPhase;
@@ -87,7 +87,6 @@ class ActivitiesSyncTaskTest {
 
         verify(runner).runOneStep(DEFAULT_ATHLETE_ID, token, status, cursor, status.getFetchedUntil(), Duration.ofDays(7), false);
     }
-
     private StravaTokenEntity createStravaTokenEntity() {
         return new StravaTokenEntity(ActivitiesSyncTaskTest.DEFAULT_ATHLETE_ID, "access", "refresh", Instant.EPOCH);
     }

@@ -22,8 +22,11 @@ import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaAthleteMap
 import io.github.rosinarasto.sync.adapter.strava.service.mapper.StravaWeightMapper;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaRequestValidator;
 import io.github.rosinarasto.sync.adapter.strava.service.validator.StravaTokenValidator;
-import io.github.rosinarasto.sync.adapter.strava.synctask.ActivitiesSyncRunner;
-import io.github.rosinarasto.sync.adapter.strava.synctask.ActivitiesSyncTask;
+import io.github.rosinarasto.sync.adapter.strava.synctask.activities.ActivitiesFetchDetailsStep;
+import io.github.rosinarasto.sync.adapter.strava.synctask.activities.ActivitiesListIdsStep;
+import io.github.rosinarasto.sync.adapter.strava.synctask.activities.ActivitiesSyncLifecycle;
+import io.github.rosinarasto.sync.adapter.strava.synctask.activities.ActivitiesSyncRunner;
+import io.github.rosinarasto.sync.adapter.strava.synctask.activities.ActivitiesSyncTask;
 import io.github.rosinarasto.sync.adapter.strava.synctask.WeightSyncTask;
 import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
 import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
@@ -48,14 +51,41 @@ public class StravaAdapterBeansConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public ActivitiesSyncRunner activitiesSyncRunner(
+    public ActivitiesSyncLifecycle activitiesSyncLifecycle(
+            ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler,
+            StravaActivitiesCursorService cursorService
+    ) {
+        return new ActivitiesSyncLifecycle(activitiesSyncTaskStatusHandler, cursorService);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ActivitiesListIdsStep activitiesListIdsStep(
             StravaActivitiesService stravaActivitiesService,
             StravaDataSink stravaDataSink,
-            ActivitiesSyncTaskStatusHandler activitiesSyncTaskStatusHandler,
-            StravaActivitiesCursorService cursorService,
+            ActivitiesSyncLifecycle activitiesSyncLifecycle,
             Clock clock
     ) {
-        return new ActivitiesSyncRunner(stravaActivitiesService, stravaDataSink, activitiesSyncTaskStatusHandler, cursorService, clock);
+        return new ActivitiesListIdsStep(stravaActivitiesService, stravaDataSink, activitiesSyncLifecycle, clock);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ActivitiesFetchDetailsStep activitiesFetchDetailsStep(
+            StravaActivitiesService stravaActivitiesService,
+            StravaDataSink stravaDataSink,
+            ActivitiesSyncLifecycle activitiesSyncLifecycle
+    ) {
+        return new ActivitiesFetchDetailsStep(stravaActivitiesService, stravaDataSink, activitiesSyncLifecycle);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ActivitiesSyncRunner activitiesSyncRunner(
+            ActivitiesListIdsStep activitiesListIdsStep,
+            ActivitiesFetchDetailsStep activitiesFetchDetailsStep
+    ) {
+        return new ActivitiesSyncRunner(activitiesListIdsStep, activitiesFetchDetailsStep);
     }
 
     @Bean
