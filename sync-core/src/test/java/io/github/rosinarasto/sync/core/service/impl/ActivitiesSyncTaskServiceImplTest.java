@@ -69,7 +69,6 @@ class ActivitiesSyncTaskServiceImplTest {
         task.setConsecutiveEmptyDiscoveries(2);
         task.setNextBlockedUntilHint(Instant.parse("2026-02-24T10:00:00Z"));
         task.setNextPriorityBoostHint(4);
-        task.setNextCostHint(3);
 
         when(repository.findById(new SyncTaskStatusId(7L, SyncTaskType.ACTIVITIES))).thenReturn(Optional.of(task));
         doAnswer(invocation -> {
@@ -88,7 +87,6 @@ class ActivitiesSyncTaskServiceImplTest {
         assertEquals(0, task.getConsecutiveEmptyDiscoveries());
         assertNull(task.getNextBlockedUntilHint());
         assertNull(task.getNextPriorityBoostHint());
-        assertNull(task.getNextCostHint());
         verify(syncTaskStatusService).reactivate(task);
         verify(repository).save(task);
     }
