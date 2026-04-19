@@ -3,8 +3,10 @@ package io.github.rosinarasto.sync.core.service;
 import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
+import io.github.rosinarasto.sync.core.model.TaskState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,5 +38,10 @@ public class SyncTaskStatusService {
 
         log.debug("Loaded non-blocked task statuses: activities={}, weight={}, total={}", activities.size(), weights.size(), all.size());
         return all;
+    }
+
+    public void reactivate(SyncTaskStatusBaseEntity task) {
+        task.setTaskState(TaskState.ACTIVE);
+        task.setBlockedUntil(null);
     }
 }

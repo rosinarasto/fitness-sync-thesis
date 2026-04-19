@@ -5,9 +5,11 @@ import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity
 import io.github.rosinarasto.sync.core.jpa.entity.id.SyncTaskStatusId;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
-import io.github.rosinarasto.sync.core.model.TaskState;
+import io.github.rosinarasto.sync.core.service.SyncTaskStatusService;
+import io.github.rosinarasto.sync.core.util.DeterministicJitter;
 import io.github.rosinarasto.sync.core.util.Validation;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 
@@ -16,18 +18,30 @@ import java.util.List;
  */
 public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService {
 
+    private static final Duration INITIAL_ACTIVITIES_JITTER_WINDOW = Duration.ofHours(24);
+
     private final ActivitiesSyncTaskStatusRepository activitiesSyncTaskStatusRepository;
 
+    private final Clock clock;
+
+    private final SyncTaskStatusService syncTaskStatusService;
+
     public ActivitiesSyncTaskServiceImpl(
-            ActivitiesSyncTaskStatusRepository activitiesSyncTaskStatusRepository
+            Clock clock,
+            ActivitiesSyncTaskStatusRepository activitiesSyncTaskStatusRepository,
+            SyncTaskStatusService syncTaskStatusService
     ) {
+        this.clock = clock;
         this.activitiesSyncTaskStatusRepository = activitiesSyncTaskStatusRepository;
+        this.syncTaskStatusService = syncTaskStatusService;
     }
 
     @Override
     public void initActivitiesSyncTask(Long athleteId) {
         validateAthleteId(athleteId);
-        activitiesSyncTaskStatusRepository.save(new ActivitiesSyncTaskStatusEntity(athleteId));
+        ActivitiesSyncTaskStatusEntity status = new ActivitiesSyncTaskStatusEntity(athleteId);
+        status.setLastAttemptAt(clock.instant().minus(initialAttemptJitter(athleteId)));
+        activitiesSyncTaskStatusRepository.save(status);
     }
 
     @Override
@@ -35,7 +49,7 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
         validateLookBackWindow(lookBackWindow);
         var tasks = activitiesSyncTaskStatusRepository.findAll();
         tasks.forEach(task -> {
-            task.setManualBoost(task.getManualBoost() + 1);
+            task.setPriorityBoost(task.getPriorityBoost() + 1);
             task.setOverrideLookBackWindow(lookBackWindow);
             task.setOverrideIsUpdate(isUpdate);
             reactivate(task);
@@ -51,9 +65,10 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
     public void setManualBoostForAthlete(Long athleteId, Duration lookBackWindow, boolean isUpdate) {
         validateAthleteId(athleteId);
         validateLookBackWindow(lookBackWindow);
-        var task = activitiesSyncTaskStatusRepository.findById(new SyncTaskStatusId(athleteId, SyncTaskType.ACTIVITIES))
+        var task = activitiesSyncTaskStatusRepository
+                .findById(new SyncTaskStatusId(athleteId, SyncTaskType.ACTIVITIES))
                 .orElseThrow(() -> new IllegalArgumentException("Activities sync task does not exist for athleteId=" + athleteId));
-        task.setManualBoost(task.getManualBoost() + 1);
+        task.setPriorityBoost(task.getPriorityBoost() + 1);
         task.setOverrideLookBackWindow(lookBackWindow);
         task.setOverrideIsUpdate(isUpdate);
         reactivate(task);
@@ -62,14 +77,12 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
     }
 
     private void reactivate(ActivitiesSyncTaskStatusEntity task) {
-        task.setTaskState(TaskState.ACTIVE);
-        task.setBlockedUntil(null);
+        syncTaskStatusService.reactivate(task);
         task.resetDiscoveryBackoff();
     }
 
     private void validateAthleteId(Long athleteId) {
-        Validation.requireNonNull(athleteId, "Athlete ID must be provided.");
-        Validation.requirePositive(athleteId, "Athlete ID must be a positive number.");
+        Validation.validateAthleteId(athleteId);
     }
 
     private void validateLookBackWindow(Duration lookBackWindow) {
@@ -77,5 +90,9 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
         if (lookBackWindow.isZero() || lookBackWindow.isNegative()) {
             throw new IllegalArgumentException("Look-back window must be a positive duration.");
         }
+    }
+
+    private Duration initialAttemptJitter(Long athleteId) {
+        return DeterministicJitter.fromId(athleteId, INITIAL_ACTIVITIES_JITTER_WINDOW);
     }
 }

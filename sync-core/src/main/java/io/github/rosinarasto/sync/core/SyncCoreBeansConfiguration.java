@@ -49,17 +49,21 @@ public class SyncCoreBeansConfiguration {
     @Bean
     @ConditionalOnMissingBean(ActivitiesSyncTaskService.class)
     public ActivitiesSyncTaskService activitiesSyncTaskService(
-            ActivitiesSyncTaskStatusRepository repo
+            Clock clock,
+            ActivitiesSyncTaskStatusRepository repo,
+            SyncTaskStatusService syncTaskStatusService
     ) {
-        return new ActivitiesSyncTaskServiceImpl(repo);
+        return new ActivitiesSyncTaskServiceImpl(clock, repo, syncTaskStatusService);
     }
 
     @Bean
     @ConditionalOnMissingBean(WeightSyncTaskService.class)
     public WeightSyncTaskService weightSyncTaskService(
-            WeightSyncTaskStatusRepository repo
+            Clock clock,
+            WeightSyncTaskStatusRepository repo,
+            SyncTaskStatusService syncTaskStatusService
     ) {
-        return new WeightSyncTaskServiceImpl(repo);
+        return new WeightSyncTaskServiceImpl(clock, repo, syncTaskStatusService);
     }
 
     @Bean

@@ -5,8 +5,12 @@ import io.github.rosinarasto.sync.core.jpa.entity.WeightSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.entity.id.SyncTaskStatusId;
 import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
-import io.github.rosinarasto.sync.core.model.TaskState;
+import io.github.rosinarasto.sync.core.service.SyncTaskStatusService;
+import io.github.rosinarasto.sync.core.util.DeterministicJitter;
 import io.github.rosinarasto.sync.core.util.Validation;
+
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -14,25 +18,37 @@ import java.util.List;
  */
 public class WeightSyncTaskServiceImpl implements WeightSyncTaskService {
 
+    private static final Duration INITIAL_WEIGHT_JITTER_WINDOW = Duration.ofHours(24);
+
+    private final Clock clock;
+
     private final WeightSyncTaskStatusRepository weightSyncTaskStatusRepository;
 
+    private final SyncTaskStatusService syncTaskStatusService;
+
     public WeightSyncTaskServiceImpl(
-            WeightSyncTaskStatusRepository weightSyncTaskStatusRepository
+            Clock clock,
+            WeightSyncTaskStatusRepository weightSyncTaskStatusRepository,
+            SyncTaskStatusService syncTaskStatusService
     ) {
+        this.clock = clock;
         this.weightSyncTaskStatusRepository = weightSyncTaskStatusRepository;
+        this.syncTaskStatusService = syncTaskStatusService;
     }
 
     @Override
     public void initWeightSyncTask(Long athleteId) {
         validateAthleteId(athleteId);
-        weightSyncTaskStatusRepository.save(new WeightSyncTaskStatusEntity(athleteId));
+        WeightSyncTaskStatusEntity status = new WeightSyncTaskStatusEntity(athleteId);
+        status.setLastAttemptAt(clock.instant().minus(initialAttemptJitter(athleteId)));
+        weightSyncTaskStatusRepository.save(status);
     }
 
     @Override
     public List<Long> setManualBoost() {
         var tasks = weightSyncTaskStatusRepository.findAll();
         tasks.forEach(task -> {
-            task.setManualBoost(task.getManualBoost() + 1);
+            task.setPriorityBoost(task.getPriorityBoost() + 1);
             reactivate(task);
         });
 
@@ -44,21 +60,24 @@ public class WeightSyncTaskServiceImpl implements WeightSyncTaskService {
     @Override
     public void setManualBoostForAthlete(Long athleteId) {
         validateAthleteId(athleteId);
-        var task = weightSyncTaskStatusRepository.findById(new SyncTaskStatusId(athleteId, SyncTaskType.WEIGHT))
+        var task = weightSyncTaskStatusRepository
+                .findById(new SyncTaskStatusId(athleteId, SyncTaskType.WEIGHT))
                 .orElseThrow(() -> new IllegalArgumentException("Weight sync task does not exist for athleteId=" + athleteId));
-        task.setManualBoost(task.getManualBoost() + 1);
+        task.setPriorityBoost(task.getPriorityBoost() + 1);
         reactivate(task);
 
         weightSyncTaskStatusRepository.save(task);
     }
 
     private void reactivate(WeightSyncTaskStatusEntity task) {
-        task.setTaskState(TaskState.ACTIVE);
-        task.setBlockedUntil(null);
+        syncTaskStatusService.reactivate(task);
     }
 
     private void validateAthleteId(Long athleteId) {
-        Validation.requireNonNull(athleteId, "Athlete ID must be provided.");
-        Validation.requirePositive(athleteId, "Athlete ID must be a positive number.");
+        Validation.validateAthleteId(athleteId);
+    }
+
+    private Duration initialAttemptJitter(Long athleteId) {
+        return DeterministicJitter.fromId(athleteId, INITIAL_WEIGHT_JITTER_WINDOW);
     }
 }

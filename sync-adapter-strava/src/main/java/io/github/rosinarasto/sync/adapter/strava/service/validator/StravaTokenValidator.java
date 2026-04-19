@@ -10,8 +10,7 @@ public class StravaTokenValidator {
     }
 
     public void validateAthleteId(Long athleteId) {
-        Validation.requireNonNull(athleteId, "Athlete ID must be provided.");
-        Validation.requirePositive(athleteId, "Athlete ID must be a positive number.");
+        Validation.validateAthleteId(athleteId);
     }
 
     public void validateAccessToken(String accessToken) {
