@@ -1,7 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.client.impl;
 
 import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;
-import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
+import io.github.rosinarasto.sync.adapter.strava.client.impl.request.StravaRequestFactory;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivitiesResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaActivityResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAthleteWeightResponse;

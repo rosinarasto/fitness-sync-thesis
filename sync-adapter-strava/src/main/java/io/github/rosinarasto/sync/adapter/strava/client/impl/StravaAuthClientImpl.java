@@ -1,7 +1,7 @@
 package io.github.rosinarasto.sync.adapter.strava.client.impl;
 
 import io.github.rosinarasto.sync.adapter.strava.client.StravaAuthClient;
-import io.github.rosinarasto.sync.adapter.strava.client.request.StravaRequestFactory;
+import io.github.rosinarasto.sync.adapter.strava.client.impl.request.StravaRequestFactory;
 import io.github.rosinarasto.sync.adapter.strava.config.StravaClientProperties;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaAuthTokenResponse;
 import io.github.rosinarasto.sync.adapter.strava.model.response.StravaRefreshTokenResponse;

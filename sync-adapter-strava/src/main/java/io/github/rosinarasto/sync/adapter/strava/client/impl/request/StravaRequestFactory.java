@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.adapter.strava.client.request;
+package io.github.rosinarasto.sync.adapter.strava.client.impl.request;
 
 import java.net.URI;
 import java.net.URLEncoder;
