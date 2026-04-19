@@ -12,7 +12,7 @@ import java.time.Duration;
 public record SyncScoringProperties(
         @DefaultValue("100") Integer baseScore,
         @DefaultValue("5") Integer failurePenalty,
-        @DefaultValue("10") Integer manualBoostMultiplier,
+        @DefaultValue("10") Integer priorityBoostMultiplier,
         @DefaultValue("8h") Duration staleSuccessStep,
         @DefaultValue("72h") Duration staleSuccessCap,
         @DefaultValue("2") Integer staleSuccessRewardPerStep,

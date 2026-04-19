@@ -29,7 +29,7 @@ public class SyncScoringService {
         Instant now = clock.instant();
 
         score -= (long) status.getConsecutiveFailures() * settings.failurePenalty();
-        score += (long) status.getManualBoost() * settings.manualBoostMultiplier();
+        score += (long) status.getPriorityBoost() * settings.priorityBoostMultiplier();
 
         if (status.getLastSuccessAt() != null) {
             Duration sinceSuccess = Duration.between(status.getLastSuccessAt(), now);

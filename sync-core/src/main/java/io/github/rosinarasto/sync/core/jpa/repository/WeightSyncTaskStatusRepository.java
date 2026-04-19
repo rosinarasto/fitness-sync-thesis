@@ -19,15 +19,15 @@ import java.util.Optional;
 public interface WeightSyncTaskStatusRepository extends JpaRepository<WeightSyncTaskStatusEntity, SyncTaskStatusId> {
 
     /**
-     * Finds all weight sync task statuses that are not blocked at the current time and have manual boost enabled.
+     * Finds all weight sync task statuses that are not blocked at the current time and have priority boost enabled.
      * <p>
-     * NOTE: This method exists because weight sync is currently scheduled only when manually boosted.
+     * NOTE: This method exists because weight sync is currently scheduled only when boosted.
      */
     @Query("""
                 select wsts
                 from WeightSyncTaskStatusEntity wsts
                 where wsts.taskState = io.github.rosinarasto.sync.core.model.TaskState.ACTIVE
-                    and wsts.manualBoost > 0
+                    and wsts.priorityBoost > 0
                     and (wsts.blockedUntil is null
                         or wsts.blockedUntil < CURRENT_TIMESTAMP)
             """)

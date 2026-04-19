@@ -63,7 +63,7 @@ class SyncExecutorTest {
         var candidate = new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 1L, task, statusHandler);
 
         var status = new ActivitiesSyncTaskStatusEntity(1L);
-        status.setManualBoost(3);
+        status.setPriorityBoost(3);
         status.setConsecutiveFailures(2);
         status.setLastError("boom");
         status.setBlockedUntil(NOW.plusSeconds(60));
@@ -79,7 +79,7 @@ class SyncExecutorTest {
         assertNotNull(saved.getLastAttemptAt());
         assertNotNull(saved.getLastSuccessAt());
         assertEquals(0, saved.getConsecutiveFailures());
-        assertEquals(0, saved.getManualBoost());
+        assertEquals(0, saved.getPriorityBoost());
         assertNull(saved.getLastError());
     }
 

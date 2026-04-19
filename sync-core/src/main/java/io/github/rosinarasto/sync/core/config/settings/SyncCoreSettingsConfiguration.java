@@ -33,7 +33,7 @@ public class SyncCoreSettingsConfiguration {
         return new SyncScoringSettings(
                 props.baseScore(),
                 props.failurePenalty(),
-                props.manualBoostMultiplier(),
+                props.priorityBoostMultiplier(),
                 props.staleSuccessStep(),
                 props.staleSuccessCap(),
                 props.staleSuccessRewardPerStep(),

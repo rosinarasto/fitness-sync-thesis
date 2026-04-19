@@ -10,7 +10,7 @@ import java.time.Duration;
 public record SyncScoringSettings(
         int baseScore,
         int failurePenalty,
-        int manualBoostMultiplier,
+        int priorityBoostMultiplier,
         Duration staleSuccessStep,
         Duration staleSuccessCap,
         int staleSuccessRewardPerStep,

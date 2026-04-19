@@ -38,7 +38,8 @@ public abstract class SyncTaskStatusBaseEntity {
     protected Instant lastAttemptAt;
     protected Instant lastSuccessAt;
 
-    protected int manualBoost = 0;
+    @Column(name = "priority_boost")
+    protected int priorityBoost = 0;
 
     protected int consecutiveFailures = 0;
 
@@ -80,8 +81,8 @@ public abstract class SyncTaskStatusBaseEntity {
         return lastSuccessAt;
     }
 
-    public int getManualBoost() {
-        return manualBoost;
+    public int getPriorityBoost() {
+        return priorityBoost;
     }
 
     public int getConsecutiveFailures() {
@@ -116,8 +117,8 @@ public abstract class SyncTaskStatusBaseEntity {
         this.lastSuccessAt = lastSuccessAt;
     }
 
-    public void setManualBoost(int manualBoost) {
-        this.manualBoost = manualBoost;
+    public void setPriorityBoost(int priorityBoost) {
+        this.priorityBoost = priorityBoost;
     }
 
     public void setConsecutiveFailures(int consecutiveFailures) {
@@ -150,7 +151,7 @@ public abstract class SyncTaskStatusBaseEntity {
                 ", blockedUntil=" + blockedUntil +
                 ", lastAttemptAt=" + lastAttemptAt +
                 ", lastSuccessAt=" + lastSuccessAt +
-                ", manualBoost=" + manualBoost +
+                ", priorityBoost=" + priorityBoost +
                 ", consecutiveFailures=" + consecutiveFailures +
                 ", lastError='" + lastError + '\'' +
                 '}';

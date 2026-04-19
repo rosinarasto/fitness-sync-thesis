@@ -29,10 +29,10 @@ class SyncScoringServiceTest {
     }
 
     @Test
-    void score_appliesManualBoostFailures() {
+    void score_appliesPriorityBoostFailures() {
         var status = new ActivitiesSyncTaskStatusEntity(1L);
         status.setConsecutiveFailures(2); // -10
-        status.setManualBoost(1); // +10
+        status.setPriorityBoost(1); // +10
 
         // 100 - 10 + 10 = 100
         assertEquals(100, syncScoringService.score(status));

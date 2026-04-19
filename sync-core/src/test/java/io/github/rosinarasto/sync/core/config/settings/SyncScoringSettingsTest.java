@@ -14,7 +14,7 @@ class SyncScoringSettingsTest {
 
         assertEquals(100, defaults.baseScore());
         assertEquals(5, defaults.failurePenalty());
-        assertEquals(10, defaults.manualBoostMultiplier());
+        assertEquals(10, defaults.priorityBoostMultiplier());
         assertEquals(Duration.ofHours(8), defaults.staleSuccessStep());
         assertEquals(Duration.ofHours(72), defaults.staleSuccessCap());
         assertEquals(2, defaults.staleSuccessRewardPerStep());

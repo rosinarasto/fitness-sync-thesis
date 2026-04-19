@@ -68,7 +68,7 @@ public class SyncExecutor {
         syncTaskStatus.setTaskState(TaskState.ACTIVE);
         syncTaskStatus.setBlockedUntil(null);
         syncTaskStatus.setLastSuccessAt(now);
-        syncTaskStatus.setManualBoost(0);
+        syncTaskStatus.setPriorityBoost(0);
         syncTaskStatus.setConsecutiveFailures(0);
         syncTaskStatus.setLastError(null);
     }
