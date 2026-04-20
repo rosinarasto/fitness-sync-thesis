@@ -95,7 +95,7 @@ class ActivitiesSyncLifecycleTest {
     }
 
     @Test
-    void persistOngoingProgress_capsPriorityBoostContributionFromPendingDetails() {
+    void persistOngoingProgress_addsAllRemainingPendingDetailsToPriorityBoostHint() {
         var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
         status.setPriorityBoost(1);
         var cursor = cursor();
@@ -105,7 +105,7 @@ class ActivitiesSyncLifecycleTest {
 
         lifecycle.persistOngoingProgress(status, cursor);
 
-        assertEquals(3, status.getNextPriorityBoostHint());
+        assertEquals(6, status.getNextPriorityBoostHint());
         verify(cursorService).save(cursor);
     }
 

@@ -18,7 +18,9 @@ import java.util.List;
 public final class ActivitiesSyncLifecycle {
 
     private static final Logger log = LoggerFactory.getLogger(ActivitiesSyncLifecycle.class);
-    private static final int MAX_PENDING_DETAILS_PRIORITY_BOOST = 2;
+    private static final Duration FIRST_EMPTY_DISCOVERY_BACKOFF = Duration.ofHours(6);
+    private static final Duration SECOND_EMPTY_DISCOVERY_BACKOFF = Duration.ofHours(24);
+    private static final Duration REPEATED_EMPTY_DISCOVERY_BACKOFF = Duration.ofHours(72);
 
     private final ActivitiesSyncTaskStatusHandler statusHandler;
     private final StravaActivitiesCursorService cursorService;
@@ -115,18 +117,18 @@ public final class ActivitiesSyncLifecycle {
             return currentBoost > 0 ? currentBoost : null;
         }
 
-        return currentBoost + Math.min(remainingPending, MAX_PENDING_DETAILS_PRIORITY_BOOST);
+        return currentBoost + remainingPending;
     }
 
     private Duration discoveryBackoff(int consecutiveEmptyDiscoveries) {
         if (consecutiveEmptyDiscoveries <= 1) {
-            return Duration.ofHours(6);
+            return FIRST_EMPTY_DISCOVERY_BACKOFF;
         }
 
         if (consecutiveEmptyDiscoveries == 2) {
-            return Duration.ofHours(24);
+            return SECOND_EMPTY_DISCOVERY_BACKOFF;
         }
 
-        return Duration.ofHours(72);
+        return REPEATED_EMPTY_DISCOVERY_BACKOFF;
     }
 }
