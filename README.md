@@ -2,6 +2,25 @@
 
 Library (Spring Boot *starter-style*) for synchronizing fitness data with a focus on **bounded / incremental sync**.
 
+## Runnable backend demo
+
+For a real Spring Boot application that embeds `sync-core` and `sync-adapter-strava`, run:
+
+```bash
+./gradlew :sync-demo-app:run
+```
+
+Then open:
+
+- UI: `http://localhost:8080`
+
+The demo app uses an in-memory H2 database and seeded demo athletes. It executes the real `SyncEngine`,
+`SyncOrchestrator`, `SyncExecutor`, Strava adapter `SyncTask` implementations, token lookup, activity cursor lifecycle,
+and `StravaDataSink` boundary. Only the external Strava HTTP clients use demo implementations, so the demo can run offline without real
+OAuth credentials.
+
+See [`sync-demo-app/README.md`](sync-demo-app/README.md) for the full demo walkthrough and defense scenarios.
+
 ## License
 
 Licensed under the MIT License. See the [LICENSE](LICENSE) file.
@@ -11,7 +30,9 @@ This repository is split into:
 - **`sync-core`** – generic sync engine (candidate selection, scoring, retry/backoff, rate-limit-aware scheduling, persisted task statuses)
 - **`sync-adapter-strava`** – Strava integration (OAuth, HTTP clients, DTO mapping, JPA entities for tokens & cursors, `SyncTask` implementations)
 
-> This project is **not** a standalone Spring Boot app (no `bootRun`). It is meant to be **embedded** into an existing Spring Boot application which provides a database (JPA) and a “data sink” implementation (where activities/weight should be stored).
+> The library modules are meant to be **embedded** into an existing Spring Boot application which provides a database
+> (JPA) and a “data sink” implementation (where activities/weight should be stored). The `sync-demo-app` module is only
+> a runnable consumer application for demonstration and defense purposes.
 
 ---
 
@@ -118,8 +139,8 @@ through adapter-managed `blockedUntil` cooldowns.
 
 On success:
 
-- generic success reset sets `taskState=ACTIVE`, `blockedUntil=null`, `lastSuccessAt=now`, `manualBoost=0`, `consecutiveFailures=0`, `lastError=null`
-- task-specific success hooks may then re-apply additional state (for example the Strava activities adapter can restore a discovery cooldown via `blockedUntil`)
+- generic success reset sets `taskState=ACTIVE`, `blockedUntil=null`, `lastSuccessAt=now`, `consecutiveFailures=0`, `lastError=null`
+- task-specific success hooks may then apply additional state (for example weight sync clears its boost after success, while activities sync clears boost/overrides only when the full cursor flow is completed)
 
 On failure:
 
@@ -202,7 +223,7 @@ If a Strava token refresh succeeds at the HTTP level but returns incomplete toke
 execution immediately instead of continuing with a partially populated token entity. This avoids follow-up requests
 being sent with invalid credentials and lets the normal retry/backoff flow handle the transient failure explicitly.
 
-Note: in `sync-core`, weight sync is currently scheduled primarily via **manual boost** (repository query filters `manualBoost > 0`).
+Note: in `sync-core`, weight sync is currently scheduled primarily via **manual boost** (repository query filters `priorityBoost > 0`).
 
 ---
 
@@ -275,7 +296,7 @@ rate-limit safety buffer before computing the per-tick budget:
   - the first run without a snapshot uses a default fallback window (100 / 15min, 1000 / day)
   - HTTP 429 results in `RateLimitExceededException` → retry with backoff
 - `ActivitiesSyncRunner` does max 1 HTTP call per step; end-to-end completion depends on the number of activities (spread across ticks).
-- `WeightSyncTask` is currently scheduled only when manually boosted (`manualBoost > 0`).
+- `WeightSyncTask` is currently scheduled only when manually boosted (`priorityBoost > 0`).
 
 ---
 
@@ -310,7 +331,7 @@ strava.clientSecret=...  # required
 # sync-core scoring tuning
 sync.scoring.baseScore=100
 sync.scoring.failurePenalty=5
-sync.scoring.manualBoostMultiplier=10
+sync.scoring.priorityBoostMultiplier=10
 sync.scoring.staleSuccessStep=8h
 sync.scoring.staleSuccessCap=72h
 sync.scoring.staleSuccessRewardPerStep=2
@@ -391,7 +412,7 @@ class SyncScheduler {
 - activities: `ActivitiesSyncRequestService.refreshActivities(lookBackWindow, isUpdate)` or `refreshAthleteActivities(...)`
 - weight: `WeightSyncRequestService.refreshWeights()` or `refreshAthleteWeight(...)`
 
-These API methods set `manualBoost` on task statuses and (for activities) reset/delete the cursor so the sync restarts with the new parameters.
+These API methods increase `priorityBoost` on task statuses and (for activities) reset/delete the cursor so the sync restarts with the new parameters.
 
 ---
 

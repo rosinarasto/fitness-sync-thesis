@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>fitness-sync backend demo</title>
+  <style>
+    :root {
+      --bg: #f5f7f6;
+      --panel: #fff;
+      --ink: #18201d;
+      --muted: #66736d;
+      --line: #d8dfda;
+      --green: #267f55;
+      --green-soft: #e0f3e8;
+      --blue: #286ca8;
+      --blue-soft: #dcecff;
+      --amber: #9a6900;
+      --amber-soft: #fff0ca;
+      --red: #b04444;
+      --red-soft: #ffe0dd;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+    }
+
+    main {
+      width: min(1320px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: end;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 2.4vw, 2.5rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin-top: 7px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    button,
+    select {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      padding: 0 13px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: #26312c;
+      border-color: #26312c;
+      color: #fff;
+    }
+
+    button.small {
+      min-height: 30px;
+      padding: 0 9px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+
+    .notice {
+      margin-top: 14px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 10px 28px rgba(25, 34, 29, 0.05);
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .notice strong {
+      color: var(--ink);
+    }
+
+    .notice.green {
+      background: var(--green-soft);
+      border-color: #b7d9c5;
+      color: var(--green);
+    }
+
+    .notice.blue {
+      background: var(--blue-soft);
+      border-color: #b8d1ed;
+      color: var(--blue);
+    }
+
+    .notice.amber {
+      background: var(--amber-soft);
+      border-color: #efd797;
+      color: var(--amber);
+    }
+
+    .notice.red {
+      background: var(--red-soft);
+      border-color: #f3b8b3;
+      color: var(--red);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 16px;
+      align-items: start;
+      margin-top: 18px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(25, 34, 29, 0.06);
+    }
+
+    .panel-head {
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .pill.green {
+      background: var(--green-soft);
+      border-color: #b7d9c5;
+      color: var(--green);
+    }
+
+    .pill.blue {
+      background: var(--blue-soft);
+      border-color: #b8d1ed;
+      color: var(--blue);
+    }
+
+    .pill.amber {
+      background: var(--amber-soft);
+      border-color: #efd797;
+      color: var(--amber);
+    }
+
+    .pill.red {
+      background: var(--red-soft);
+      border-color: #f3b8b3;
+      color: var(--red);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .card {
+      min-height: 112px;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfcfb;
+    }
+
+    .card strong {
+      font-size: 1.1rem;
+    }
+
+    .card span {
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .card-actions,
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+      font-size: 0.88rem;
+    }
+
+    th,
+    td {
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      background: #fbfcfb;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .quota {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .meter {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfb;
+    }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .bar {
+      height: 16px;
+      border-radius: 999px;
+      background: #e8ece8;
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: var(--w);
+      background: var(--blue);
+    }
+
+    .bar.warn i {
+      background: var(--amber);
+    }
+
+    .events {
+      display: grid;
+      gap: 9px;
+      padding: 14px;
+      max-height: 500px;
+      overflow: auto;
+    }
+
+    .event {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfb;
+      padding: 10px;
+    }
+
+    .event strong {
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .event span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 1020px) {
+      header,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      .actions button,
+      .actions select {
+        flex: 1 1 120px;
+      }
+
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      main {
+        padding: 16px;
+      }
+
+      .cards {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>fitness-sync backend demo</h1>
+        <div class="subtitle">A real Spring Boot app embedding sync-core with H2, REST API, JPA statuses, rate limits, retry/backoff and bounded activity cursors.</div>
+      </div>
+      <div class="actions">
+        <select id="interval" aria-label="Tick interval">
+          <option value="">1 min tick</option>
+          <option value="PT15M">15 min tick</option>
+          <option value="PT5M">5 min tick</option>
+          <option value="PT1H">1 hour tick</option>
+        </select>
+        <button class="primary" id="tick">Run tick</button>
+        <button id="reset">Reset</button>
+      </div>
+    </header>
+
+    <section class="notice blue" id="notice">
+      <strong>Ready.</strong>
+      <span>Run tick calls the real SyncEngine. Manual boost calls the real core boost service. Fail next activities makes the demo Strava client return a retryable error.</span>
+    </section>
+
+    <section class="grid">
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Demo athletes</h2>
+            <span class="pill blue" id="generated">loading</span>
+          </div>
+          <div class="cards" id="athletes"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>sync_task_status</h2>
+            <span class="pill green" id="statusCount">0 rows</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Athlete</th>
+                  <th>Task</th>
+                  <th>Pool</th>
+                  <th>State</th>
+                  <th>Score</th>
+                  <th>Boost</th>
+                  <th>Failures</th>
+                  <th>Blocked until</th>
+                  <th>Cursor</th>
+                  <th>Last error</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="statuses"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Activity cursor table</h2>
+            <span class="pill blue" id="cursorCount">0 cursors</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Athlete</th>
+                  <th>Phase</th>
+                  <th>Next page</th>
+                  <th>Pending index</th>
+                  <th>Pending total</th>
+                  <th>Remaining</th>
+                  <th>Last page</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="cursors"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Persisted sink data</h2>
+            <span class="pill" id="sinkCount">0 records</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kind</th>
+                  <th>Athlete</th>
+                  <th>External id</th>
+                  <th>Value</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="sink"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Rate-limit snapshot</h2>
+            <span class="pill amber">real scheduler input</span>
+          </div>
+          <div class="quota" id="quota"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Event stream</h2>
+            <span class="pill" id="eventCount">0 events</span>
+          </div>
+          <div class="events" id="events"></div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const api = "/api/demo";
+    let currentData = null;
+
+    async function request(path = "", options = {}) {
+      const response = await fetch(api + path, { method: "GET", ...options });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      return response.json();
+    }
+
+    async function load() {
+      try {
+        setBusy(true);
+        const data = await request();
+        render(data);
+        setNotice("Loaded demo snapshot.", "blue");
+      } catch (error) {
+        setNotice("Could not load demo snapshot. Is :sync-demo-app:run running on port 8080?", "red");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function post(path, label) {
+      const before = currentData;
+      try {
+        setBusy(true);
+        setNotice(label + " running...", "blue");
+        const data = await request(path, { method: "POST" });
+        render(data);
+        setNotice(describeChange(before, data, label), "green");
+      } catch (error) {
+        setNotice(label + " failed: " + compactError(error.message), "red");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function render(data) {
+      currentData = data;
+      document.getElementById("generated").textContent = new Date(data.generatedAt).toLocaleTimeString();
+      renderAthletes(data.athletes);
+      renderStatuses(data.statuses);
+      renderCursors(data.cursors, data.athletes);
+      renderQuota(data.quota);
+      renderSink(data.activities, data.weights);
+      renderEvents(data.events);
+    }
+
+    function renderAthletes(athletes) {
+      document.getElementById("athletes").innerHTML = athletes.map(athlete => `
+        <div class="card">
+          <strong>${athlete.displayName}</strong>
+          <span>${athlete.persistedActivities} persisted activities</span>
+          <span>${athlete.remainingActivityBacklog} upstream activities waiting</span>
+          <span>${athlete.currentWeightKg.toFixed(1)} kg profile weight</span>
+          <span>${athlete.failNextActivities ? "Activities failure armed" : "Activities failure idle"}</span>
+          <span>${athlete.failNextWeight ? "Weight failure armed" : "Weight failure idle"}</span>
+          <div class="card-actions">
+            <button class="small" type="button" onclick="post('/fail-next/${athlete.athleteId}/ACTIVITIES', 'Fail next activities for ${athlete.displayName}')">Fail activities</button>
+            <button class="small" type="button" onclick="post('/fail-next/${athlete.athleteId}/WEIGHT', 'Fail next weight for ${athlete.displayName}')">Fail weight</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderStatuses(statuses) {
+      const poolCount = statuses.filter(status => status.inScoringPool).length;
+      document.getElementById("statusCount").textContent = statuses.length + " rows / " + poolCount + " in pool";
+      document.getElementById("statuses").innerHTML = statuses.map(status => {
+        const stateClass = status.taskState === "PERMANENTLY_FAILED" ? "red" : status.blocked ? "amber" : "green";
+        const poolClass = status.inScoringPool ? "blue" : "amber";
+        const poolLabel = status.inScoringPool ? "IN" : "OUT";
+        const cursor = status.cursorPhase === "-" ? "-" : `${status.cursorPhase} / ${status.pendingDetails} pending`;
+        return `
+          <tr>
+            <td>${status.athleteId} ${status.displayName}</td>
+            <td>${status.taskType}</td>
+            <td><span class="pill ${poolClass}">${poolLabel}</span></td>
+            <td><span class="pill ${stateClass}">${status.blocked ? "BLOCKED" : status.taskState}</span></td>
+            <td>${status.inScoringPool ? status.score : "-"}</td>
+            <td>${status.priorityBoost}</td>
+            <td>${status.consecutiveFailures}</td>
+            <td>${status.blockedUntil ? formatTime(status.blockedUntil) : "-"}</td>
+            <td>${cursor}</td>
+            <td>${status.lastError ? escapeText(status.lastError) : "-"}</td>
+            <td>
+              <div class="row-actions">
+                <button class="small" type="button" onclick="post('/boost/${status.athleteId}/${status.taskType}', 'Manual boost ${status.displayName} / ${status.taskType}')">Boost</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderQuota(quota) {
+      document.getElementById("quota").innerHTML = [
+        meter("15 min read", quota.shortUsage, quota.shortLimit),
+        meter("Daily read", quota.dailyUsage, quota.dailyLimit)
+      ].join("");
+    }
+
+    function renderCursors(cursors, athletes) {
+      document.getElementById("cursorCount").textContent = cursors.length + " cursors";
+      if (cursors.length === 0) {
+        document.getElementById("cursors").innerHTML = `
+          <tr>
+            <td colspan="8">No cursor rows. The next ACTIVITIES execution for an athlete without a cursor runs the real adapter LIST_IDS step and creates one when upstream data exists.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      const names = new Map(athletes.map(athlete => [athlete.athleteId, athlete.displayName]));
+      document.getElementById("cursors").innerHTML = cursors.map(cursor => `
+        <tr>
+          <td>${cursor.athleteId} ${names.get(cursor.athleteId) || ""}</td>
+          <td><span class="pill blue">${cursor.phase}</span></td>
+          <td>${cursor.nextPage}</td>
+          <td>${cursor.pendingIndex}</td>
+          <td>${cursor.pendingTotal}</td>
+          <td>${cursor.pendingRemaining}</td>
+          <td>${cursor.lastPage}</td>
+          <td>${formatTime(cursor.createdAt)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function meter(label, usage, limit) {
+      const pct = Math.min(100, Math.round(usage / limit * 100));
+      return `
+        <div class="meter">
+          <div class="meter-top"><span>${label}</span><span>${usage} / ${limit}</span></div>
+          <div class="bar ${pct > 72 ? "warn" : ""}" style="--w: ${pct}%"><i></i></div>
+        </div>
+      `;
+    }
+
+    function renderSink(activities, weights) {
+      const rows = [
+        ...activities.map(activity => ({
+          kind: "ACTIVITY",
+          athleteId: activity.athleteId,
+          externalId: activity.externalId,
+          value: `${activity.distanceKm.toFixed(2)} km`,
+          time: activity.startedAt
+        })),
+        ...weights.map(weight => ({
+          kind: "WEIGHT",
+          athleteId: weight.athleteId,
+          externalId: "-",
+          value: `${weight.kilograms.toFixed(1)} kg`,
+          time: weight.measuredAt
+        }))
+      ].sort((a, b) => String(b.time).localeCompare(String(a.time)));
+
+      document.getElementById("sinkCount").textContent = rows.length + " records";
+      document.getElementById("sink").innerHTML = rows.map(row => `
+        <tr>
+          <td>${row.kind}</td>
+          <td>${row.athleteId}</td>
+          <td>${row.externalId}</td>
+          <td>${row.value}</td>
+          <td>${formatTime(row.time)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderEvents(events) {
+      document.getElementById("eventCount").textContent = events.length + " events";
+      document.getElementById("events").innerHTML = events.map(event => `
+        <div class="event">
+          <strong>${event.title}</strong>
+          <span>${formatTime(event.occurredAt)} - ${event.body}</span>
+        </div>
+      `).join("");
+    }
+
+    function formatTime(value) {
+      return new Date(value).toLocaleString();
+    }
+
+    function escapeText(value) {
+      const span = document.createElement("span");
+      span.textContent = value;
+      return span.innerHTML;
+    }
+
+    function describeChange(before, after, label) {
+      if (!before) {
+        return label + " completed.";
+      }
+
+      const requestDelta = (after.quota.shortUsage - before.quota.shortUsage);
+      const activityDelta = after.activities.length - before.activities.length;
+      const weightDelta = after.weights.length - before.weights.length;
+      const cursorText = describeCursorChange(before.cursors, after.cursors);
+      const failureText = describeFailureChange(before.statuses, after.statuses);
+      const boostText = describeBoostChange(before.statuses, after.statuses);
+      const armedText = describeArmedFailureChange(before.athletes, after.athletes);
+      const parts = [];
+
+      if (requestDelta > 0) {
+        parts.push(requestDelta + " demo Strava request" + (requestDelta === 1 ? "" : "s"));
+      }
+      if (activityDelta > 0) {
+        parts.push("+" + activityDelta + " activity");
+      }
+      if (weightDelta > 0) {
+        parts.push("+" + weightDelta + " weight");
+      }
+      if (cursorText) {
+        parts.push(cursorText);
+      }
+      if (failureText) {
+        parts.push(failureText);
+      }
+      if (boostText) {
+        parts.push(boostText);
+      }
+      if (armedText) {
+        parts.push(armedText);
+      }
+
+      if (parts.length === 0 && label.includes("tick")) {
+        return "Tick finished, but core did not execute a Strava request. That usually means rate-limit budget allowed 0 or no candidate was eligible.";
+      }
+      if (parts.length === 0) {
+        return label + " completed; snapshot is unchanged.";
+      }
+
+      return label + " completed: " + parts.join(", ") + ".";
+    }
+
+    function describeCursorChange(beforeCursors, afterCursors) {
+      const before = new Map(beforeCursors.map(cursor => [cursor.athleteId, cursor]));
+      const after = new Map(afterCursors.map(cursor => [cursor.athleteId, cursor]));
+      const changes = [];
+
+      after.forEach((cursor, athleteId) => {
+        const previous = before.get(athleteId);
+        if (!previous) {
+          changes.push("cursor " + athleteId + " created in " + cursor.phase);
+          return;
+        }
+        if (previous.pendingIndex !== cursor.pendingIndex || previous.pendingRemaining !== cursor.pendingRemaining) {
+          changes.push("cursor " + athleteId + " " + previous.pendingIndex + " -> " + cursor.pendingIndex);
+        }
+        if (previous.phase !== cursor.phase) {
+          changes.push("cursor " + athleteId + " phase " + previous.phase + " -> " + cursor.phase);
+        }
+      });
+
+      before.forEach((cursor, athleteId) => {
+        if (!after.has(athleteId)) {
+          changes.push("cursor " + athleteId + " completed and deleted");
+        }
+      });
+
+      return changes[0] || "";
+    }
+
+    function describeFailureChange(beforeStatuses, afterStatuses) {
+      const before = new Map(beforeStatuses.map(status => [status.athleteId + ":" + status.taskType, status]));
+      for (const status of afterStatuses) {
+        const previous = before.get(status.athleteId + ":" + status.taskType);
+        if (!previous) continue;
+        if (status.consecutiveFailures > previous.consecutiveFailures) {
+          return status.displayName + " / " + status.taskType + " scheduled retry";
+        }
+      }
+      return "";
+    }
+
+    function describeBoostChange(beforeStatuses, afterStatuses) {
+      const before = new Map(beforeStatuses.map(status => [status.athleteId + ":" + status.taskType, status]));
+      for (const status of afterStatuses) {
+        const previous = before.get(status.athleteId + ":" + status.taskType);
+        if (!previous) continue;
+        if (status.priorityBoost !== previous.priorityBoost) {
+          return status.displayName + " / " + status.taskType + " boost " + previous.priorityBoost + " -> " + status.priorityBoost;
+        }
+      }
+      return "";
+    }
+
+    function describeArmedFailureChange(beforeAthletes, afterAthletes) {
+      const before = new Map(beforeAthletes.map(athlete => [athlete.athleteId, athlete]));
+      for (const athlete of afterAthletes) {
+        const previous = before.get(athlete.athleteId);
+        if (!previous) continue;
+        if (!previous.failNextActivities && athlete.failNextActivities) {
+          return athlete.displayName + " activities failure armed";
+        }
+        if (!previous.failNextWeight && athlete.failNextWeight) {
+          return athlete.displayName + " weight failure armed";
+        }
+      }
+      return "";
+    }
+
+    function compactError(message) {
+      if (!message) return "unknown error";
+      return message.length > 180 ? message.slice(0, 180) + "..." : message;
+    }
+
+    function setNotice(message, tone) {
+      const notice = document.getElementById("notice");
+      notice.className = "notice " + tone;
+      notice.innerHTML = `<strong>${escapeText(message.split(".")[0] || message)}</strong><span>${escapeText(message.includes(".") ? message.slice(message.indexOf(".") + 1).trim() : "")}</span>`;
+    }
+
+    function setBusy(busy) {
+      document.querySelectorAll("button, select").forEach(element => {
+        element.disabled = busy;
+      });
+    }
+
+    document.getElementById("tick").addEventListener("click", () => {
+      const interval = encodeURIComponent(document.getElementById("interval").value);
+      post(interval ? "/tick?interval=" + interval : "/tick", "Run tick");
+    });
+    document.getElementById("reset").addEventListener("click", () => post("/reset", "Reset"));
+
+    load();
+  </script>
+</body>
+</html>
