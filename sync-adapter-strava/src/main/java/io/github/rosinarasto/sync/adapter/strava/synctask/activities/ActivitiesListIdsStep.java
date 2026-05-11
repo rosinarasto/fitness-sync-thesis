@@ -65,6 +65,9 @@ public final class ActivitiesListIdsStep {
         }
 
         advanceCursorAfterListing(cursor, accumulatedPendingIds, pageResult.lastPage());
+        if (pageResult.lastPage()) {
+            lifecycle.addPendingPriorityBoost(status, accumulatedPendingIds.size());
+        }
         lifecycle.persistOngoingProgress(status, cursor);
     }
 

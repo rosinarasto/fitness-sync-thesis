@@ -13,10 +13,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,31 +38,32 @@ class ActivitiesSyncLifecycleTest {
     }
 
     @Test
-    void completeCursor_updatesFetchedUntilAndClearsManualState() {
+    void completeCursor_updatesFetchedUntilAndMarksSyncFlowCompleted() {
         var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
         status.setOverrideIsUpdate(true);
         status.setOverrideLookBackWindow(Duration.ofDays(7));
-        status.setNextPriorityBoostHint(5);
+        status.setPriorityBoost(6);
         var cursor = cursor();
         cursor.setMaxStartDate(Instant.parse("2024-01-02T10:00:00Z"));
 
         lifecycle.completeCursor(status, cursor, ATHLETE_ID);
 
         assertEquals(cursor.getMaxStartDate(), status.getFetchedUntil());
-        assertNull(status.getNextPriorityBoostHint());
-        assertNull(status.getOverrideIsUpdate());
-        assertNull(status.getOverrideLookBackWindow());
+        assertEquals(6, status.getPriorityBoost());
+        assertEquals(Boolean.TRUE, status.getOverrideIsUpdate());
+        assertEquals(Duration.ofDays(7), status.getOverrideLookBackWindow());
+        assertTrue(status.isSyncFlowCompleted());
         verify(statusHandler).save(status);
         verify(cursorService).delete(ATHLETE_ID);
     }
 
     @Test
-    void completeEmptyDiscovery_usesDiscoveryBackoffAndClearsManualState() {
+    void completeEmptyDiscovery_usesDiscoveryBackoffAndMarksSyncFlowCompleted() {
         var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
         status.setConsecutiveEmptyDiscoveries(1);
         status.setOverrideIsUpdate(true);
         status.setOverrideLookBackWindow(Duration.ofDays(7));
-        status.setNextPriorityBoostHint(5);
+        status.setPriorityBoost(6);
         var cursor = cursor();
         cursor.setMaxStartDate(Instant.parse("2024-01-05T10:00:00Z"));
         Instant discoveredAt = Instant.parse("2026-04-06T10:00:00Z");
@@ -72,56 +73,38 @@ class ActivitiesSyncLifecycleTest {
         assertEquals(2, status.getConsecutiveEmptyDiscoveries());
         assertEquals(cursor.getMaxStartDate(), status.getFetchedUntil());
         assertEquals(discoveredAt.plus(Duration.ofHours(24)), status.getNextBlockedUntilHint());
-        assertNull(status.getNextPriorityBoostHint());
-        assertNull(status.getOverrideIsUpdate());
-        assertNull(status.getOverrideLookBackWindow());
+        assertEquals(6, status.getPriorityBoost());
+        assertEquals(Boolean.TRUE, status.getOverrideIsUpdate());
+        assertEquals(Duration.ofDays(7), status.getOverrideLookBackWindow());
+        assertTrue(status.isSyncFlowCompleted());
         verify(statusHandler).save(status);
         verify(cursorService).delete(ATHLETE_ID);
     }
 
     @Test
-    void persistOngoingProgress_setsPriorityBoostHintForPendingDetails() {
+    void addPendingPriorityBoost_addsPendingCountToExistingPriorityBoost() {
         var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
         status.setPriorityBoost(1);
-        var cursor = cursor();
-        cursor.setPhase(StravaActivitiesCursorPhase.FETCH_DETAILS);
-        cursor.setPendingIds(List.of(10L, 11L));
-        cursor.setPendingIndex(0);
 
-        lifecycle.persistOngoingProgress(status, cursor);
-
-        assertEquals(3, status.getNextPriorityBoostHint());
-        verify(cursorService).save(cursor);
+        lifecycle.addPendingPriorityBoost(status, 2);
+        assertEquals(3, status.getPriorityBoost());
     }
 
     @Test
-    void persistOngoingProgress_addsAllRemainingPendingDetailsToPriorityBoostHint() {
+    void consumeFetchedDetailPriorityBoost_decrementsPriorityBoost() {
         var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
-        status.setPriorityBoost(1);
-        var cursor = cursor();
-        cursor.setPhase(StravaActivitiesCursorPhase.FETCH_DETAILS);
-        cursor.setPendingIds(List.of(10L, 11L, 12L, 13L, 14L));
-        cursor.setPendingIndex(0);
+        status.setPriorityBoost(5);
 
-        lifecycle.persistOngoingProgress(status, cursor);
-
-        assertEquals(6, status.getNextPriorityBoostHint());
-        verify(cursorService).save(cursor);
+        lifecycle.consumeFetchedDetailPriorityBoost(status);
+        assertEquals(4, status.getPriorityBoost());
     }
 
     @Test
-    void persistOngoingProgress_clearsPriorityBoostHintWhenNothingRemains() {
+    void consumeFetchedDetailPriorityBoost_doesNotGoBelowZero() {
         var status = new ActivitiesSyncTaskStatusEntity(ATHLETE_ID);
-        status.setNextPriorityBoostHint(5);
-        var cursor = cursor();
-        cursor.setPhase(StravaActivitiesCursorPhase.FETCH_DETAILS);
-        cursor.setPendingIds(List.of(10L));
-        cursor.setPendingIndex(1);
 
-        lifecycle.persistOngoingProgress(status, cursor);
-
-        assertNull(status.getNextPriorityBoostHint());
-        verify(cursorService).save(cursor);
+        lifecycle.consumeFetchedDetailPriorityBoost(status);
+        assertEquals(0, status.getPriorityBoost());
     }
 
     private StravaActivitiesCursorEntity cursor() {

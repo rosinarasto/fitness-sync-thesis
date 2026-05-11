@@ -1,18 +1,25 @@
 package io.github.rosinarasto.sync.core.jpa.entity.id;
 
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 import java.io.Serializable;
 import java.util.Objects;
 
 /**
  * Composite primary key for all sync task status entities.
- *
- * <p>Used via {@code @IdClass} on {@code SyncTaskStatusBaseEntity} and its subclasses.
  */
+@Embeddable
 public class SyncTaskStatusId implements Serializable {
 
+    @Column(name = "athlete_id")
     private Long athleteId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "task_type")
     private SyncTaskType taskType;
 
     protected SyncTaskStatusId() {

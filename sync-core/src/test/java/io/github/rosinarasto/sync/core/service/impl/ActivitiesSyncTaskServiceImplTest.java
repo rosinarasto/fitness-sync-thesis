@@ -68,7 +68,7 @@ class ActivitiesSyncTaskServiceImplTest {
         task.setBlockedUntil(Instant.parse("2026-02-23T10:00:00Z"));
         task.setConsecutiveEmptyDiscoveries(2);
         task.setNextBlockedUntilHint(Instant.parse("2026-02-24T10:00:00Z"));
-        task.setNextPriorityBoostHint(4);
+        task.setPriorityBoost(4);
 
         when(repository.findById(new SyncTaskStatusId(7L, SyncTaskType.ACTIVITIES))).thenReturn(Optional.of(task));
         doAnswer(invocation -> {
@@ -81,12 +81,11 @@ class ActivitiesSyncTaskServiceImplTest {
 
         assertEquals(TaskState.ACTIVE, task.getTaskState());
         assertNull(task.getBlockedUntil());
-        assertEquals(1, task.getPriorityBoost());
+        assertEquals(5, task.getPriorityBoost());
         assertEquals(Duration.ofDays(3), task.getOverrideLookBackWindow());
         assertEquals(Boolean.TRUE, task.getOverrideIsUpdate());
         assertEquals(0, task.getConsecutiveEmptyDiscoveries());
         assertNull(task.getNextBlockedUntilHint());
-        assertNull(task.getNextPriorityBoostHint());
         verify(syncTaskStatusService).reactivate(task);
         verify(repository).save(task);
     }

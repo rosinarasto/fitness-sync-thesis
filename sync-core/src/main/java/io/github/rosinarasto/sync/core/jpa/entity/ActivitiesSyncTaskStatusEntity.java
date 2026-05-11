@@ -35,7 +35,7 @@ public class ActivitiesSyncTaskStatusEntity extends SyncTaskStatusBaseEntity {
     private Instant nextBlockedUntilHint;
 
     @Transient
-    private Integer nextPriorityBoostHint;
+    private boolean syncFlowCompleted;
 
     protected ActivitiesSyncTaskStatusEntity() {
     }
@@ -92,12 +92,16 @@ public class ActivitiesSyncTaskStatusEntity extends SyncTaskStatusBaseEntity {
         this.nextBlockedUntilHint = nextBlockedUntilHint;
     }
 
-    public Integer getNextPriorityBoostHint() {
-        return nextPriorityBoostHint;
+    public boolean isSyncFlowCompleted() {
+        return syncFlowCompleted;
     }
 
-    public void setNextPriorityBoostHint(Integer nextPriorityBoostHint) {
-        this.nextPriorityBoostHint = nextPriorityBoostHint;
+    public void markSyncFlowCompleted() {
+        this.syncFlowCompleted = true;
+    }
+
+    public void clearSyncFlowCompleted() {
+        this.syncFlowCompleted = false;
     }
 
     public void markDiscoveryFoundData(Instant discoveredAt) {
@@ -116,14 +120,9 @@ public class ActivitiesSyncTaskStatusEntity extends SyncTaskStatusBaseEntity {
         this.nextBlockedUntilHint = null;
     }
 
-    public void clearNextPriorityBoostHint() {
-        this.nextPriorityBoostHint = null;
-    }
-
     public void resetDiscoveryBackoff() {
         this.consecutiveEmptyDiscoveries = 0;
         this.nextBlockedUntilHint = null;
-        this.nextPriorityBoostHint = null;
     }
 
     public void clearManualOverrides() {

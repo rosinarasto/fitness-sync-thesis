@@ -4,8 +4,13 @@ import io.github.rosinarasto.sync.core.api.SyncTask;
 import io.github.rosinarasto.sync.core.exception.PermanentApiException;
 import io.github.rosinarasto.sync.core.exception.TransientApiException;
 import io.github.rosinarasto.sync.core.execution.statushandler.SyncTaskStatusHandler;
+import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
+import io.github.rosinarasto.sync.core.execution.statushandler.WeightSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
+import io.github.rosinarasto.sync.core.jpa.entity.WeightSyncTaskStatusEntity;
+import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
+import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.model.ExecutableSyncCandidate;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import io.github.rosinarasto.sync.core.model.TaskState;
@@ -23,6 +28,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -79,7 +85,7 @@ class SyncExecutorTest {
         assertNotNull(saved.getLastAttemptAt());
         assertNotNull(saved.getLastSuccessAt());
         assertEquals(0, saved.getConsecutiveFailures());
-        assertEquals(0, saved.getPriorityBoost());
+        assertEquals(3, saved.getPriorityBoost());
         assertNull(saved.getLastError());
     }
 
@@ -96,6 +102,56 @@ class SyncExecutorTest {
         verify(task).execute(1L);
         verify(statusHandler).onSuccess(status);
         verify(statusHandler).save(any());
+    }
+
+    @Test
+    void execute_success_preservesPriorityBoostForOngoingActivitiesSync() {
+        ActivitiesSyncTaskStatusRepository repository = mock(ActivitiesSyncTaskStatusRepository.class);
+        ActivitiesSyncTaskStatusHandler handler = new ActivitiesSyncTaskStatusHandler(repository);
+        var status = new ActivitiesSyncTaskStatusEntity(1L);
+        status.setPriorityBoost(1);
+
+        SyncTask task = mock(SyncTask.class);
+        var candidate = new ExecutableSyncCandidate(SyncTaskType.ACTIVITIES, 1L, task, handler);
+
+        when(repository.findByAthleteId(1L)).thenReturn(Optional.of(status));
+        doAnswer(invocation -> {
+            status.setPriorityBoost(status.getPriorityBoost() + 4);
+            return null;
+        }).when(task).execute(1L);
+
+        syncExecutor.execute(candidate);
+
+        ArgumentCaptor<ActivitiesSyncTaskStatusEntity> activitiesStatusCaptor =
+                ArgumentCaptor.forClass(ActivitiesSyncTaskStatusEntity.class);
+        verify(repository).save(activitiesStatusCaptor.capture());
+        var saved = activitiesStatusCaptor.getValue();
+
+        assertEquals(5, saved.getPriorityBoost());
+        assertEquals(0, saved.getConsecutiveFailures());
+        assertNull(saved.getLastError());
+    }
+
+    @Test
+    void execute_success_clearsManualBoostForOneStepWeightSync() {
+        WeightSyncTaskStatusRepository repository = mock(WeightSyncTaskStatusRepository.class);
+        WeightSyncTaskStatusHandler handler = new WeightSyncTaskStatusHandler(repository);
+        var status = new WeightSyncTaskStatusEntity(1L);
+        status.setPriorityBoost(1);
+
+        SyncTask task = mock(SyncTask.class);
+        var candidate = new ExecutableSyncCandidate(SyncTaskType.WEIGHT, 1L, task, handler);
+
+        when(repository.findByAthleteId(1L)).thenReturn(Optional.of(status));
+
+        syncExecutor.execute(candidate);
+
+        ArgumentCaptor<WeightSyncTaskStatusEntity> weightStatusCaptor =
+                ArgumentCaptor.forClass(WeightSyncTaskStatusEntity.class);
+        verify(repository).save(weightStatusCaptor.capture());
+        var saved = weightStatusCaptor.getValue();
+
+        assertEquals(0, saved.getPriorityBoost());
     }
 
     @Test

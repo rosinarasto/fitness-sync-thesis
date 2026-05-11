@@ -12,6 +12,7 @@ import io.github.rosinarasto.sync.core.policy.RetryPolicy;
 import io.github.rosinarasto.sync.core.util.BodyTruncator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -41,6 +42,7 @@ public class SyncExecutor {
         this.retryPolicy = retryPolicy;
     }
 
+    @Transactional
     public void execute(ExecutableSyncCandidate syncCandidate) {
         var task = syncCandidate.syncTask();
         var statusHandler = syncCandidate.statusHandler();
@@ -68,7 +70,6 @@ public class SyncExecutor {
         syncTaskStatus.setTaskState(TaskState.ACTIVE);
         syncTaskStatus.setBlockedUntil(null);
         syncTaskStatus.setLastSuccessAt(now);
-        syncTaskStatus.setPriorityBoost(0);
         syncTaskStatus.setConsecutiveFailures(0);
         syncTaskStatus.setLastError(null);
     }

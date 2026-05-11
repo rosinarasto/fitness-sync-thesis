@@ -39,7 +39,10 @@ public final class ActivitiesFetchDetailsStep {
             StravaActivitiesCursorEntity cursor,
             boolean isUpdate
     ) {
-        fetchOneActivityDetail(cursor, athleteId, token, isUpdate);
+        boolean fetchedDetail = fetchOneActivityDetail(cursor, athleteId, token, isUpdate);
+        if (fetchedDetail) {
+            lifecycle.consumeFetchedDetailPriorityBoost(status);
+        }
 
         if (ActivitiesCursorState.cursorCompleted(cursor)) {
             lifecycle.completeCursor(status, cursor, athleteId);
@@ -49,7 +52,7 @@ public final class ActivitiesFetchDetailsStep {
         lifecycle.persistOngoingProgress(status, cursor);
     }
 
-    private void fetchOneActivityDetail(
+    private boolean fetchOneActivityDetail(
             StravaActivitiesCursorEntity cursor,
             Long athleteId,
             StravaTokenEntity token,
@@ -59,7 +62,7 @@ public final class ActivitiesFetchDetailsStep {
         int idx = cursor.getPendingIndex();
 
         if (pending == null || pending.isEmpty() || idx >= pending.size()) {
-            return;
+            return false;
         }
 
         long activityId = pending.get(idx);
@@ -76,5 +79,6 @@ public final class ActivitiesFetchDetailsStep {
         stravaDataSink.persistActivity(athleteId, activity, isUpdate);
         ActivitiesCursorState.updateMaxStartDate(cursor, activity != null ? activity.startDate() : null);
         cursor.setPendingIndex(idx + 1);
+        return true;
     }
 }

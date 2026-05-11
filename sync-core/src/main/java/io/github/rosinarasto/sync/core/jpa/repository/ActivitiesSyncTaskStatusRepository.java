@@ -42,7 +42,7 @@ public interface ActivitiesSyncTaskStatusRepository extends JpaRepository<Activi
                 select asts
                 from ActivitiesSyncTaskStatusEntity asts
                 where asts.taskState = io.github.rosinarasto.sync.core.model.TaskState.ACTIVE
-                    and asts.athleteId = :athleteId
+                    and asts.id.athleteId = :athleteId
                     and (asts.blockedUntil is null
                         or asts.blockedUntil < CURRENT_TIMESTAMP)
             """)

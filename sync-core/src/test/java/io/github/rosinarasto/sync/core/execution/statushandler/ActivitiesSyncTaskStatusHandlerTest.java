@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 
@@ -21,16 +22,34 @@ class ActivitiesSyncTaskStatusHandlerTest {
 
         status.setOverrideIsUpdate(true);
         status.setOverrideLookBackWindow(java.time.Duration.ofDays(7));
+        status.setPriorityBoost(3);
         status.setNextBlockedUntilHint(blockedUntil);
-        status.setNextPriorityBoostHint(2);
 
         handler.onSuccess(status);
 
         assertEquals(blockedUntil, status.getBlockedUntil());
-        assertEquals(2, status.getPriorityBoost());
+        assertEquals(3, status.getPriorityBoost());
         assertNull(status.getNextBlockedUntilHint());
-        assertNull(status.getNextPriorityBoostHint());
         assertEquals(Boolean.TRUE, status.getOverrideIsUpdate());
         assertEquals(java.time.Duration.ofDays(7), status.getOverrideLookBackWindow());
+    }
+
+    @Test
+    void onSuccess_clearsPriorityBoostAndManualOverridesWhenSyncFlowCompleted() {
+        ActivitiesSyncTaskStatusRepository repository = mock(ActivitiesSyncTaskStatusRepository.class);
+        ActivitiesSyncTaskStatusHandler handler = new ActivitiesSyncTaskStatusHandler(repository);
+        ActivitiesSyncTaskStatusEntity status = new ActivitiesSyncTaskStatusEntity(1L);
+
+        status.setOverrideIsUpdate(true);
+        status.setOverrideLookBackWindow(java.time.Duration.ofDays(7));
+        status.setPriorityBoost(3);
+        status.markSyncFlowCompleted();
+
+        handler.onSuccess(status);
+
+        assertEquals(0, status.getPriorityBoost());
+        assertNull(status.getOverrideIsUpdate());
+        assertNull(status.getOverrideLookBackWindow());
+        assertFalse(status.isSyncFlowCompleted());
     }
 }

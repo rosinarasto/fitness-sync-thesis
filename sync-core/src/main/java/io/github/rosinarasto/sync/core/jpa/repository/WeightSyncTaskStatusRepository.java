@@ -43,7 +43,7 @@ public interface WeightSyncTaskStatusRepository extends JpaRepository<WeightSync
                 select wsts
                 from WeightSyncTaskStatusEntity wsts
                 where wsts.taskState = io.github.rosinarasto.sync.core.model.TaskState.ACTIVE
-                    and wsts.athleteId = :athleteId
+                    and wsts.id.athleteId = :athleteId
                     and (wsts.blockedUntil is null
                         or wsts.blockedUntil < CURRENT_TIMESTAMP)
             """)

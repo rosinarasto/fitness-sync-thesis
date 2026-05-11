@@ -4,6 +4,7 @@ import io.github.rosinarasto.sync.core.jpa.entity.id.SyncTaskStatusId;
 import io.github.rosinarasto.sync.core.model.SyncTaskType;
 import io.github.rosinarasto.sync.core.model.TaskState;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DiscriminatorFormula;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -17,18 +18,11 @@ import java.util.Objects;
 @Entity
 @Table(name = "sync_task_status")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
-@DiscriminatorColumn(name = "task_type", discriminatorType = DiscriminatorType.STRING)
-@IdClass(SyncTaskStatusId.class)
+@DiscriminatorFormula("task_type")
 public abstract class SyncTaskStatusBaseEntity {
 
-    @Id
-    @Column(name = "athlete_id")
-    private Long athleteId;
-
-    @Id
-    @Enumerated(EnumType.STRING)
-    @Column(name = "task_type", insertable = false, updatable = false)
-    private SyncTaskType taskType;
+    @EmbeddedId
+    private SyncTaskStatusId id;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "task_state")
@@ -49,28 +43,27 @@ public abstract class SyncTaskStatusBaseEntity {
     }
 
     protected SyncTaskStatusBaseEntity(Long athleteId, SyncTaskType taskType) {
-        this.athleteId = athleteId;
-        this.taskType = taskType;
+        this.id = new SyncTaskStatusId(athleteId, taskType);
     }
 
     public Long getAthleteId() {
-        return athleteId;
+        return id == null ? null : id.getAthleteId();
     }
 
     public SyncTaskType getTaskType() {
-        return taskType;
+        return id == null ? null : id.getTaskType();
     }
 
     protected void setAthleteId(Long athleteId) {
-        this.athleteId = athleteId;
+        this.id = new SyncTaskStatusId(athleteId, getTaskType());
     }
 
     protected void setTaskType(SyncTaskType taskType) {
-        this.taskType = taskType;
+        this.id = new SyncTaskStatusId(getAthleteId(), taskType);
     }
 
     public SyncTaskStatusId getId() {
-        return new SyncTaskStatusId(athleteId, taskType);
+        return id;
     }
 
     public Instant getLastAttemptAt() {
@@ -134,19 +127,19 @@ public abstract class SyncTaskStatusBaseEntity {
         if (this == o) return true;
         if (o == null) return false;
         if (!(o instanceof SyncTaskStatusBaseEntity that)) return false;
-        return Objects.equals(athleteId, that.athleteId) && taskType == that.taskType;
+        return Objects.equals(id, that.id);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(athleteId, taskType);
+        return Objects.hash(id);
     }
 
     @Override
     public String toString() {
         return getClass().getSimpleName() + "{" +
-                "athleteId='" + athleteId + '\'' +
-                ", taskType=" + taskType +
+                "athleteId='" + getAthleteId() + '\'' +
+                ", taskType=" + getTaskType() +
                 ", taskState=" + taskState +
                 ", blockedUntil=" + blockedUntil +
                 ", lastAttemptAt=" + lastAttemptAt +

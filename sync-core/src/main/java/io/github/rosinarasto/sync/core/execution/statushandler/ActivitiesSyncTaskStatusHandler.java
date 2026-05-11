@@ -42,9 +42,10 @@ public class ActivitiesSyncTaskStatusHandler implements SyncTaskStatusHandler {
             entity.setBlockedUntil(entity.getNextBlockedUntilHint());
             entity.clearNextBlockedUntilHint();
         }
-        if (entity.getNextPriorityBoostHint() != null) {
-            entity.setPriorityBoost(entity.getNextPriorityBoostHint());
-            entity.clearNextPriorityBoostHint();
+        if (entity.isSyncFlowCompleted()) {
+            entity.clearManualOverrides();
+            entity.setPriorityBoost(0);
+            entity.clearSyncFlowCompleted();
         }
     }
 }

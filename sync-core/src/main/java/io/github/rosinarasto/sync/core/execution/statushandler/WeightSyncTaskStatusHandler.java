@@ -33,4 +33,9 @@ public class WeightSyncTaskStatusHandler implements SyncTaskStatusHandler {
         WeightSyncTaskStatusEntity entity = (WeightSyncTaskStatusEntity) status;
         return repository.save(entity);
     }
+
+    @Override
+    public void onSuccess(SyncTaskStatusBaseEntity status) {
+        status.setPriorityBoost(0);
+    }
 }
