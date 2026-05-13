@@ -11,7 +11,33 @@ Only the external Strava boundary is replaced by demo implementations so the app
 
 ## Run
 
-From the repository root:
+From the repository root, the most environment-independent option is Docker:
+
+```bash
+./run-demo-docker.sh
+```
+
+On Windows:
+
+```bat
+run-demo-docker.bat
+```
+
+This path does not require local Java or Gradle. Docker builds the demo with JDK 17 inside the container.
+
+If Java 17+ is available locally, run the Gradle-wrapper based script:
+
+```bash
+./run-demo.sh
+```
+
+On Windows:
+
+```bat
+run-demo.bat
+```
+
+The equivalent direct Gradle command is:
 
 ```bash
 ./gradlew :sync-demo-app:run
@@ -23,7 +49,28 @@ Then open:
 http://localhost:8080
 ```
 
+If port `8080` is already used, choose another host port:
+
+```bash
+DEMO_PORT=8081 ./run-demo-docker.sh
+```
+
+or, for local Java:
+
+```bash
+DEMO_PORT=8081 ./run-demo.sh
+```
+
 The UI is the intended entry point for supervisors/opponents. The REST API is used by the UI internally. The database is in-memory and is seeded on startup.
+
+### Runtime Requirements
+
+Use one of these options:
+
+- Docker Desktop or Docker Engine, no local Java/Gradle needed
+- Java 17 or newer, no local Gradle needed because the repository includes `gradlew`
+
+The demo does not require Strava OAuth credentials, a local database, or any custom environment variables.
 
 ## What Is Real
 

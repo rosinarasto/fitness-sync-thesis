@@ -4,7 +4,27 @@ Library (Spring Boot *starter-style*) for synchronizing fitness data with a focu
 
 ## Runnable backend demo
 
-For a real Spring Boot application that embeds `sync-core` and `sync-adapter-strava`, run:
+For a real Spring Boot application that embeds `sync-core` and `sync-adapter-strava`, use one of these commands from the repository root.
+
+The easiest option for reviewers who do not have Java/Gradle configured locally is Docker:
+
+```bash
+./run-demo-docker.sh
+```
+
+On Windows:
+
+```bat
+run-demo-docker.bat
+```
+
+If Java 17+ is available locally, the Gradle wrapper can be used instead:
+
+```bash
+./run-demo.sh
+```
+
+or directly:
 
 ```bash
 ./gradlew :sync-demo-app:run
@@ -13,6 +33,8 @@ For a real Spring Boot application that embeds `sync-core` and `sync-adapter-str
 Then open:
 
 - UI: `http://localhost:8080`
+
+No local Gradle installation is required. The Gradle wrapper is part of the repository. The Docker path does not require local Java either.
 
 The demo app uses an in-memory H2 database and seeded demo athletes. It executes the real `SyncEngine`,
 `SyncOrchestrator`, `SyncExecutor`, Strava adapter `SyncTask` implementations, token lookup, activity cursor lifecycle,
