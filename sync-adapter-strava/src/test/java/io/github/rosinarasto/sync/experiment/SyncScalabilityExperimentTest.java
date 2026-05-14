@@ -1,4 +1,4 @@
-package io.github.rosinarasto.sync.core.experiment;
+package io.github.rosinarasto.sync.experiment;
 
 import io.github.rosinarasto.sync.adapter.strava.api.StravaDataSink;
 import io.github.rosinarasto.sync.adapter.strava.client.StravaApiClient;

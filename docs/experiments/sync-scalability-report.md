@@ -40,7 +40,7 @@ Aktualny report vychadza z behu zo dna `2026-04-20`.
 Reprodukcia:
 
 ```bash
-./gradlew --no-daemon --console=plain :sync-adapter-strava:test --tests io.github.rosinarasto.sync.core.experiment.SyncScalabilityExperimentTest --rerun-tasks
+./gradlew --no-daemon --console=plain :sync-adapter-strava:test --tests io.github.rosinarasto.sync.experiment.SyncScalabilityExperimentTest --rerun-tasks
 ```
 
 ## Porovnavane modely
