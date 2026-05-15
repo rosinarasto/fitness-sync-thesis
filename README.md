@@ -105,14 +105,13 @@ For the Strava adapter, higher-level Strava beans are only created when the requ
 - `strava.clientId`
 - `strava.clientSecret`
 
-This is enforced via conditional Strava auto-configuration, which helps avoid half-configured adapter beans in applications
-that include the module but do not want to activate Strava integration yet. The adapter is activated only when:
+The adapter is activated only when:
 
 - `sync.adapter.strava.enabled` is not set to `false`
 - `strava.clientId` is present and non-blank
 - `strava.clientSecret` is present and non-blank
 
-If you want to keep the library on the classpath but explicitly disable Strava integration, set:
+To keep the library on the classpath but explicitly disable Strava integration, set:
 
 ```properties
 sync.adapter.strava.enabled=false
@@ -136,11 +135,8 @@ tick()
 
 The no-arg `tick()` variant uses a default interval of **60 seconds**.
 
-`tickInterval` is the expected time between ticks (e.g. 1s, 10s, 1min) and is used for:
-
-- validation (`TickIntervalValidator`)
-- rate-limit budgeting (how many tasks should be allowed per tick)
-- scoring (defining what is “stale” / “too recent”)
+`tickInterval` is the expected time between ticks (e.g. 1s, 10s, 1min). The core uses it as the scheduling horizon for
+rate-limit budgeting, i.e. to estimate how many tasks should be allowed for the current engine iteration.
 
 #### Duration-based scoring thresholds
 
@@ -156,9 +152,9 @@ Spring Boot accepts both ISO-8601 (`PT24H`) and simplified units (`24h`, `60m`, 
 2. computes a **score** for each status (`SyncScoringService.score(status)`)
 3. sorts by score (descending)
 4. applies a limit from `RateLimitService.allowedFor(tickInterval)`
-5. returns `List<SyncCandidate(taskType, athleteId)>`
+5. returns executable candidates containing the task type, athlete ID, task implementation, and status handler
 
-Scoring is intentionally fixed and configuration-driven. Recent-attempt fairness is controlled by
+Scoring is configuration-driven. Recent-attempt fairness is controlled by
 `recentAttemptThreshold` and `recentAttemptPenalty`, while inactive athletes are filtered naturally
 through adapter-managed `blockedUntil` cooldowns.
 
@@ -188,9 +184,8 @@ On failure:
 - `TransientApiException` (I/O, 5xx, unknown status, ...)
 - `RateLimitExceededException` (429)
 
-`UnauthorizedException` (401/403) is intentionally **not** retried automatically. In practice these failures often require
-manual intervention (for example re-authorizing the athlete or fixing credentials), so the task is marked as
-`PERMANENTLY_FAILED` instead of being repeatedly rescheduled.
+`UnauthorizedException` (401/403) is not retried automatically. These failures often require manual intervention
+(for example re-authorizing the athlete or fixing credentials), so the task is marked as `PERMANENTLY_FAILED`.
 
 ### 4) Discovery cooldown for inactive athletes
 
@@ -218,7 +213,8 @@ for regular scheduling immediately. Manual refresh requests also reset this inac
 
 ### Activities sync as a state machine
 
-Activities sync is designed so that *one task execution does at most 1 HTTP request*, keeping runtime bounded.
+Activities sync is designed so that *one runner step performs at most one Strava read call*, keeping runtime bounded.
+If the stored access token is expired, token refresh can happen before that read step.
 
 `ActivitiesSyncTask.execute(athleteId)`:
 
@@ -229,7 +225,7 @@ Activities sync is designed so that *one task execution does at most 1 HTTP requ
 
 Cursor phases (`StravaActivitiesCursorPhase`):
 - `LIST_IDS` – calls Strava API to fetch one page of activity stubs, deduplicates IDs, and on refresh runs filters out activities that already exist locally
-- `FETCH_DETAILS` – iterates through pending IDs and fetches one activity detail per tick, passing it to `StravaDataSink.persistActivity(...)`
+- `FETCH_DETAILS` – iterates through pending IDs and fetches one activity detail per selected task execution, passing it to `StravaDataSink.persistActivity(...)`
 
 `StravaDataSink.persistActivity(...)` is part of the embedding application's SPI boundary. Its implementation should be
 transactional/atomic (`@Transactional`, `TransactionTemplate`, or equivalent) so a failed write does not leave partial
@@ -237,8 +233,7 @@ data behind. If persistence fails, the method should throw an exception and the 
 so the normal retry/backoff logic can handle it.
 
 For refresh runs, the adapter also calls `StravaDataSink.findExistingActivityIds(...)` to avoid fetching details for
-activities that are already persisted locally. Update runs intentionally skip this optimization and reprocess all
-activities in the current look-back window.
+activities that are already persisted locally. Update runs reprocess all activities in the current look-back window.
 
 When the cursor is completed:
 
@@ -256,10 +251,6 @@ When the cursor is completed:
 If a Strava token refresh succeeds at the HTTP level but returns incomplete token data, the adapter fails the current
 execution immediately instead of continuing with a partially populated token entity. This avoids follow-up requests
 being sent with invalid credentials and lets the normal retry/backoff flow handle the transient failure explicitly.
-
-Note: in `sync-core`, weight sync is currently scheduled primarily via **manual boost** (repository query filters `priorityBoost > 0`).
-
----
 
 ## Data flows
 
@@ -329,7 +320,8 @@ rate-limit safety buffer before computing the per-tick budget:
 - Strava API has rate limits — the engine adapts via snapshots, but:
   - the first run without a snapshot uses a default fallback window (100 / 15min, 1000 / day)
   - HTTP 429 results in `RateLimitExceededException` → retry with backoff
-- `ActivitiesSyncRunner` does max 1 HTTP call per step; end-to-end completion depends on the number of activities (spread across ticks).
+- `ActivitiesSyncRunner` performs at most one Strava activity list/detail call per step; token refresh may add a separate auth call before the runner step.
+- End-to-end activities sync completion depends on the number of activity pages and details, spread across selected task executions.
 - `WeightSyncTask` is currently scheduled only when manually boosted (`priorityBoost > 0`).
 
 ---
@@ -376,20 +368,16 @@ sync.scoring.recentAttemptPenalty=5
 sync.rate-limit.safety-buffer=3
 ```
 
-Internally, the library now binds configuration through dedicated Spring Boot
-`@ConfigurationProperties` types:
+Configuration is bound through dedicated Spring Boot `@ConfigurationProperties` types:
 
 - `StravaClientProperties` → `strava.clientId`, `strava.clientSecret`
 - `StravaFeatureProperties` → `sync.adapter.strava.*`
 - `SyncScoringProperties` → `sync.scoring.*`
 - `RateLimitProperties` → `sync.rate-limit.*`
 
-That means the public property names stay the same, but the configuration wiring inside the
-library is now centralized and more consistent. The Strava token endpoint URL is kept internally
-in `StravaAuthClient` as a stable adapter default.
+The Strava token endpoint URL is provided by `StravaAuthClient` as an adapter default.
 
-For activities listing, the adapter uses Strava's maximum page size (`per_page=200`) internally.
-That value is intentionally hardcoded so pagination remains correct and consistent across deployments.
+For activities listing, the adapter uses Strava's maximum page size (`per_page=200`).
 
 3) Implement `StravaDataSink` (where the synchronized data should be written):
 

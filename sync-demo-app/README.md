@@ -144,7 +144,7 @@ Important columns:
 - `Blocked until`: retry/backoff or discovery cooldown
 - `Cursor`: activities cursor phase and remaining pending details
 
-For `WEIGHT`, only rows with `priority_boost > 0` enter the scoring pool. This mirrors the real core repository query used by `SyncTaskStatusService`.
+For `WEIGHT`, only rows with `priority_boost > 0` enter the scoring pool.
 
 Each row has task-specific scheduling actions:
 
@@ -154,7 +154,7 @@ Each row has task-specific scheduling actions:
 
 Shows the Strava activities cursor table.
 
-Activities sync is intentionally bounded:
+Activities sync is bounded:
 
 - `LIST_IDS` performs one list-page request
 - `FETCH_DETAILS` fetches one activity detail per task execution
@@ -195,8 +195,8 @@ Click `Run tick`.
 Expected behavior:
 
 - the real `SyncEngine` computes candidates
-- one or more eligible tasks execute according to rate-limit budget
-- activity cursor or sink rows change
+- zero or more eligible tasks execute according to the current rate-limit budget
+- if a task is selected, activity cursor or sink rows change
 - event stream records what happened
 
 ### 2. Manual Boost
@@ -215,7 +215,7 @@ Run ticks repeatedly while an activities cursor is in `FETCH_DETAILS`.
 
 Expected behavior:
 
-- each tick fetches at most one pending activity detail
+- each selected execution of that activities task fetches at most one pending activity detail
 - `pendingIndex` increases
 - `pendingRemaining` decreases
 - `priority_boost` decreases by 1 after each fetched detail
@@ -261,6 +261,6 @@ Without it, the demo would show only happy-path synchronization.
 
 ## Notes
 
-- The demo is intentionally not a production application.
+- The demo is not a production application.
 - It is a runnable consumer of the library modules.
-- The important part is that scheduling, task execution, retry/backoff, cursor progress, scoring, and status persistence use the same code as the library.
+- Scheduling, task execution, retry/backoff, cursor progress, scoring, and status persistence use the same code as the library.
