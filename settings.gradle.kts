@@ -7,6 +7,7 @@ rootProject.name = "fitness-sync"
 include(":sync-adapter-strava")
 include(":sync-core")
 include(":sync-demo-app")
+include(":sync-experiments")
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)

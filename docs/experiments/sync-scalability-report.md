@@ -33,14 +33,14 @@ The experiment answers four main questions:
 
 The source of truth is the current experiment:
 
-- `sync-adapter-strava/src/test/java/io/github/rosinarasto/sync/experiment/SyncScalabilityExperimentTest.java`
+- `sync-experiments/src/test/java/io/github/rosinarasto/sync/experiment/SyncScalabilityExperimentTest.java`
 
-The current report is based on the run from `2026-04-20`.
+The current report values are deterministic and were last verified against the experiment output on `2026-05-15`.
 
 Reproduction:
 
 ```bash
-./gradlew --no-daemon --console=plain :sync-adapter-strava:test --tests io.github.rosinarasto.sync.experiment.SyncScalabilityExperimentTest --rerun-tasks
+./gradlew --no-daemon --console=plain :sync-experiments:test --tests io.github.rosinarasto.sync.experiment.SyncScalabilityExperimentTest --rerun-tasks
 ```
 
 ## Compared Models

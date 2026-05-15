@@ -9,8 +9,9 @@ This repository contains the library modules, a runnable demo application, and e
 - **`sync-core`** contains the generic synchronization core.
 - **`sync-adapter-strava`** contains the Strava-specific adapter.
 - **`sync-demo-app`** contains a runnable demonstration application with Docker support.
+- **`sync-experiments`** contains simulation experiments used to evaluate synchronization behavior.
 - **`docs/experiments`** contains the synchronization experiment report.
-- **`sync-adapter-strava/src/test/java/io/github/rosinarasto/sync/experiment`** contains the simulation experiment test.
+- **`sync-experiments/src/test/java/io/github/rosinarasto/sync/experiment`** contains the scalability experiment test.
 
 The main library implementation is contained in `sync-core` and `sync-adapter-strava`. The demo and experiment parts are included for illustration and reproducibility.
 
