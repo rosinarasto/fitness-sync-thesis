@@ -1,6 +1,6 @@
 # fitness-sync demo app
 
-Runnable Spring Boot application for demonstrating `fitness-sync` during a thesis defense.
+Runnable Spring Boot application for demonstrating `fitness-sync`.
 
 The demo embeds the real library modules:
 
@@ -61,7 +61,7 @@ or, for local Java:
 DEMO_PORT=8081 ./run-demo.sh
 ```
 
-The UI is the intended entry point for supervisors/opponents. The REST API is used by the UI internally. The database is in-memory and is seeded on startup.
+The UI is the intended entry point for reviewers. The REST API is used by the UI internally. The database is in-memory and is seeded on startup.
 
 ### Runtime Requirements
 
@@ -233,7 +233,7 @@ Expected behavior:
 - `blockedUntil` is set by the backoff policy
 - the row temporarily leaves the scoring pool while blocked
 
-This is useful in a defense because it demonstrates that the backend handles transient upstream errors without crashing or losing persisted task state.
+This is useful in a review or demo because it demonstrates that the backend handles transient upstream errors without crashing or losing persisted task state.
 
 ### 5. Reset
 
@@ -257,7 +257,7 @@ It exists so the demo can show the real retry/backoff behavior:
 - scoring pool exclusion while blocked
 - later recovery by normal scheduling
 
-Without it, the defense demo would show only happy-path synchronization.
+Without it, the demo would show only happy-path synchronization.
 
 ## Notes
 

@@ -2,14 +2,14 @@
 
 Library (Spring Boot *starter-style*) for synchronizing fitness data with a focus on **bounded / incremental sync**.
 
-## Thesis submission structure
+## Repository structure
 
-This branch contains the complete code package submitted with the bachelor thesis.
+This repository contains the library modules, a runnable demo application, and experiment artifacts used to evaluate synchronization behavior.
 
 - **`sync-core`** contains the generic synchronization core.
 - **`sync-adapter-strava`** contains the Strava-specific adapter.
 - **`sync-demo-app`** contains a runnable demonstration application with Docker support.
-- **`docs/experiments`** contains the experiment report used by the thesis.
+- **`docs/experiments`** contains the synchronization experiment report.
 - **`sync-adapter-strava/src/test/java/io/github/rosinarasto/sync/experiment`** contains the simulation experiment test.
 
 The main library implementation is contained in `sync-core` and `sync-adapter-strava`. The demo and experiment parts are included for illustration and reproducibility.
@@ -53,7 +53,7 @@ The demo app uses an in-memory H2 database and seeded demo athletes. It executes
 and `StravaDataSink` boundary. Only the external Strava HTTP clients use demo implementations, so the demo can run offline without real
 OAuth credentials.
 
-See [`sync-demo-app/README.md`](sync-demo-app/README.md) for the full demo walkthrough and defense scenarios.
+See [`sync-demo-app/README.md`](sync-demo-app/README.md) for the full demo walkthrough and scenarios.
 
 ## License
 
@@ -66,7 +66,7 @@ This repository is split into:
 
 > The library modules are meant to be **embedded** into an existing Spring Boot application which provides a database
 > (JPA) and a “data sink” implementation (where activities/weight should be stored). The `sync-demo-app` module is only
-> a runnable consumer application for demonstration and defense purposes.
+> a runnable consumer application for demonstration purposes.
 
 ---
 
