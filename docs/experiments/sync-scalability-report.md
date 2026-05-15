@@ -1,139 +1,139 @@
-# Experiment synchronizacie pri rate limite
+# Rate-limit Synchronization Experiment
 
-## Ucel dokumentu
+## Purpose of This Document
 
-Tento dokument je zdrojovy podklad pre text kapitoly o experimente v bakalarskej praci. Obsahuje:
+This document is the source material for the experiment chapter of the bachelor thesis. It contains:
 
-- ciel experimentu,
-- definiciu porovnavanych modelov,
-- definiciu simulovanej populacie,
-- presnu definiciu metrík a sposobu ich agregacie,
-- tabulky s vysledkami,
-- interpretaciu a zavery,
-- upozornenia na limity interpretacie.
+- the experiment goal,
+- the definition of the compared models,
+- the definition of the simulated population,
+- the exact definition of the metrics and their aggregation,
+- result tables,
+- interpretation and conclusions,
+- notes on interpretation limits.
 
-Dokument je pisany tak, aby z neho bolo mozne priamo vytvorit akademicky text bez dalsieho domyslania metodiky.
+The document is written so that it can be used to derive the academic experiment text without having to infer the methodology again.
 
-## Ciel experimentu
+## Experiment Goal
 
-Cielom experimentu je porovnat navrhnuty scheduler (`core`) s jednoduchym baseline pristupom (`naive`) v prostredi, kde:
+The goal of the experiment is to compare the proposed scheduler (`core`) with a simple baseline approach (`naive`) in an environment where:
 
-- nie su k dispozicii webhooky,
-- synchronizacia musi fungovat pollingom,
-- API read requesty su limitovane kvotou `100 / 15 min` a `1000 / den`.
+- webhooks are not available,
+- synchronization must work through polling,
+- API read requests are limited by the quota `100 / 15 min` and `1000 / day`.
 
-Experiment odpoveda na styri hlavne otazky:
+The experiment answers four main questions:
 
-1. Respektuje navrhnuty scheduler rate limit spolahlivejsie ako baseline?
-2. Aka je jeho schopnost synchronizovat historicky backlog a nove post-start aktivity?
-3. Ako efektivne vyuziva request budget?
-4. Ako sa sprava pri narastajucom pocte atletov a v cold-start rezime?
+1. Does the proposed scheduler respect the rate limit more reliably than the baseline?
+2. How well can it synchronize the historical backlog and new post-start activities?
+3. How efficiently does it use the request budget?
+4. How does it behave as the number of athletes grows and in cold-start mode?
 
-## Zdroj pravdy a reprodukcia
+## Source of Truth and Reproduction
 
-Zdrojom pravdy je aktualny experiment:
+The source of truth is the current experiment:
 
-- [SyncScalabilityExperimentTest.java](/Users/rastislavrosina/school/fitness-sync/sync-adapter-strava/src/test/java/io/github/rosinarasto/sync/core/experiment/SyncScalabilityExperimentTest.java)
+- `sync-adapter-strava/src/test/java/io/github/rosinarasto/sync/experiment/SyncScalabilityExperimentTest.java`
 
-Aktualny report vychadza z behu zo dna `2026-04-20`.
+The current report is based on the run from `2026-04-20`.
 
-Reprodukcia:
+Reproduction:
 
 ```bash
 ./gradlew --no-daemon --console=plain :sync-adapter-strava:test --tests io.github.rosinarasto.sync.experiment.SyncScalabilityExperimentTest --rerun-tasks
 ```
 
-## Porovnavane modely
+## Compared Models
 
-### Navrhnuty scheduler (`core`)
+### Proposed Scheduler (`core`)
 
-`core` reprezentuje produkcny model synchronizacie aktivit.
+`core` represents the production model for activity synchronization.
 
-Pouzite vlastnosti:
+Used properties:
 
-- tick kazdu `1 minutu`,
-- vyber kandidatov cez produkcny `SyncOrchestrator`,
-- scoring cez `SyncScoringSettings.defaults()`,
-- produkcny `ActivitiesSyncTask`,
-- produkcny `ActivitiesSyncRunner`,
-- produkcny cursor state machine,
-- produkcny `nextBlockedUntilHint`,
-- produkcny `nextPriorityBoostHint`,
-- produkcny deterministic `24h` initial jitter pri inicializacii task statusov,
-- bez `cost` modelu,
-- jedna exekucia = jeden runner krok = najviac jeden Strava read call.
+- tick every `1 minute`,
+- candidate selection through the production `SyncOrchestrator`,
+- scoring through `SyncScoringSettings.defaults()`,
+- production `ActivitiesSyncTask`,
+- production `ActivitiesSyncRunner`,
+- production cursor state machine,
+- production `nextBlockedUntilHint`,
+- production `nextPriorityBoostHint`,
+- production deterministic `24h` initial jitter when task statuses are initialized,
+- no `cost` model,
+- one execution = one runner step = at most one Strava read call.
 
-Interpretacne dolezity dosledok:
+Important interpretation consequence:
 
-- `core` nevycerpa vybraneho atleta naraz,
-- ale postupuje cez stavovy automat `LIST_IDS -> FETCH_DETAILS`,
-- preto cieli na quota-safe dlhodobu prevadzku, nie na maximalnu agresivitu jedneho pollu.
+- `core` does not exhaust one selected athlete at once,
+- instead, it proceeds through the state machine `LIST_IDS -> FETCH_DETAILS`,
+- therefore, it targets quota-safe long-term operation rather than maximum aggressiveness in a single polling cycle.
 
 ### Baseline (`naive`)
 
-`naive` reprezentuje jednoduchy hourly polling baseline bez planovania quota-aware priorit.
+`naive` represents a simple hourly polling baseline without quota-aware priority planning.
 
-Pouzite vlastnosti:
+Used properties:
 
-- polling kazdu `1 hodinu`,
-- round-robin prechod cez atletov,
-- pevny hourly batch size odvodeny z denneho budgetu,
-- bez scoringu,
-- bez `SyncOrchestrator`,
-- bez cursor state machine,
-- bez `blockedUntil`,
-- bez discovery backoff,
-- pri synchronizacii vybraneho atleta prejde lookback okno a pre kazde este neulozene ID stiahne detail.
+- polling every `1 hour`,
+- round-robin traversal of athletes,
+- fixed hourly batch size derived from the daily budget,
+- no scoring,
+- no `SyncOrchestrator`,
+- no cursor state machine,
+- no `blockedUntil`,
+- no discovery backoff,
+- when synchronizing a selected athlete, it scans the lookback window and fetches details for each ID that has not yet been stored.
 
-Interpretacne dolezity dosledok:
+Important interpretation consequence:
 
-- baseline po vybere atleta spravidla dorobi celu jeho synchronizaciu agresivnejsie,
-- ale pri vacsom scale castejsie naraza na rate limit a nema mechanizmus na dlhodobu stabilizaciu budgetu.
+- after an athlete is selected, the baseline usually finishes that athlete's synchronization more aggressively,
+- but at a larger scale it hits the rate limit more often and has no mechanism for long-term budget stabilization.
 
-## Simulacny model
+## Simulation Model
 
-### Casovy model
+### Time Model
 
-Simulacia pracuje s oddelenim historickeho backlogu a post-start toku.
+The simulation separates the historical backlog from the post-start flow.
 
-- generovana populacia aktivit: `28 dni`,
-- start synchronizacie: po `14 dnoch`,
-- vyhodnocovane runtime okno: `14 dni`,
-- `core` tick: `1 minuta`,
-- `naive` tick: `1 hodina`.
+- generated activity population: `28 days`,
+- synchronization start: after `14 days`,
+- evaluated runtime window: `14 days`,
+- `core` tick: `1 minute`,
+- `naive` tick: `1 hour`.
 
-Pouzivaju sa dva rezimy:
+Two modes are used:
 
-- `cold_start`: sync startuje nad historicky nenatiahnutym backlogom,
-- `steady_state`: historia je pred startom experimentu prednahrata ako uz zosynchronizovana.
+- `cold_start`: synchronization starts over a historical backlog that has not been fetched yet,
+- `steady_state`: before the experiment starts, history is preloaded as already synchronized.
 
-V steady-state to konkretne znamena:
+In steady-state, this specifically means:
 
-- task status ma nedavnu uspesnu historiu,
-- `fetchedUntil` je nastavene na `SYNC_START_AT - 12h`,
-- historicke aktivity dostupne pred `SYNC_START_AT` su v persistence vrstve uz ulozene.
+- the task status has recent successful history,
+- `fetchedUntil` is set to `SYNC_START_AT - 12h`,
+- historical activities available before `SYNC_START_AT` are already stored in the persistence layer.
 
-Dosledok:
+Consequence:
 
-- `backlog_coverage_pct` ma zmysel iba pre `cold_start`,
-- v `steady_state` je backlog inicializacne vyrieseny a tato metrika nie je interpretovatelna.
+- `backlog_coverage_pct` is meaningful only for `cold_start`,
+- in `steady_state`, the backlog is handled by initialization and this metric is not interpretable.
 
-### Quota model
+### Quota Model
 
-Pouzite read limity zodpovedaju Strava read budgetu:
+The used read limits correspond to the Strava read budget:
 
 - `100 / 15 min`,
-- `1000 / den`.
+- `1000 / day`.
 
-### Velkost populacie
+### Population Size
 
-Scenare sa vyhodnocuju pre pocty atletov:
+Scenarios are evaluated for these athlete counts:
 
 - `10, 50, 100, 250, 500, 1000, 2000, 5000, 10000`
 
-### Profily atletov
+### Athlete Profiles
 
-Populacia je rozdelena do profilov:
+The population is divided into profiles:
 
 - `inactive`: `30 %`
 - `low`: `30 %`
@@ -141,85 +141,85 @@ Populacia je rozdelena do profilov:
 - `high`: `13 %`
 - `ultra_high`: `2 %`
 
-Spravanie profilov:
+Profile behavior:
 
-- `inactive`: `0` aktivit za den,
-- `low`: pravdepodobnost `0.20`, ze vygeneruje `1` aktivitu za den,
-- `medium`: pravdepodobnost `0.50`, ze vygeneruje `1` aktivitu za den,
-- `high`: pravdepodobnost `0.85`, ze vygeneruje `1` aktivitu za den,
-- `ultra_high`: `2-4` aktivity za den.
+- `inactive`: `0` activities per day,
+- `low`: probability `0.20` of generating `1` activity per day,
+- `medium`: probability `0.50` of generating `1` activity per day,
+- `high`: probability `0.85` of generating `1` activity per day,
+- `ultra_high`: `2-4` activities per day.
 
-### Intraday patterny
+### Intraday Patterns
 
-Cas vzniku aktivit pocas dna je modelovany styrmi patternmi:
+Activity creation time during the day is modeled with four patterns:
 
 - `uniform_day`,
 - `morning_peak`,
 - `evening_peak`,
 - `two_peaks`.
 
-Hlavne scale porovnania v reporte su robene nad patternom `two_peaks`.
+The main scale comparisons in this report use the `two_peaks` pattern.
 
-## Metriky
+## Metrics
 
-### Primarne metriky
+### Primary Metrics
 
-Experiment pouziva tieto metriky:
+The experiment uses these metrics:
 
-- `429_total`: celkovy pocet prekroceni limitu,
-- `incident_windows`: pocet 15-minutovych okien, v ktorych sa objavilo aspon jedno `429`,
-- `backlog_coverage_pct`: podiel historickych aktivit vytvorenych pred startom syncu, ktore boli pocas runtime okna zosynchronizovane,
-- `post_start_event_coverage_pct`: podiel aktivit vzniknutych po starte syncu, ktore boli zosynchronizovane,
-- `post_start_avg_delay_min`: priemerne oneskorenie synchronizacie v minutach pre zosynchronizovane post-start aktivity,
-- `synced_within_24h_pct`: podiel post-start aktivit zosynchronizovanych do `24 hodin`,
-- `inactive_requests`: read requesty, ktore nepriniesli novu aktivitu.
+- `429_total`: total number of rate-limit violations,
+- `incident_windows`: number of 15-minute windows in which at least one `429` occurred,
+- `backlog_coverage_pct`: share of historical activities created before synchronization start that were synchronized during the runtime window,
+- `post_start_event_coverage_pct`: share of activities created after synchronization start that were synchronized,
+- `post_start_avg_delay_min`: average synchronization delay in minutes for synchronized post-start activities,
+- `synced_within_24h_pct`: share of post-start activities synchronized within `24 hours`,
+- `inactive_requests`: read requests that did not bring a new activity.
 
-### Sekundarne diagnosticke metriky
+### Secondary Diagnostic Metrics
 
-Experiment zaznamenava aj detailnejsie typy neaktivnych requestov:
+The experiment also records more detailed inactive request types:
 
 - `empty_page_discoveries`,
 - `persisted_only_discoveries`,
 - `no_activity_today_checks`,
 - `future_activity_today_checks`.
 
-Tieto metriky pomahaju diagnostikovat, preco vznikaju prazdne requesty, ale v hlavnych tabulkach sa reportuju len agregovane `inactive_requests`.
+These metrics help diagnose why empty requests occur, but the main tables report only the aggregated `inactive_requests`.
 
-## Sposob agregacie metrik
+## Metric Aggregation
 
-Toto je kriticky dolezite pre spravnu interpretaciu.
+This is critical for correct interpretation.
 
-### Backlog metrika
+### Backlog Metric
 
 `backlog_coverage_pct`:
 
-- je pocitana ako jedna metrika za cele runtime okno,
-- v tabulkach sa neaveraguje po dnoch,
-- v `steady_state` sa neinterpretuje.
+- is computed as one metric for the whole runtime window,
+- is not averaged by day in the tables,
+- is not interpreted in `steady_state`.
 
-### Post-start metriky
+### Post-start Metrics
 
-Pre kazdy den `d` sa v experimente pocita denne:
+For each day `d`, the experiment computes:
 
-- coverage post-start aktivit daneho dna,
-- priemerne oneskorenie pre zosynchronizovane aktivity daneho dna,
-- podiel aktivit zosynchronizovanych do `24h`.
+- coverage of post-start activities created on that day,
+- average delay for synchronized activities created on that day,
+- share of activities synchronized within `24h`.
 
-V sumarizacnych tabulkach sa tieto metriky agreguju ako aritmeticky priemer cez porovnatelne dni:
+In the summary tables, these metrics are aggregated as an arithmetic mean over comparable days:
 
 - `days 1-13`
 
-Posledny den (`day 14`) sa z agregacie vylucuje, pretoze by bol systematicky skresleny aktivitami vzniknutymi tesne pred koncom experimentu.
+The last day (`day 14`) is excluded from aggregation because it would be systematically biased by activities created shortly before the end of the experiment.
 
-### Requestove metriky
+### Request Metrics
 
-`429_total`, `incident_windows` a `inactive_requests` sa v sumarizacnych tabulkach pocitaju ako sucet cez dni `1-13`.
+`429_total`, `incident_windows`, and `inactive_requests` are computed in the summary tables as a sum over days `1-13`.
 
-## Vysledky
+## Results
 
-### 1. Respektuje system rate limit?
+### 1. Does the System Respect the Rate Limit?
 
-Pattern `two_peaks`, agregacia cez dni `1-13`:
+Pattern `two_peaks`, aggregation over days `1-13`:
 
 | Athletes | Cold core 429 | Cold naive 429 | Steady core 429 | Steady naive 429 |
 |----------|---------------|----------------|-----------------|------------------|
@@ -233,20 +233,20 @@ Pattern `two_peaks`, agregacia cez dni `1-13`:
 | 5000     | 0             | 2361           | 0               | 1279             |
 | 10000    | 0             | 1923           | 0               | 1184             |
 
-Interpretacia:
+Interpretation:
 
-- `core` ostava quota-safe vo vsetkych scenaroch,
-- `naive` zacina pri vacsom scale pravidelne narazat na rate limit,
-- hlavna vyhoda `core` v tejto oblasti je robustnost, nie len priemerne lepsie rozdelenie requestov.
+- `core` remains quota-safe in all scenarios,
+- `naive` starts hitting the rate limit regularly at a larger scale,
+- the main advantage of `core` in this area is robustness, not only a better average request distribution.
 
-### 2. Ako rychlo dostavam data?
+### 2. How Quickly Do I Get the Data?
 
-Pattern `two_peaks`, agregacia:
+Pattern `two_peaks`, aggregation:
 
-- `backlog_coverage_pct`: hodnota za cele runtime okno,
-- post-start coverage a delay: priemer cez dni `1-13`.
+- `backlog_coverage_pct`: value for the whole runtime window,
+- post-start coverage and delay: average over days `1-13`.
 
-#### Cold start
+#### Cold Start
 
 | Athletes | Core backlog cov (%) | Naive backlog cov (%) | Core post-start cov (%) | Naive post-start cov (%) | Core post-start delay (min) | Naive post-start delay (min) |
 |----------|----------------------|-----------------------|-------------------------|--------------------------|-----------------------------|------------------------------|
@@ -262,9 +262,9 @@ Pattern `two_peaks`, agregacia:
 
 #### Steady-state
 
-Poznamka:
+Note:
 
-- `backlog coverage` sa v steady-state neuvadza, lebo backlog je inicializacne prednahraty ako uz zosynchronizovany.
+- `backlog coverage` is not reported in steady-state because the backlog is preloaded as already synchronized during initialization.
 
 | Athletes | Core post-start cov (%) | Naive post-start cov (%) | Core post-start delay (min) | Naive post-start delay (min) |
 |----------|-------------------------|--------------------------|-----------------------------|------------------------------|
@@ -278,17 +278,17 @@ Poznamka:
 | 5000     | 36.92                   | 22.86                    | 4165.63                     | 4342.95                      |
 | 10000    | 19.10                   | 11.94                    | 4841.85                     | 5884.97                      |
 
-Interpretacia:
+Interpretation:
 
-- pri malom scale je baseline v delay silny, pretoze vybraneho atleta spracuje agresivne a hned,
-- pri cold starte je `core` konzervativnejsi, ale ziskava vyhodu v backlog coverage a od stredneho scale aj v delay,
-- pri `1000` atletoch je `core` lepsi v backlog coverage aj delay, ale este mierne prehrava v post-start coverage,
-- v steady-state sa profil otaca: `core` od `1000` atletov vyssie spravidla vyhrava v post-start coverage a casto aj v delay,
-- pri `2000` atletoch ma `core` vyssie coverage, ale horsi delay; teda nevyhrava uniformne vo vsetkych metrikach.
+- at a small scale, the baseline is strong in delay because it processes a selected athlete aggressively and immediately,
+- in cold start, `core` is more conservative, but gains an advantage in backlog coverage and, from medium scale onward, also in delay,
+- at `1000` athletes, `core` is better in backlog coverage and delay, but still slightly loses in post-start coverage,
+- in steady-state, the profile changes: from `1000` athletes upward, `core` usually wins in post-start coverage and often also in delay,
+- at `2000` athletes, `core` has higher coverage but worse delay, so it does not win uniformly across all metrics.
 
-### 3. Ako dobre vyuzivam budget?
+### 3. How Well Is the Budget Used?
 
-Pattern `two_peaks`, agregacia cez dni `1-13`:
+Pattern `two_peaks`, aggregation over days `1-13`:
 
 | Athletes | Cold core inactive | Cold naive inactive | Steady core inactive | Steady naive inactive |
 |----------|--------------------|---------------------|----------------------|-----------------------|
@@ -302,40 +302,40 @@ Pattern `two_peaks`, agregacia cez dni `1-13`:
 | 5000     | 4559               | 2995                | 3137                 | 3621                  |
 | 10000    | 4352               | 3102                | 2421                 | 3497                  |
 
-Interpretacia:
+Interpretation:
 
-- pri malom scale je `core` uspornejsi nez baseline, pretoze discovery backoff obmedzuje zbytocne polling requesty,
-- pri `500-1000` atletoch ma `core` stale vela prazdnych discovery kontrol,
-- v steady-state sa pri vacsom scale situacia zlepsuje,
-- od `2000+` atletov vie byt `core` v steady-state uz uspornejsi alebo porovnatelny s baseline.
+- at a small scale, `core` is more economical than the baseline because discovery backoff limits unnecessary polling requests,
+- at `500-1000` athletes, `core` still has many empty discovery checks,
+- in steady-state, the situation improves at a larger scale,
+- from `2000+` athletes, `core` can already be more economical or comparable with the baseline in steady-state.
 
-### 4. Co sa stane pri stres scenari?
+### 4. What Happens in the Stress Scenario?
 
-V tomto reporte je stres scenar reprezentovany `cold_start` nad 28-dnovou populaciou.
+In this report, the stress scenario is represented by `cold_start` over a 28-day population.
 
-Scheduler musi naraz riesit:
+The scheduler must handle all of these at once:
 
-- historicky backlog,
-- nove aktivity vznikajuce pocas runtime okna,
-- pevny read limit `100 / 15 min` a `1000 / den`.
+- historical backlog,
+- new activities created during the runtime window,
+- fixed read limit `100 / 15 min` and `1000 / day`.
 
-Pre `1000` atletov a pattern `two_peaks`, agregacia cez dni `1-13`:
+For `1000` athletes and pattern `two_peaks`, aggregation over days `1-13`:
 
 - backlog coverage: `core 60.95 %`, `naive 51.17 %`
 - post-start coverage: `core 71.23 %`, `naive 72.65 %`
 - post-start delay: `core 2417.35 min`, `naive 3278.95 min`
 - `429_total`: `core 0`, `naive 1298`
 
-Interpretacia:
+Interpretation:
 
-- baseline ma v cold starte len mierne vyssie post-start coverage,
-- `core` je lepsi v backlog coverage a v delay,
-- hlavny rozdiel je ale robustnost: baseline plati za svoj throughput masivnym porusovanim rate limitu,
-- `core` ostava quota-safe aj v overload-like rezime.
+- in cold start, the baseline has only slightly higher post-start coverage,
+- `core` is better in backlog coverage and delay,
+- the main difference, however, is robustness: the baseline pays for its throughput with massive rate-limit violations,
+- `core` remains quota-safe even in an overload-like mode.
 
-## Vplyv rozlozenia aktivit pocas dna
+## Impact of Intraday Activity Distribution
 
-Pre `1000` atletov a `cold_start`, agregacia cez dni `1-13`:
+For `1000` athletes and `cold_start`, aggregation over days `1-13`:
 
 | Pattern      | Core backlog cov (%) | Naive backlog cov (%) | Core post-start cov (%) | Naive post-start cov (%) | Core post-start delay (min) | Naive post-start delay (min) |
 |--------------|----------------------|-----------------------|-------------------------|--------------------------|-----------------------------|------------------------------|
@@ -344,49 +344,49 @@ Pre `1000` atletov a `cold_start`, agregacia cez dni `1-13`:
 | evening_peak | 61.47                | 51.93                 | 70.84                   | 72.22                    | 2334.00                     | 3240.86                      |
 | two_peaks    | 60.95                | 51.17                 | 71.23                   | 72.65                    | 2417.35                     | 3278.95                      |
 
-Interpretacia:
+Interpretation:
 
-- intraday pattern meni vysledky len mierne,
-- poradie modelov sa medzi patternmi zasadnym sposobom nemeni,
-- dominantnym faktorom nie je rozlozenie aktivit pocas dna, ale scale a to, ci je system v cold-start alebo steady-state rezime.
+- the intraday pattern changes the results only slightly,
+- the ordering of models does not change substantially between patterns,
+- the dominant factor is not the activity distribution during the day, but scale and whether the system is in cold-start or steady-state mode.
 
-## Hlavne zistenia
+## Main Findings
 
-1. `core` drzi rate limit vo vsetkych scenaroch na `0` prekroceniach.
-2. `naive` ostava velmi silny baseline pri malom scale, najma v delay.
-3. `core` ma iny profil nez baseline:
-   - v cold starte je konzervativnejsi,
-   - v steady-state pri vacsom scale prinasa lepsiu post-start coverage a casto aj lepsiu freshness.
-4. Produkcny `24h` init jitter vyrazne zlepsil cold-start spravanie bez porusenia rate limitu.
-5. `backlog coverage` nie je vhodna steady-state metrika, pretoze steady-state backlog je inicializacne oznaceny ako uz zosynchronizovany.
-6. Pri `1000+` atletoch ma `core` realny prakticky prinos, hlavne v quota-safe prevadzke a v steady-state.
-7. Hlavna slabina `core` zostava throughput cold startu pri `2000+` atletoch, kde uz ide skor o overload rezim nez o bezny onboarding.
+1. `core` keeps the rate limit at `0` violations in all scenarios.
+2. `naive` remains a very strong baseline at small scale, especially in delay.
+3. `core` has a different profile than the baseline:
+   - in cold start, it is more conservative,
+   - in steady-state at larger scale, it brings better post-start coverage and often also better freshness.
+4. The production `24h` init jitter significantly improved cold-start behavior without violating the rate limit.
+5. `backlog coverage` is not a suitable steady-state metric because the steady-state backlog is marked as already synchronized during initialization.
+6. At `1000+` athletes, `core` provides real practical value, mainly in quota-safe operation and in steady-state.
+7. The main weakness of `core` remains cold-start throughput at `2000+` athletes, where the scenario is closer to overload than to normal onboarding.
 
-## Zaver
+## Conclusion
 
-Najpoctivejsi zaver z aktualneho experimentu je tento:
+The most honest conclusion from the current experiment is:
 
-- pri malom scale je hourly polling baseline stale velmi silny a casto rychlejsi,
-- navrhnuty scheduler ma najvyraznejsi prinos tam, kde uz baseline naraza na quota limity alebo je potrebna dlhodobo stabilna prevadzka,
-- od stredneho scale vyssie, najma v steady-state, sa `core` ukazuje ako prakticky zmysluplnejsie riesenie,
-- hlavna vyhoda `core` nie je maximalny okamzity throughput, ale robustna synchronizacia bez `429`, s lepsim planovanim budgetu a s lepsou udrzatelnostou pri raste poctu uzivatelov.
+- at a small scale, the hourly polling baseline is still very strong and often faster,
+- the proposed scheduler brings the clearest benefit where the baseline starts hitting quota limits or where long-term stable operation is needed,
+- from medium scale upward, especially in steady-state, `core` appears to be the more practically meaningful solution,
+- the main advantage of `core` is not maximum immediate throughput, but robust synchronization without `429`, better budget planning, and better maintainability as the number of users grows.
 
-Z pohladu ciela bakalarskej prace to znamena:
+From the perspective of the bachelor thesis goal, this means:
 
-- navrhnuty pristup splna ciel quota-safe synchronizacie,
-- empiricky prinasa prinos najma vo vyssom scale a v steady-state prevadzke,
-- ale zaroven ma stale priestor na zlepsenie v cold-start throughput a v redukcii prazdnych discovery requestov.
+- the proposed approach meets the goal of quota-safe synchronization,
+- empirically, it brings value mainly at higher scale and in steady-state operation,
+- at the same time, there is still room for improvement in cold-start throughput and in reducing empty discovery requests.
 
-## Poznamky pre spracovanie kapitoly
+## Notes for Writing the Thesis Chapter
 
-Pri pisani kapitoly je vhodne zachovat tieto interpretacne pravidla:
+When writing the chapter, it is useful to keep these interpretation rules:
 
-- neporovnavat `backlog coverage` v steady-state,
-- vzdy explicitne uviest, ze post-start coverage a delay su v sumarizacnych tabulkach priemerovane cez dni `1-13`,
-- pri delay zdoraznit, ze sa pocita len pre zosynchronizovane aktivity,
-- pri vysokom scale neinterpretovat nizky delay baseline ako jednoznacnu vyhru, ak baseline synchronizuje len malu podmnozinu aktivit,
-- explicitne oddelit:
-  - quota-safety,
+- do not compare `backlog coverage` in steady-state,
+- always state explicitly that post-start coverage and delay in the summary tables are averaged over days `1-13`,
+- for delay, emphasize that it is computed only for synchronized activities,
+- at high scale, do not interpret low baseline delay as a clear win if the baseline synchronizes only a small subset of activities,
+- explicitly separate:
+  - quota safety,
   - coverage,
   - freshness,
   - budget efficiency.
