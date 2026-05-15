@@ -2,6 +2,18 @@
 
 Library (Spring Boot *starter-style*) for synchronizing fitness data with a focus on **bounded / incremental sync**.
 
+## Thesis submission structure
+
+This branch contains the complete code package submitted with the bachelor thesis.
+
+- **`sync-core`** contains the generic synchronization core.
+- **`sync-adapter-strava`** contains the Strava-specific adapter.
+- **`sync-demo-app`** contains a runnable demonstration application with Docker support.
+- **`docs/experiments`** contains the experiment report used by the thesis.
+- **`sync-adapter-strava/src/test/java/io/github/rosinarasto/sync/experiment`** contains the simulation experiment test.
+
+The main library implementation is contained in `sync-core` and `sync-adapter-strava`. The demo and experiment parts are included for illustration and reproducibility.
+
 ## Runnable backend demo
 
 For a real Spring Boot application that embeds `sync-core` and `sync-adapter-strava`, use one of these commands from the repository root.
