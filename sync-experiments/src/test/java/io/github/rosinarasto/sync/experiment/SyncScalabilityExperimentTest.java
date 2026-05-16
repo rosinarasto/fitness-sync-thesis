@@ -14,11 +14,11 @@ import io.github.rosinarasto.sync.core.api.RateLimitService;
 import io.github.rosinarasto.sync.core.config.settings.ActivitiesSyncSettings;
 import io.github.rosinarasto.sync.core.config.settings.RateLimitSettings;
 import io.github.rosinarasto.sync.core.config.settings.SyncScoringSettings;
+import io.github.rosinarasto.sync.core.engine.SyncEngineImpl;
 import io.github.rosinarasto.sync.core.execution.SyncExecutor;
 import io.github.rosinarasto.sync.core.execution.statushandler.ActivitiesSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.execution.statushandler.WeightSyncTaskStatusHandler;
 import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
-import io.github.rosinarasto.sync.core.model.ExecutableSyncCandidate;
 import io.github.rosinarasto.sync.core.orchestration.SyncOrchestrator;
 import io.github.rosinarasto.sync.core.orchestration.ratelimit.RateLimitServiceImpl;
 import io.github.rosinarasto.sync.core.orchestration.registry.SyncTaskRegistry;
@@ -27,6 +27,7 @@ import io.github.rosinarasto.sync.core.policy.BackoffPolicy;
 import io.github.rosinarasto.sync.core.policy.RetryPolicy;
 import io.github.rosinarasto.sync.core.service.SyncScoringService;
 import io.github.rosinarasto.sync.core.service.SyncTaskStatusService;
+import io.github.rosinarasto.sync.core.util.DeterministicJitter;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
@@ -246,15 +247,13 @@ class SyncScalabilityExperimentTest {
         SyncTaskStatusHandlerRegistry handlerRegistry = new SyncTaskStatusHandlerRegistry(List.of(runtime.activitiesHandler(), runtime.weightHandler()));
         SyncOrchestrator orchestrator = new SyncOrchestrator(scoringService, statusService, runtime.rateLimitService(), taskRegistry, handlerRegistry);
         SyncExecutor executor = new SyncExecutor(runtime.clock(), new BackoffPolicy(), new RetryPolicy());
+        SyncEngineImpl syncEngine = new SyncEngineImpl(executor, orchestrator);
 
         Instant endAt = SYNC_START_AT.plus(EXPERIMENT_DURATION);
         while (runtime.clock().instant().isBefore(endAt)) {
             runtime.executionStats().resetTick();
 
-            List<ExecutableSyncCandidate> candidates = orchestrator.computeCandidates(CORE_TICK_INTERVAL);
-            for (ExecutableSyncCandidate candidate : candidates) {
-                executor.execute(candidate);
-            }
+            syncEngine.tick(CORE_TICK_INTERVAL);
 
             runtime.executionStats().finishTick(runtime.clock().instant());
             runtime.clock().advance(CORE_TICK_INTERVAL);
@@ -581,8 +580,7 @@ class SyncScalabilityExperimentTest {
     }
 
     private Duration coldStartJitter(long athleteId) {
-        double ratio = deterministicRatio(athleteId, SYNC_START_OFFSET_DAYS, 97);
-        return ActivityPattern.scaleDuration(COLD_START_JITTER_WINDOW, ratio);
+        return DeterministicJitter.fromId(athleteId, COLD_START_JITTER_WINDOW);
     }
 
     private List<Long> createAthleteIds(int athleteCount) {

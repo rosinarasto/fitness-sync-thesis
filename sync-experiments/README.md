@@ -7,7 +7,7 @@ The module depends on the real library modules:
 - `sync-core`
 - `sync-adapter-strava`
 
-The experiment replaces only the external Strava boundary and persistence layer with deterministic in-memory implementations. The scheduler, scoring, retry/backoff, rate-limit budgeting, activities cursor flow, and adapter sync task code paths come from the library modules.
+The experiment replaces only the external Strava boundary and persistence layer with deterministic in-memory implementations. The sync engine, scheduler, scoring, retry/backoff, deterministic initial jitter, rate-limit budgeting, activities cursor flow, and adapter sync task code paths come from the library modules.
 
 ## Run
 
