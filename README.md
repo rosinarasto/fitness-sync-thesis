@@ -11,7 +11,6 @@ This repository contains the library modules, a runnable demo application, and e
 - **`sync-demo-app`** contains a runnable demonstration application with Docker support.
 - **`sync-experiments`** contains simulation experiments used to evaluate synchronization behavior.
 - **`docs/experiments`** contains the synchronization experiment report.
-- **`sync-experiments/src/test/java/io/github/rosinarasto/sync/experiment`** contains the scalability experiment test.
 
 The main library implementation is contained in `sync-core` and `sync-adapter-strava`. The demo and experiment parts are included for illustration and reproducibility.
 
@@ -19,7 +18,7 @@ The main library implementation is contained in `sync-core` and `sync-adapter-st
 
 For a real Spring Boot application that embeds `sync-core` and `sync-adapter-strava`, use one of these commands from the repository root.
 
-The easiest option for reviewers who do not have Java/Gradle configured locally is Docker:
+The easiest option when Java/Gradle is not configured locally is Docker:
 
 ```bash
 ./run-demo-docker.sh
@@ -51,19 +50,12 @@ No local Gradle installation is required. The Gradle wrapper is part of the repo
 
 The demo app uses an in-memory H2 database and seeded demo athletes. It executes the real `SyncEngine`,
 `SyncOrchestrator`, `SyncExecutor`, Strava adapter `SyncTask` implementations, token lookup, activity cursor lifecycle,
-and `StravaDataSink` boundary. Only the external Strava HTTP clients use demo implementations, so the demo can run offline without real
-OAuth credentials.
+and `StravaDataSink` boundary. The external Strava clients and host-application sink storage use demo implementations,
+so the demo can run offline without real OAuth credentials.
 
 See [`sync-demo-app/README.md`](sync-demo-app/README.md) for the full demo walkthrough and scenarios.
 
-## License
-
-Licensed under the MIT License. See the [LICENSE](LICENSE) file.
-
-This repository is split into:
-
-- **`sync-core`** – generic sync engine (candidate selection, scoring, retry/backoff, rate-limit-aware scheduling, persisted task statuses)
-- **`sync-adapter-strava`** – Strava integration (OAuth, HTTP clients, DTO mapping, JPA entities for tokens & cursors, `SyncTask` implementations)
+## Embedding model
 
 > The library modules are meant to be **embedded** into an existing Spring Boot application which provides a database
 > (JPA) and a “data sink” implementation (where activities/weight should be stored). The `sync-demo-app` module is only
@@ -73,7 +65,7 @@ This repository is split into:
 
 ## Architecture
 
-### Modules and responsibilities
+### Library modules and responsibilities
 
 ```text
 fitness-sync
@@ -442,3 +434,7 @@ These API methods increase `priorityBoost` on task statuses and (for activities)
 ## Notes
 
 - `sync-core` keeps its settings as plain types and provides defaults via Spring beans, so applications can override them as needed.
+
+## License
+
+Licensed under the MIT License. See the [LICENSE](LICENSE) file.

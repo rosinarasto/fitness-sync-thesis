@@ -7,7 +7,7 @@ The demo embeds the real library modules:
 - `sync-core`
 - `sync-adapter-strava`
 
-Only the external Strava boundary is replaced by demo implementations so the app can run offline without OAuth credentials or real Strava HTTP calls.
+The external Strava boundary and host-application sink storage are replaced by demo implementations so the app can run offline without OAuth credentials or real Strava HTTP calls.
 
 ## Run
 
@@ -61,7 +61,7 @@ or, for local Java:
 DEMO_PORT=8081 ./run-demo.sh
 ```
 
-The UI is the intended entry point for reviewers. The REST API is used by the UI internally. The database is in-memory and is seeded on startup.
+The UI is the intended entry point for exploring the demo. The REST API is used by the UI internally. The database is in-memory and is seeded on startup.
 
 ### Runtime Requirements
 
@@ -94,7 +94,7 @@ The app provides demo implementations for:
 - `StravaAuthClient`
 - `StravaDataSink`
 
-That means the scheduling, scoring, cursor, retry, and persistence behavior is the same code path as a real embedding application. The only simulated part is the external Strava service and the application-specific sink storage.
+That means scheduling, scoring, cursor progress, retry/backoff handling, and task-status persistence use the same library code paths as a real embedding application. The simulated parts are the external Strava service and the application-specific sink storage.
 
 ## Seeded Data
 
@@ -165,7 +165,7 @@ This makes long activity backlogs visible without one tick doing unbounded work.
 
 Shows records written through the demo `StravaDataSink`.
 
-These rows prove that the real adapter task reached the application sink boundary:
+These rows show that the real adapter task reached the application sink boundary:
 
 - activities from `persistActivity(...)`
 - weights from `persistWeight(...)`
@@ -233,7 +233,7 @@ Expected behavior:
 - `blockedUntil` is set by the backoff policy
 - the row temporarily leaves the scoring pool while blocked
 
-This is useful in a review or demo because it demonstrates that the backend handles transient upstream errors without crashing or losing persisted task state.
+This demonstrates that the backend handles transient upstream errors without crashing or losing persisted task state.
 
 ### 5. Reset
 
@@ -249,7 +249,7 @@ Expected behavior:
 
 `Fail activities` and `Fail weight` are not separate sync paths. They are controlled demo inputs for the Strava boundary.
 
-It exists so the demo can show the real retry/backoff behavior:
+These controls exist so the demo can show the real retry/backoff behavior:
 
 - retryable exception classification
 - persisted failure counters
