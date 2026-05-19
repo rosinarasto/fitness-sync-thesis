@@ -16,44 +16,15 @@ The main library implementation is contained in `sync-core` and `sync-adapter-st
 
 ## Runnable backend demo
 
-For a real Spring Boot application that embeds `sync-core` and `sync-adapter-strava`, use one of these commands from the repository root.
-
-The easiest option when Java/Gradle is not configured locally is Docker:
+The repository includes a runnable Spring Boot demo application in `sync-demo-app`. It embeds the real `sync-core` and
+`sync-adapter-strava` modules, while replacing only the external Strava boundary with demo implementations.
 
 ```bash
 ./run-demo-docker.sh
 ```
 
-On Windows:
-
-```bat
-run-demo-docker.bat
-```
-
-If Java 17+ is available locally, the Gradle wrapper can be used instead:
-
-```bash
-./run-demo.sh
-```
-
-or directly:
-
-```bash
-./gradlew :sync-demo-app:run
-```
-
-Then open:
-
-- UI: `http://localhost:8080`
-
-No local Gradle installation is required. The Gradle wrapper is part of the repository. The Docker path does not require local Java either.
-
-The demo app uses an in-memory H2 database and seeded demo athletes. It executes the real `SyncEngine`,
-`SyncOrchestrator`, `SyncExecutor`, Strava adapter `SyncTask` implementations, token lookup, activity cursor lifecycle,
-and `StravaDataSink` boundary. The external Strava clients and host-application sink storage use demo implementations,
-so the demo can run offline without real OAuth credentials.
-
-See [`sync-demo-app/README.md`](sync-demo-app/README.md) for the full demo walkthrough and scenarios.
+Then open `http://localhost:8080`. See [`sync-demo-app/README.md`](sync-demo-app/README.md) for local run options,
+requirements, and the full demo walkthrough.
 
 ## Embedding model
 

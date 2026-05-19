@@ -58,7 +58,7 @@ Used properties:
 - production `ActivitiesSyncRunner`,
 - production cursor state machine,
 - production `nextBlockedUntilHint`,
-- production `nextPriorityBoostHint`,
+- production `priorityBoost` continuity for pending activity details,
 - production deterministic `24h` initial jitter when task statuses are initialized,
 - no `cost` model,
 - one execution = one runner step = at most one Strava read call.
@@ -376,17 +376,3 @@ From the perspective of the bachelor thesis goal, this means:
 - the proposed approach meets the goal of quota-safe synchronization,
 - empirically, it brings value mainly at higher scale and in steady-state operation,
 - at the same time, there is still room for improvement in cold-start throughput and in reducing empty discovery requests.
-
-## Notes for Writing the Thesis Chapter
-
-When writing the chapter, it is useful to keep these interpretation rules:
-
-- do not compare `backlog coverage` in steady-state,
-- always state explicitly that post-start coverage and delay in the summary tables are averaged over days `1-13`,
-- for delay, emphasize that it is computed only for synchronized activities,
-- at high scale, do not interpret low baseline delay as a clear win if the baseline synchronizes only a small subset of activities,
-- explicitly separate:
-  - quota safety,
-  - coverage,
-  - freshness,
-  - budget efficiency.
