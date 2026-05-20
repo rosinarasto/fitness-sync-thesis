@@ -67,7 +67,8 @@
     }
 
     button,
-    select {
+    select,
+    input {
       min-height: 40px;
       border: 1px solid var(--line);
       border-radius: 8px;
@@ -76,6 +77,11 @@
       padding: 0 13px;
       font: inherit;
       cursor: pointer;
+    }
+
+    input {
+      width: 112px;
+      cursor: text;
     }
 
     button.primary {
@@ -246,7 +252,32 @@
     .row-actions {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 6px;
+    }
+
+    .table-input {
+      width: 74px;
+      min-height: 30px;
+      padding: 0 8px;
+      font-size: 0.78rem;
+    }
+
+    .check-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 30px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .check-field input {
+      width: auto;
+      min-height: auto;
+      margin: 0;
+      cursor: pointer;
     }
 
     .table-wrap {
@@ -256,7 +287,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 860px;
+      min-width: 1180px;
       font-size: 0.88rem;
     }
 
@@ -403,14 +434,14 @@
 
     <section class="notice blue" id="notice">
       <strong>Ready.</strong>
-      <span>Run tick calls the real SyncEngine. Manual boost calls the real core boost service. Fail next activities makes the demo Strava client return a retryable error.</span>
+      <span>Run tick calls the real SyncEngine. Athlete cards expose user requests; sync_task_status rows expose admin requests and demo failure controls.</span>
     </section>
 
     <section class="grid">
       <div class="stack">
         <section class="panel">
           <div class="panel-head">
-            <h2>Demo athletes</h2>
+            <h2>Athlete requests</h2>
             <span class="pill blue" id="generated">loading</span>
           </div>
           <div class="cards" id="athletes"></div>
@@ -418,8 +449,8 @@
 
         <section class="panel">
           <div class="panel-head">
-            <h2>sync_task_status</h2>
-            <span class="pill green" id="statusCount">0 rows</span>
+            <h2>Admin task controls</h2>
+            <span class="pill green" id="statusCount">sync_task_status</span>
           </div>
           <div class="table-wrap">
             <table>
@@ -430,9 +461,12 @@
                   <th>Pool</th>
                   <th>State</th>
                   <th>Score</th>
-                  <th>Boost</th>
+                  <th>Override days</th>
+                  <th>Update</th>
                   <th>Failures</th>
                   <th>Blocked until</th>
+                  <th>Last attempt</th>
+                  <th>Last success</th>
                   <th>Cursor</th>
                   <th>Last error</th>
                   <th>Actions</th>
@@ -567,11 +601,8 @@
           <span>${athlete.persistedActivities} persisted activities</span>
           <span>${athlete.remainingActivityBacklog} upstream activities waiting</span>
           <span>${athlete.currentWeightKg.toFixed(1)} kg profile weight</span>
-          <span>${athlete.failNextActivities ? "Activities failure armed" : "Activities failure idle"}</span>
-          <span>${athlete.failNextWeight ? "Weight failure armed" : "Weight failure idle"}</span>
           <div class="card-actions">
-            <button class="small" type="button" onclick="post('/fail-next/${athlete.athleteId}/ACTIVITIES', 'Fail next activities for ${athlete.displayName}')">Fail activities</button>
-            <button class="small" type="button" onclick="post('/fail-next/${athlete.athleteId}/WEIGHT', 'Fail next weight for ${athlete.displayName}')">Fail weight</button>
+            <button class="small" type="button" onclick="post('/user/weight/${athlete.athleteId}', 'Request weight sync for ${athlete.displayName}')">Request weight</button>
           </div>
         </div>
       `).join("");
@@ -585,6 +616,9 @@
         const poolClass = status.inScoringPool ? "blue" : "amber";
         const poolLabel = status.inScoringPool ? "IN" : "OUT";
         const cursor = status.cursorPhase === "-" ? "-" : `${status.cursorPhase} / ${status.pendingDetails} pending`;
+        const overrideDays = status.taskType === "ACTIVITIES" ? activityDaysInput(status) : "-";
+        const overrideUpdate = status.taskType === "ACTIVITIES" ? updateInput(status) : "-";
+        const actions = status.taskType === "ACTIVITIES" ? activityActions(status) : weightActions(status);
         return `
           <tr>
             <td>${status.athleteId} ${status.displayName}</td>
@@ -592,19 +626,51 @@
             <td><span class="pill ${poolClass}">${poolLabel}</span></td>
             <td><span class="pill ${stateClass}">${status.blocked ? "BLOCKED" : status.taskState}</span></td>
             <td>${status.inScoringPool ? status.score : "-"}</td>
-            <td>${status.priorityBoost}</td>
+            <td>${overrideDays}</td>
+            <td>${overrideUpdate}</td>
             <td>${status.consecutiveFailures}</td>
             <td>${status.blockedUntil ? formatTime(status.blockedUntil) : "-"}</td>
+            <td>${status.lastAttemptAt ? formatTime(status.lastAttemptAt) : "-"}</td>
+            <td>${status.lastSuccessAt ? formatTime(status.lastSuccessAt) : "-"}</td>
             <td>${cursor}</td>
             <td>${status.lastError ? escapeText(status.lastError) : "-"}</td>
-            <td>
-              <div class="row-actions">
-                <button class="small" type="button" onclick="post('/boost/${status.athleteId}/${status.taskType}', 'Manual boost ${status.displayName} / ${status.taskType}')">Boost</button>
-              </div>
-            </td>
+            <td>${actions}</td>
           </tr>
         `;
       }).join("");
+    }
+
+    function activityDaysInput(status) {
+      const value = status.overrideDays || 28;
+      return `<input class="table-input" id="adminActivityDays-${status.athleteId}" type="number" min="1" max="365" step="1" value="${value}" aria-label="Activity sync days for ${status.displayName}">`;
+    }
+
+    function updateInput(status) {
+      const checked = status.overrideIsUpdate ? " checked" : "";
+      return `
+        <label class="check-field">
+          <input id="adminActivityUpdate-${status.athleteId}" type="checkbox"${checked} aria-label="Update already-known activities for ${status.displayName}">
+          yes
+        </label>
+      `;
+    }
+
+    function activityActions(status) {
+      return `
+        <div class="row-actions">
+          <button class="small" type="button" onclick="post(adminActivityPath(${status.athleteId}), 'Admin activities sync for ${status.displayName}')">Sync activities</button>
+          <button class="small" type="button" onclick="post('/fail-next/${status.athleteId}/ACTIVITIES', 'Fail next activities for ${status.displayName}')">Fail next</button>
+        </div>
+      `;
+    }
+
+    function weightActions(status) {
+      return `
+        <div class="row-actions">
+          <button class="small" type="button" onclick="post('/admin/weight/${status.athleteId}', 'Admin weight sync for ${status.displayName}')">Sync weight</button>
+          <button class="small" type="button" onclick="post('/fail-next/${status.athleteId}/WEIGHT', 'Fail next weight for ${status.displayName}')">Fail next</button>
+        </div>
+      `;
     }
 
     function renderQuota(quota) {
@@ -692,6 +758,15 @@
 
     function formatTime(value) {
       return new Date(value).toLocaleString();
+    }
+
+    function adminActivityPath(athleteId) {
+      const input = document.getElementById("adminActivityDays-" + athleteId);
+      const update = document.getElementById("adminActivityUpdate-" + athleteId).checked;
+      const raw = Number.parseInt(input.value, 10);
+      const days = Number.isFinite(raw) ? Math.min(365, Math.max(1, raw)) : 28;
+      input.value = String(days);
+      return "/admin/activities/" + athleteId + "/manual?days=" + encodeURIComponent(days) + "&update=" + encodeURIComponent(update);
     }
 
     function escapeText(value) {
@@ -792,7 +867,7 @@
         const previous = before.get(status.athleteId + ":" + status.taskType);
         if (!previous) continue;
         if (status.priorityBoost !== previous.priorityBoost) {
-          return status.displayName + " / " + status.taskType + " boost " + previous.priorityBoost + " -> " + status.priorityBoost;
+          return status.displayName + " / " + status.taskType + " priority " + previous.priorityBoost + " -> " + status.priorityBoost;
         }
       }
       return "";
@@ -825,7 +900,7 @@
     }
 
     function setBusy(busy) {
-      document.querySelectorAll("button, select").forEach(element => {
+      document.querySelectorAll("button, select, input").forEach(element => {
         element.disabled = busy;
       });
     }

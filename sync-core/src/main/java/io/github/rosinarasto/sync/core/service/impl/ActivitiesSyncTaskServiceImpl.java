@@ -48,12 +48,7 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
     public List<Long> setManualBoost(Duration lookBackWindow, boolean isUpdate) {
         validateLookBackWindow(lookBackWindow);
         var tasks = activitiesSyncTaskStatusRepository.findAll();
-        tasks.forEach(task -> {
-            task.setPriorityBoost(task.getPriorityBoost() + 1);
-            task.setOverrideLookBackWindow(lookBackWindow);
-            task.setOverrideIsUpdate(isUpdate);
-            reactivate(task);
-        });
+        tasks.forEach(task -> applyManualBoost(task, lookBackWindow, isUpdate));
 
         activitiesSyncTaskStatusRepository.saveAll(tasks);
 
@@ -68,12 +63,21 @@ public class ActivitiesSyncTaskServiceImpl implements ActivitiesSyncTaskService 
         var task = activitiesSyncTaskStatusRepository
                 .findById(new SyncTaskStatusId(athleteId, SyncTaskType.ACTIVITIES))
                 .orElseThrow(() -> new IllegalArgumentException("Activities sync task does not exist for athleteId=" + athleteId));
-        task.setPriorityBoost(task.getPriorityBoost() + 1);
+        applyManualBoost(task, lookBackWindow, isUpdate);
+
+        activitiesSyncTaskStatusRepository.save(task);
+    }
+
+    private void applyManualBoost(
+            ActivitiesSyncTaskStatusEntity task,
+            Duration lookBackWindow,
+            boolean isUpdate
+    ) {
+        // A manual activities request replaces the current cursor-backed work, so cursor-derived boost must not leak.
+        task.setPriorityBoost(1);
         task.setOverrideLookBackWindow(lookBackWindow);
         task.setOverrideIsUpdate(isUpdate);
         reactivate(task);
-
-        activitiesSyncTaskStatusRepository.save(task);
     }
 
     private void reactivate(ActivitiesSyncTaskStatusEntity task) {

@@ -8,6 +8,7 @@ The demo embeds the real library modules:
 - `sync-adapter-strava`
 
 The external Strava boundary and host-application sink storage are replaced by demo implementations so the app can run offline without OAuth credentials or real Strava HTTP calls.
+All athletes, activities, weights, tokens, and upstream responses are seeded demo data. No real Strava account or real user data is used.
 
 ## Run
 
@@ -15,12 +16,6 @@ From the repository root, the most environment-independent option is Docker:
 
 ```bash
 ./run-demo-docker.sh
-```
-
-On Windows:
-
-```bat
-run-demo-docker.bat
 ```
 
 This path does not require local Java or Gradle. Docker builds the demo with JDK 17 inside the container.
@@ -31,16 +26,25 @@ If Java 17+ is available locally, run the Gradle-wrapper based script:
 ./run-demo.sh
 ```
 
-On Windows:
+Equivalent direct commands are also available when the shell scripts are not suitable.
 
-```bat
-run-demo.bat
-```
-
-The equivalent direct Gradle command is:
+Direct Gradle command on Linux/macOS:
 
 ```bash
 ./gradlew :sync-demo-app:run
+```
+
+Direct Gradle command on Windows:
+
+```bat
+gradlew.bat --no-daemon --console=plain :sync-demo-app:run -PdemoPort=8080
+```
+
+Direct Docker commands on any platform:
+
+```bash
+docker build -f sync-demo-app/Dockerfile -t fitness-sync-demo .
+docker run --rm -p 8080:8080 fitness-sync-demo
 ```
 
 Then open:
@@ -59,6 +63,26 @@ or, for local Java:
 
 ```bash
 DEMO_PORT=8081 ./run-demo.sh
+```
+
+With direct Docker commands, pass the desired host port to `docker run`:
+
+```bash
+docker run --rm -p 8081:8080 fitness-sync-demo
+```
+
+With direct Gradle commands, pass `demoPort`:
+
+On Linux/macOS:
+
+```bash
+./gradlew --no-daemon --console=plain :sync-demo-app:run -PdemoPort=8081
+```
+
+On Windows:
+
+```bat
+gradlew.bat --no-daemon --console=plain :sync-demo-app:run -PdemoPort=8081
 ```
 
 The UI is the intended entry point for exploring the demo. The REST API is used by the UI internally. The database is in-memory and is seeded on startup.
@@ -120,35 +144,42 @@ The demo persists data into these in-memory tables:
 
 ## UI Sections
 
-### Demo Athletes
+### Athlete Requests
 
 Shows seeded athletes and current demo upstream state.
 
-The per-athlete buttons arm a controlled failure:
+Each athlete card exposes only the user-facing flow:
 
-- `Fail activities`
-- `Fail weight`
+- `Request weight`
 
-The failure is consumed only by the next execution of that athlete/task.
+`Request weight` calls the real adapter `WeightSyncRequestService`. It represents an athlete asking the
+application to refresh current weight data.
 
-### sync_task_status
+### Admin Task Controls
 
-Shows persisted core task status rows.
+Shows persisted core `sync_task_status` rows and exposes task-specific admin actions.
 
 Important columns:
 
 - `Pool`: whether this row is currently eligible for scoring/candidate selection
 - `Score`: score from the real `SyncScoringService`
-- `Boost`: persisted `priority_boost`
+- `Override days`: temporary look-back override for an activities sync request
+- `Update`: whether already-known activities should be reprocessed
 - `Failures`: consecutive retryable failures
 - `Blocked until`: retry/backoff or discovery cooldown
+- `Last attempt` and `Last success`: backend tie-breakers used when rows have the same score
 - `Cursor`: activities cursor phase and remaining pending details
 
 For `WEIGHT`, only rows with `priority_boost > 0` enter the scoring pool.
+Rows in the scoring pool are ordered like the backend candidate selection: score descending, then older
+`lastAttemptAt`, then older `lastSuccessAt`, then athlete id.
 
 Each row has task-specific scheduling actions:
 
-- `Boost`: calls the real manual boost service for that athlete/task
+- `Sync activities`: calls the real adapter `ActivitiesSyncRequestService` for that athlete and uses the row's
+  `Override days` and `Update` values
+- `Sync weight`: calls the real adapter `WeightSyncRequestService`
+- `Fail next`: arms one controlled retryable failure for the selected athlete/task
 
 ### Activity Cursor Table
 
@@ -181,7 +212,7 @@ Shows the current demo rate-limit budget consumed by Strava client calls.
 Shows a readable trace of important operations:
 
 - demo Strava list/detail/weight calls
-- manual boost actions
+- manual sync requests
 - armed failures
 - retries/backoff
 - reset events
@@ -199,17 +230,37 @@ Expected behavior:
 - if a task is selected, activity cursor or sink rows change
 - event stream records what happened
 
-### 2. Manual Boost
+### 2. User Weight Request
 
-Click `Boost` on a specific task row.
+Click `Request weight` on a specific athlete card.
 
 Expected behavior:
 
-- `priority_boost` increases for that exact task
-- the row becomes more likely to be selected
-- a `WEIGHT` task enters the scoring pool only after it has boost
+- the real adapter request service increases priority for that athlete's `WEIGHT` task
+- the weight row enters the scoring pool
+- a later tick can execute the real weight sync task and persist a weight row
 
-### 3. Bounded Activities Cursor
+### 3. Admin Manual Activities Sync
+
+Set `Override days` and `Update` on a specific athlete's `ACTIVITIES` row, then click `Sync activities`.
+
+Expected behavior:
+
+- the real adapter request service clears the athlete's activities cursor
+- the activities row receives a manual priority boost
+- the override look-back window is set from that row's `Override days` input
+- when `Update` is enabled, already-known activities are reprocessed instead of filtered out
+
+### 4. Admin Weight Sync
+
+Click `Sync weight` on a specific athlete's `WEIGHT` row.
+
+Expected behavior:
+
+- the real adapter request service increases priority for that athlete's `WEIGHT` task
+- a later tick can re-run current weight synchronization
+
+### 5. Bounded Activities Cursor
 
 Run ticks repeatedly while an activities cursor is in `FETCH_DETAILS`.
 
@@ -221,9 +272,9 @@ Expected behavior:
 - `priority_boost` decreases by 1 after each fetched detail
 - when the cursor completes, it is deleted and core clears the remaining boost/overrides
 
-### 4. Retry/Backoff
+### 6. Retry/Backoff
 
-Click `Fail activities` or `Fail weight` on a specific athlete card, then run a tick that selects that athlete/task.
+Click `Fail next` on a specific task row, then run a tick that selects that athlete/task.
 
 Expected behavior:
 
@@ -235,7 +286,7 @@ Expected behavior:
 
 This demonstrates that the backend handles transient upstream errors without crashing or losing persisted task state.
 
-### 5. Reset
+### 7. Reset
 
 Click `Reset`.
 
@@ -247,7 +298,7 @@ Expected behavior:
 
 ## Why Fail Next Exists
 
-`Fail activities` and `Fail weight` are not separate sync paths. They are controlled demo inputs for the Strava boundary.
+`Fail next` is not a separate sync path. It is a controlled demo input for the Strava boundary.
 
 These controls exist so the demo can show the real retry/backoff behavior:
 

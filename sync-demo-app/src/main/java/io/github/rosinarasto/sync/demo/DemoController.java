@@ -1,10 +1,11 @@
 package io.github.rosinarasto.sync.demo;
 
-import io.github.rosinarasto.sync.core.api.ActivitiesSyncTaskService;
+import io.github.rosinarasto.sync.adapter.strava.api.ActivitiesSyncRequestService;
+import io.github.rosinarasto.sync.adapter.strava.api.WeightSyncRequestService;
 import io.github.rosinarasto.sync.core.api.SyncEngine;
-import io.github.rosinarasto.sync.core.api.WeightSyncTaskService;
 import io.github.rosinarasto.sync.adapter.strava.jpa.entity.StravaActivitiesCursorEntity;
 import io.github.rosinarasto.sync.adapter.strava.jpa.repository.StravaActivitiesCursorRepository;
+import io.github.rosinarasto.sync.core.jpa.entity.ActivitiesSyncTaskStatusEntity;
 import io.github.rosinarasto.sync.core.jpa.entity.SyncTaskStatusBaseEntity;
 import io.github.rosinarasto.sync.core.jpa.repository.ActivitiesSyncTaskStatusRepository;
 import io.github.rosinarasto.sync.core.jpa.repository.WeightSyncTaskStatusRepository;
@@ -34,8 +35,8 @@ public class DemoController {
 
     private final Clock clock;
     private final SyncEngine syncEngine;
-    private final ActivitiesSyncTaskService activitiesSyncTaskService;
-    private final WeightSyncTaskService weightSyncTaskService;
+    private final ActivitiesSyncRequestService activitiesSyncRequestService;
+    private final WeightSyncRequestService weightSyncRequestService;
     private final SyncScoringService scoringService;
     private final DemoSeedService seedService;
     private final DemoEventService eventService;
@@ -51,8 +52,8 @@ public class DemoController {
     public DemoController(
             Clock clock,
             SyncEngine syncEngine,
-            ActivitiesSyncTaskService activitiesSyncTaskService,
-            WeightSyncTaskService weightSyncTaskService,
+            ActivitiesSyncRequestService activitiesSyncRequestService,
+            WeightSyncRequestService weightSyncRequestService,
             SyncScoringService scoringService,
             DemoSeedService seedService,
             DemoEventService eventService,
@@ -67,8 +68,8 @@ public class DemoController {
     ) {
         this.clock = clock;
         this.syncEngine = syncEngine;
-        this.activitiesSyncTaskService = activitiesSyncTaskService;
-        this.weightSyncTaskService = weightSyncTaskService;
+        this.activitiesSyncRequestService = activitiesSyncRequestService;
+        this.weightSyncRequestService = weightSyncRequestService;
         this.scoringService = scoringService;
         this.seedService = seedService;
         this.eventService = eventService;
@@ -97,10 +98,7 @@ public class DemoController {
                         weightStatusRepository.findAll().stream()
                 )
                 .map(status -> toStatusRow(status, athletesById, cursorsByAthlete))
-                .sorted(Comparator.comparing(StatusRow::inScoringPool).reversed()
-                        .thenComparing(Comparator.comparingInt(StatusRow::score).reversed())
-                        .thenComparing(StatusRow::athleteId)
-                        .thenComparing(StatusRow::taskType))
+                .sorted(statusRowComparator())
                 .toList();
 
         return new DemoSnapshot(
@@ -173,17 +171,31 @@ public class DemoController {
         return snapshot();
     }
 
-    @PostMapping("/boost/{athleteId}/{taskType}")
-    public DemoSnapshot boost(
+    @PostMapping("/user/weight/{athleteId}")
+    public DemoSnapshot requestWeightSync(@PathVariable("athleteId") Long athleteId) {
+        weightSyncRequestService.refreshAthleteWeight(athleteId);
+        eventService.record("User weight request", "Requested current weight synchronization for athlete " + athleteId + ".");
+        return snapshot();
+    }
+
+    @PostMapping("/admin/activities/{athleteId}/manual")
+    public DemoSnapshot requestAdminActivitiesSync(
             @PathVariable("athleteId") Long athleteId,
-            @PathVariable("taskType") SyncTaskType taskType
+            @RequestParam(name = "days", defaultValue = "28") int days,
+            @RequestParam(name = "update", defaultValue = "false") boolean update
     ) {
-        if (taskType == SyncTaskType.ACTIVITIES) {
-            activitiesSyncTaskService.setManualBoostForAthlete(athleteId, Duration.ofDays(15), false);
-        } else {
-            weightSyncTaskService.setManualBoostForAthlete(athleteId);
-        }
-        eventService.record("Manual boost", "Increased priority boost for athlete " + athleteId + " / " + taskType + ".");
+        activitiesSyncRequestService.refreshAthleteActivities(athleteId, lookBackWindow(days), update);
+        eventService.record(
+                "Admin manual activities sync",
+                "Requested " + (update ? "update" : "refresh") + " activity synchronization for athlete " + athleteId + " over " + days + " days."
+        );
+        return snapshot();
+    }
+
+    @PostMapping("/admin/weight/{athleteId}")
+    public DemoSnapshot forceAdminWeightSync(@PathVariable("athleteId") Long athleteId) {
+        weightSyncRequestService.refreshAthleteWeight(athleteId);
+        eventService.record("Admin weight sync", "Requested current weight re-synchronization for athlete " + athleteId + ".");
         return snapshot();
     }
 
@@ -197,12 +209,19 @@ public class DemoController {
         boolean blocked = status.getBlockedUntil() != null && status.getBlockedUntil().isAfter(clock.instant());
         String cursorPhase = "-";
         Integer pendingDetails = null;
+        Long overrideDays = null;
+        Boolean overrideIsUpdate = null;
 
         if (status.getTaskType() == SyncTaskType.ACTIVITIES) {
+            ActivitiesSyncTaskStatusEntity activitiesStatus = (ActivitiesSyncTaskStatusEntity) status;
             cursorPhase = cursor == null ? "LIST_IDS" : cursor.getPhase().name();
             pendingDetails = cursor == null || cursor.getPendingIds() == null
                     ? 0
                     : Math.max(0, cursor.getPendingIds().size() - cursor.getPendingIndex());
+            overrideDays = activitiesStatus.getOverrideLookBackWindow() == null
+                    ? null
+                    : activitiesStatus.getOverrideLookBackWindow().toDays();
+            overrideIsUpdate = activitiesStatus.getOverrideIsUpdate();
         }
 
         return new StatusRow(
@@ -220,6 +239,8 @@ public class DemoController {
                 status.getLastSuccessAt(),
                 cursorPhase,
                 pendingDetails,
+                overrideDays,
+                overrideIsUpdate,
                 truncate(status.getLastError())
         );
     }
@@ -230,6 +251,18 @@ public class DemoController {
         }
 
         return status.getTaskType() != SyncTaskType.WEIGHT || status.getPriorityBoost() > 0;
+    }
+
+    private Comparator<StatusRow> statusRowComparator() {
+        return Comparator.comparing(StatusRow::inScoringPool).reversed()
+                .thenComparing(Comparator.comparingInt(StatusRow::score).reversed())
+                .thenComparing(status -> nullSafeInstant(status.lastAttemptAt()))
+                .thenComparing(status -> nullSafeInstant(status.lastSuccessAt()))
+                .thenComparing(StatusRow::athleteId);
+    }
+
+    private Instant nullSafeInstant(Instant instant) {
+        return instant == null ? Instant.EPOCH : instant;
     }
 
     private AthleteRow toAthleteRow(DemoAthleteEntity athlete) {
@@ -253,6 +286,13 @@ public class DemoController {
             return Duration.ofSeconds(Long.parseLong(normalized.substring(0, normalized.length() - 1)));
         }
         return Duration.parse(normalized);
+    }
+
+    private Duration lookBackWindow(int days) {
+        if (days < 1 || days > 365) {
+            throw new IllegalArgumentException("Activity days must be between 1 and 365.");
+        }
+        return Duration.ofDays(days);
     }
 
     private String truncate(String value) {
@@ -300,6 +340,8 @@ public class DemoController {
             Instant lastSuccessAt,
             String cursorPhase,
             Integer pendingDetails,
+            Long overrideDays,
+            Boolean overrideIsUpdate,
             String lastError
     ) {
     }

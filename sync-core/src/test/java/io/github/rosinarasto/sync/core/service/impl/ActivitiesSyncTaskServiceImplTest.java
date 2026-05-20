@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -62,7 +63,7 @@ class ActivitiesSyncTaskServiceImplTest {
     }
 
     @Test
-    void setManualBoostForAthlete_delegatesReactivationAndResetsDiscoveryBackoff() {
+    void setManualBoostForAthlete_delegatesReactivationAndResetsBoostAndDiscoveryBackoff() {
         var task = new ActivitiesSyncTaskStatusEntity(7L);
         task.setTaskState(TaskState.PERMANENTLY_FAILED);
         task.setBlockedUntil(Instant.parse("2026-02-23T10:00:00Z"));
@@ -81,12 +82,32 @@ class ActivitiesSyncTaskServiceImplTest {
 
         assertEquals(TaskState.ACTIVE, task.getTaskState());
         assertNull(task.getBlockedUntil());
-        assertEquals(5, task.getPriorityBoost());
+        assertEquals(1, task.getPriorityBoost());
         assertEquals(Duration.ofDays(3), task.getOverrideLookBackWindow());
         assertEquals(Boolean.TRUE, task.getOverrideIsUpdate());
         assertEquals(0, task.getConsecutiveEmptyDiscoveries());
         assertNull(task.getNextBlockedUntilHint());
         verify(syncTaskStatusService).reactivate(task);
         verify(repository).save(task);
+    }
+
+    @Test
+    void setManualBoost_resetsExistingPriorityBoostForAllActivitiesTasks() {
+        var first = new ActivitiesSyncTaskStatusEntity(7L);
+        first.setPriorityBoost(6);
+        var second = new ActivitiesSyncTaskStatusEntity(8L);
+        second.setPriorityBoost(2);
+
+        when(repository.findAll()).thenReturn(List.of(first, second));
+
+        service.setManualBoost(Duration.ofDays(5), false);
+
+        assertEquals(1, first.getPriorityBoost());
+        assertEquals(1, second.getPriorityBoost());
+        assertEquals(Duration.ofDays(5), first.getOverrideLookBackWindow());
+        assertEquals(Duration.ofDays(5), second.getOverrideLookBackWindow());
+        assertEquals(Boolean.FALSE, first.getOverrideIsUpdate());
+        assertEquals(Boolean.FALSE, second.getOverrideIsUpdate());
+        verify(repository).saveAll(List.of(first, second));
     }
 }
